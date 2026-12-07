@@ -1,0 +1,112 @@
+import { readFileSync } from 'node:fs';
+import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
+import { doc, getDoc, getDocs, collection, serverTimestamp, setDoc, deleteDoc, Timestamp, type Firestore } from 'firebase/firestore';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createKeyring } from '../../src/crypto/keyring';
+import { RoseDB } from '../../src/db/dexie';
+import { Repo } from '../../src/db/repo';
+import { SyncEngine } from '../../src/sync/engine';
+import { FirestoreRemote } from '../../src/sync/firestoreRemote';
+
+let env: RulesTestEnvironment;
+const FAST = { argon: { memKiB: 64, iterations: 1, parallelism: 1 } };
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-roseatsix',
+    firestore: { rules: readFileSync('firestore.rules', 'utf8'), host: '127.0.0.1', port: 8080 }
+  });
+});
+afterAll(() => env.cleanup());
+beforeEach(() => env.clearFirestore());
+
+const fsFor = (uid: string) => env.authenticatedContext(uid).firestore() as unknown as Firestore;
+const validDoc = (id: string, version = 1) => ({
+  id,
+  createdAt: 1,
+  updatedAt: serverTimestamp(),
+  deleted: false,
+  version,
+  payload: { iv: 'AAAAAAAAAAAAAAAA', ct: 'abcd' }
+});
+
+describe('security rules', () => {
+  it('owner can write a valid record; other users and anonymous cannot read or write it', async () => {
+    const alice = fsFor('alice');
+    await assertSucceeds(setDoc(doc(alice, 'users/alice/testNotes/n1'), validDoc('n1')));
+    await assertSucceeds(getDoc(doc(alice, 'users/alice/testNotes/n1')));
+    const bob = fsFor('bob');
+    await assertFails(getDoc(doc(bob, 'users/alice/testNotes/n1')));
+    await assertFails(setDoc(doc(bob, 'users/alice/testNotes/n2'), validDoc('n2')));
+    const anon = env.unauthenticatedContext().firestore() as unknown as Firestore;
+    await assertFails(getDoc(doc(anon, 'users/alice/testNotes/n1')));
+  });
+
+  it('rejects plaintext fields, client clocks, version jumps, unknown collections and hard deletes', async () => {
+    const a = fsFor('alice');
+    const ref = doc(a, 'users/alice/testNotes/n1');
+    await assertFails(setDoc(ref, { ...validDoc('n1'), title: 'plaintext!' }));
+    await assertFails(setDoc(ref, { ...validDoc('n1'), updatedAt: Timestamp.now() }));
+    await assertFails(setDoc(ref, validDoc('n1', 2)));
+    await assertFails(setDoc(ref, { ...validDoc('n1'), payload: { iv: 'AAAAAAAAAAAAAAAA', ct: 'x', text: 'leak' } }));
+    await assertFails(setDoc(ref, validDoc('other-id')));
+    await assertFails(setDoc(doc(a, 'users/alice/diary/n1'), validDoc('n1')));
+    await assertSucceeds(setDoc(ref, validDoc('n1')));
+    await assertFails(setDoc(ref, validDoc('n1', 1))); // must be version + 1
+    await assertFails(setDoc(ref, { ...validDoc('n1', 2), createdAt: 99 }));
+    await assertSucceeds(setDoc(ref, validDoc('n1', 2)));
+    await assertFails(deleteDoc(ref));
+  });
+
+  it('keyring: owner only, no deletes, no extra fields', async () => {
+    const { doc: k } = await createKeyring('pw', FAST);
+    const a = fsFor('alice');
+    await assertFails(setDoc(doc(a, 'users/alice/keyring/main'), { ...k, passphrase: 'pw' }));
+    await assertSucceeds(setDoc(doc(a, 'users/alice/keyring/main'), k));
+    await assertFails(getDoc(doc(fsFor('bob'), 'users/alice/keyring/main')));
+    await assertFails(deleteDoc(doc(a, 'users/alice/keyring/main')));
+  });
+});
+
+describe('sync over the Firestore emulator', () => {
+  it('two devices sync through Firestore and the stored documents are ciphertext only', async () => {
+    const fs = fsFor('alice');
+    const remote = new FirestoreRemote(fs, 'alice');
+    const { doc: k, dataKey } = await createKeyring('passphrase', FAST);
+    await remote.putKeyring(k, false);
+    await expect(remote.putKeyring(k, false)).rejects.toThrow();
+
+    const mk = (name: string) => {
+      const db = new RoseDB(name);
+      const repo = new Repo(db);
+      return { db, repo, engine: new SyncEngine({ db, remote, uid: 'alice', key: dataKey, collections: ['settings', 'testNotes'] }) };
+    };
+    const laptop = mk('emu-laptop');
+    const phone = mk('emu-phone');
+    await laptop.repo.put('testNotes', 'n1', { text: 'Sync test dari laptop' });
+    await laptop.repo.put('settings', 'main', { theme: 'Sakura', locale: 'id' });
+    await laptop.engine.sync();
+    expect(laptop.engine.getStatus().state).toBe('idle');
+
+    await phone.engine.sync();
+    expect((await phone.repo.get<{ text: string }>('testNotes', 'n1'))?.data.text).toBe('Sync test dari laptop');
+
+    await phone.repo.put('testNotes', 'n1', { text: 'edited on phone' });
+    await phone.engine.sync();
+    await laptop.engine.sync();
+    expect((await laptop.repo.get<{ text: string }>('testNotes', 'n1'))?.data.text).toBe('edited on phone');
+
+    const raw = await getDocs(collection(fs, 'users/alice/testNotes'));
+    const stored = JSON.stringify(raw.docs.map((d) => d.data()));
+    for (const plain of ['Sync test', 'laptop', 'phone', 'text']) expect(stored).not.toContain(plain);
+    expect(raw.docs[0].data().version).toBe(2);
+    expect(raw.docs[0].data().updatedAt).toBeInstanceOf(Timestamp);
+
+    // A wiped phone unlocks with the passphrase from the keyring and re-downloads.
+    const { unlockWithPassphrase } = await import('../../src/crypto/keyring');
+    const key2 = await unlockWithPassphrase((await remote.getKeyring())!, 'passphrase');
+    const db3 = new RoseDB('emu-wiped');
+    await new SyncEngine({ db: db3, remote, uid: 'alice', key: key2, collections: ['settings', 'testNotes'] }).sync();
+    expect(await db3.testNotes.count()).toBe(1);
+  });
+});

@@ -1,0 +1,159 @@
+{
+  "app": {
+    "name": "roseatsix"
+  },
+  "nav": {
+    "today": "Today",
+    "journal": "Journal",
+    "money": "Money",
+    "home": "Home",
+    "tools": "Tools",
+    "settings": "Settings",
+    "new": "New",
+    "main": "Main"
+  },
+  "capture": {
+    "title": "Quick capture",
+    "open": "Quick capture",
+    "close": "Close",
+    "journal": "Journal",
+    "task": "Task",
+    "expense": "Expense",
+    "scan": "Scan",
+    "receipt": "Receipt",
+    "phase": "Phase {{n}}"
+  },
+  "today": {
+    "title": "Today",
+    "sync": "Sync",
+    "pending": "pending",
+    "records": "records",
+    "lastSync": "last sync",
+    "conflicts": "conflicts",
+    "testNotes": "Sync test",
+    "notes": "notes",
+    "open": "Open"
+  },
+  "placeholder": {
+    "phase": "Build phase {{n}}"
+  },
+  "auth": {
+    "signIn": "Sign in with Google",
+    "signingIn": "Signing in…",
+    "failed": "Sign-in failed: {{code}}",
+    "needsNetwork": "No connection. The first sign-in on a device needs the internet.",
+    "loading": "Loading…"
+  },
+  "setup": {
+    "title": "Set up encryption",
+    "passphrase": "Passphrase",
+    "confirm": "Repeat passphrase",
+    "minLength": "Minimum {{n}} characters",
+    "mismatch": "Passphrases differ",
+    "separate": "Use a passphrase different from your Google password.",
+    "warning": "Lost passphrase + lost recovery key = data gone. Nobody can reset it.",
+    "create": "Create keys",
+    "deriving": "Creating keys…",
+    "recoveryTitle": "Recovery key",
+    "recoveryNote": "24 words. Write them on paper and keep them offline. They unlock your data if you forget the passphrase.",
+    "confirmWritten": "I wrote down all 24 words",
+    "finish": "Finish setup",
+    "saving": "Saving…",
+    "needsNetwork": "No connection. Setup needs the internet once.",
+    "failed": "Setup failed: {{msg}}"
+  },
+  "unlock": {
+    "title": "Unlock",
+    "subtitle": "First time on this device",
+    "passphrase": "Passphrase",
+    "unlock": "Unlock",
+    "unlocking": "Unlocking…",
+    "wrong": "Wrong passphrase",
+    "useRecovery": "Use recovery key",
+    "usePassphrase": "Use passphrase",
+    "recoveryWords": "24 recovery words",
+    "newPassphrase": "New passphrase",
+    "recover": "Recover and set passphrase",
+    "wrongRecovery": "Recovery key does not match",
+    "invalidWords": "{{n}} / 24 words",
+    "needsNetwork": "No connection. Unlocking a new device needs the internet once.",
+    "failed": "Unlock failed: {{msg}}"
+  },
+  "settings": {
+    "title": "Settings",
+    "themes": "Themes",
+    "selected": "Selected",
+    "autoNight": "Dark theme at night",
+    "nightTheme": "Night theme",
+    "language": "Language",
+    "languageAuto": "Device ({{lang}})",
+    "sync": "Sync",
+    "syncNow": "Sync now",
+    "syncTest": "Sync test",
+    "state": {
+      "idle": "Synced",
+      "syncing": "Syncing",
+      "offline": "Offline",
+      "error": "Error"
+    },
+    "pending": "Pending",
+    "pushed": "Pushed",
+    "pulled": "Pulled",
+    "conflicts": "Conflicts",
+    "errors": "Errors",
+    "reads": "Firestore reads",
+    "writes": "Firestore writes",
+    "lastSync": "Last sync",
+    "never": "Never",
+    "session": "this session",
+    "security": "Security",
+    "lockDevice": "Remove data from this device",
+    "lockNote": "Deletes the local copy and key. Firestore keeps the encrypted data.",
+    "account": "Account",
+    "signOut": "Sign out",
+    "version": "Version",
+    "pendingFirst": "Sync {{n}} pending changes first"
+  },
+  "syncTest": {
+    "title": "Sync test",
+    "placeholder": "Note text",
+    "add": "Add",
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete",
+    "empty": "0 notes",
+    "count": "{{count}} notes",
+    "edited": "Edited",
+    "version": "v{{v}}"
+  },
+  "update": {
+    "available": "Update available",
+    "reload": "Reload"
+  },
+  "common": {
+    "back": "Back",
+    "offline": "Offline"
+  },
+  "languages": {
+    "en": "English",
+    "id": "Bahasa Indonesia"
+  },
+  "buddy": {
+    "title": "Garden buddy",
+    "none": "None",
+    "bee": "Pollen the bee",
+    "ladybug": "Petal the ladybug",
+    "sprout": "Bud the sprout",
+    "mood": {
+      "happy": "happy",
+      "cheer": "cheering",
+      "love": "in love",
+      "wink": "winking",
+      "surprised": "surprised",
+      "worried": "worried",
+      "focused": "focused",
+      "sleep": "sleeping"
+    }
+  }
+}

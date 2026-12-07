@@ -1,0 +1,89 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { resolveLang, type Lang } from '../i18n';
+import i18n from '../i18n';
+import type { LocalRecord, SettingsData } from '../db/types';
+import { DEFAULT_NIGHT_THEME, DEFAULT_THEME, themeBySlug, type ThemeInfo } from '../theme/themes';
+import type { Repo } from '../db/repo';
+
+export const DEFAULT_SETTINGS: SettingsData = {
+  theme: DEFAULT_THEME,
+  nightTheme: DEFAULT_NIGHT_THEME,
+  autoNight: false,
+  locale: 'auto',
+  currency: 'IDR',
+  weekStart: 0,
+  buddy: 'bee'
+};
+
+const CACHE = 'roseatsix.ui';
+
+/** Appearance cached outside the encrypted store so sign-in/unlock screens and first paint match. */
+type UiCache = Pick<SettingsData, 'theme' | 'nightTheme' | 'autoNight' | 'locale'>;
+export function readUiCache(): UiCache {
+  try {
+    return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(CACHE) ?? '{}') };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+function useDarkMode() {
+  const mq = typeof matchMedia !== 'undefined' ? matchMedia('(prefers-color-scheme: dark)') : null;
+  const [dark, setDark] = useState(mq?.matches ?? false);
+  useEffect(() => {
+    if (!mq) return;
+    const on = () => setDark(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, [mq]);
+  return dark;
+}
+
+/** Applies theme + language to the document. */
+export function useApplyAppearance(s: UiCache): { theme: ThemeInfo; lang: Lang } {
+  const systemDark = useDarkMode();
+  const theme = themeBySlug(s.autoNight && systemDark ? s.nightTheme : s.theme);
+  const lang = resolveLang(s.locale);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme.slug;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.colors.bg);
+  }, [theme]);
+  useEffect(() => {
+    if (i18n.language !== lang) void i18n.changeLanguage(lang);
+  }, [lang]);
+  useEffect(() => {
+    localStorage.setItem(CACHE, JSON.stringify({ theme: s.theme, nightTheme: s.nightTheme, autoNight: s.autoNight, locale: s.locale }));
+  }, [s.theme, s.nightTheme, s.autoNight, s.locale]);
+  return { theme, lang };
+}
+
+interface SettingsCtx {
+  settings: SettingsData;
+  theme: ThemeInfo;
+  lang: Lang;
+  update: (patch: Partial<SettingsData>) => Promise<void>;
+}
+const Ctx = createContext<SettingsCtx | null>(null);
+export const useSettings = () => {
+  const c = useContext(Ctx);
+  if (!c) throw new Error('useSettings outside SettingsProvider');
+  return c;
+};
+
+/** Settings live in the encrypted, synced `settings/main` record. */
+export function SettingsProvider({ repo, children }: { repo: Repo; children: ReactNode }) {
+  const rec = useLiveQuery(() => repo.db.settings.get('main'), [repo]) as LocalRecord<SettingsData> | undefined;
+  const settings: SettingsData = { ...DEFAULT_SETTINGS, ...readUiCache(), ...(rec && !rec.deleted ? rec.data : {}) };
+  const { theme, lang } = useApplyAppearance(settings);
+  const update = async (patch: Partial<SettingsData>) => {
+    await repo.put<SettingsData>('settings', 'main', { ...settings, ...patch });
+  };
+  return <Ctx.Provider value={{ settings, theme, lang, update }}>{children}</Ctx.Provider>;
+}
+
+/** For screens before unlock: appearance from the local cache only. */
+export function PreUnlockAppearance({ children }: { children: (theme: ThemeInfo) => ReactNode }) {
+  const { theme } = useApplyAppearance(readUiCache());
+  return <>{children(theme)}</>;
+}

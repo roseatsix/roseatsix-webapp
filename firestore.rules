@@ -1,0 +1,60 @@
+rules_version = '2';
+
+// roseatsix: every user can only touch users/{their uid}/**.
+// Records hold only id, createdAt, updatedAt (server time), deleted, version and an encrypted payload.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Collections the app syncs. Add new ones here as build phases add them.
+    function synced(c) {
+      return c in ['settings', 'testNotes'];
+    }
+
+    function validPayload(p) {
+      return p is map
+        && p.keys().hasOnly(['iv', 'ct']) && p.keys().hasAll(['iv', 'ct'])
+        && p.iv is string && p.iv.size() == 16
+        && p.ct is string && p.ct.size() > 0 && p.ct.size() <= 500000;
+    }
+
+    function validRecord(id, prevVersion, prevCreatedAt) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['id', 'createdAt', 'updatedAt', 'deleted', 'version', 'payload'])
+        && d.keys().hasAll(['id', 'createdAt', 'updatedAt', 'deleted', 'version', 'payload'])
+        && d.id == id
+        && d.createdAt is int
+        && (prevCreatedAt == null || d.createdAt == prevCreatedAt)
+        && d.updatedAt == request.time
+        && d.deleted is bool
+        && d.version is int && d.version == prevVersion + 1
+        && validPayload(d.payload);
+    }
+
+    function validKeyring() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['v', 'kdf', 'passWrap', 'recSalt', 'recWrap', 'createdAt', 'updatedAt'])
+        && d.v == 1
+        && d.kdf is map && d.kdf.alg in ['argon2id', 'pbkdf2-sha256']
+        && validPayload(d.passWrap) && validPayload(d.recWrap)
+        && d.recSalt is string;
+    }
+
+    match /users/{uid}/keyring/main {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid) && validKeyring();
+      allow delete: if false;
+    }
+
+    match /users/{uid}/{coll}/{id} {
+      allow read: if isOwner(uid) && synced(coll);
+      allow create: if isOwner(uid) && synced(coll) && validRecord(id, 0, null);
+      allow update: if isOwner(uid) && synced(coll)
+        && validRecord(id, resource.data.version, resource.data.createdAt);
+      allow delete: if false; // deletes are soft (deleted: true) so they sync
+    }
+  }
+}

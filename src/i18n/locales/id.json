@@ -1,0 +1,159 @@
+{
+  "app": {
+    "name": "roseatsix"
+  },
+  "nav": {
+    "today": "Hari ini",
+    "journal": "Jurnal",
+    "money": "Uang",
+    "home": "Rumah",
+    "tools": "Alat",
+    "settings": "Pengaturan",
+    "new": "Baru",
+    "main": "Utama"
+  },
+  "capture": {
+    "title": "Catat cepat",
+    "open": "Catat cepat",
+    "close": "Tutup",
+    "journal": "Jurnal",
+    "task": "Tugas",
+    "expense": "Pengeluaran",
+    "scan": "Pindai",
+    "receipt": "Struk",
+    "phase": "Fase {{n}}"
+  },
+  "today": {
+    "title": "Hari ini",
+    "sync": "Sinkron",
+    "pending": "menunggu",
+    "records": "data",
+    "lastSync": "sinkron terakhir",
+    "conflicts": "konflik",
+    "testNotes": "Uji sinkron",
+    "notes": "catatan",
+    "open": "Buka"
+  },
+  "placeholder": {
+    "phase": "Fase pembangunan {{n}}"
+  },
+  "auth": {
+    "signIn": "Masuk dengan Google",
+    "signingIn": "Sedang masuk…",
+    "failed": "Gagal masuk: {{code}}",
+    "needsNetwork": "Tidak ada koneksi. Masuk pertama kali di perangkat perlu internet.",
+    "loading": "Memuat…"
+  },
+  "setup": {
+    "title": "Siapkan enkripsi",
+    "passphrase": "Frasa sandi",
+    "confirm": "Ulangi frasa sandi",
+    "minLength": "Minimal {{n}} karakter",
+    "mismatch": "Frasa sandi berbeda",
+    "separate": "Gunakan frasa sandi yang berbeda dari kata sandi Google.",
+    "warning": "Frasa sandi hilang + kunci pemulihan hilang = data hilang. Tidak ada yang bisa mengatur ulang.",
+    "create": "Buat kunci",
+    "deriving": "Membuat kunci…",
+    "recoveryTitle": "Kunci pemulihan",
+    "recoveryNote": "24 kata. Tulis di kertas dan simpan secara offline. Kata-kata ini membuka data jika frasa sandi terlupa.",
+    "confirmWritten": "Saya sudah menulis ke-24 kata",
+    "finish": "Selesaikan",
+    "saving": "Menyimpan…",
+    "needsNetwork": "Tidak ada koneksi. Penyiapan perlu internet sekali.",
+    "failed": "Penyiapan gagal: {{msg}}"
+  },
+  "unlock": {
+    "title": "Buka kunci",
+    "subtitle": "Pertama kali di perangkat ini",
+    "passphrase": "Frasa sandi",
+    "unlock": "Buka",
+    "unlocking": "Membuka…",
+    "wrong": "Frasa sandi salah",
+    "useRecovery": "Pakai kunci pemulihan",
+    "usePassphrase": "Pakai frasa sandi",
+    "recoveryWords": "24 kata pemulihan",
+    "newPassphrase": "Frasa sandi baru",
+    "recover": "Pulihkan dan atur frasa sandi",
+    "wrongRecovery": "Kunci pemulihan tidak cocok",
+    "invalidWords": "{{n}} / 24 kata",
+    "needsNetwork": "Tidak ada koneksi. Membuka perangkat baru perlu internet sekali.",
+    "failed": "Gagal membuka: {{msg}}"
+  },
+  "settings": {
+    "title": "Pengaturan",
+    "themes": "Tema",
+    "selected": "Dipilih",
+    "autoNight": "Tema gelap di malam hari",
+    "nightTheme": "Tema malam",
+    "language": "Bahasa",
+    "languageAuto": "Perangkat ({{lang}})",
+    "sync": "Sinkron",
+    "syncNow": "Sinkron sekarang",
+    "syncTest": "Uji sinkron",
+    "state": {
+      "idle": "Tersinkron",
+      "syncing": "Menyinkron",
+      "offline": "Offline",
+      "error": "Galat"
+    },
+    "pending": "Menunggu",
+    "pushed": "Dikirim",
+    "pulled": "Diterima",
+    "conflicts": "Konflik",
+    "errors": "Galat",
+    "reads": "Baca Firestore",
+    "writes": "Tulis Firestore",
+    "lastSync": "Sinkron terakhir",
+    "never": "Belum pernah",
+    "session": "sesi ini",
+    "security": "Keamanan",
+    "lockDevice": "Hapus data dari perangkat ini",
+    "lockNote": "Menghapus salinan lokal dan kunci. Firestore tetap menyimpan data terenkripsi.",
+    "account": "Akun",
+    "signOut": "Keluar",
+    "version": "Versi",
+    "pendingFirst": "Sinkronkan {{n}} perubahan dulu"
+  },
+  "syncTest": {
+    "title": "Uji sinkron",
+    "placeholder": "Isi catatan",
+    "add": "Tambah",
+    "save": "Simpan",
+    "cancel": "Batal",
+    "edit": "Ubah",
+    "delete": "Hapus",
+    "empty": "0 catatan",
+    "count": "{{count}} catatan",
+    "edited": "Diubah",
+    "version": "v{{v}}"
+  },
+  "update": {
+    "available": "Pembaruan tersedia",
+    "reload": "Muat ulang"
+  },
+  "common": {
+    "back": "Kembali",
+    "offline": "Offline"
+  },
+  "languages": {
+    "en": "English",
+    "id": "Bahasa Indonesia"
+  },
+  "buddy": {
+    "title": "Teman kebun",
+    "none": "Tidak ada",
+    "bee": "Pollen si lebah",
+    "ladybug": "Petal si kepik",
+    "sprout": "Bud si tunas",
+    "mood": {
+      "happy": "senang",
+      "cheer": "bersorak",
+      "love": "jatuh cinta",
+      "wink": "mengedip",
+      "surprised": "terkejut",
+      "worried": "khawatir",
+      "focused": "fokus",
+      "sleep": "tidur"
+    }
+  }
+}
