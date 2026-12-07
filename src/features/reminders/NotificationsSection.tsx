@@ -6,7 +6,8 @@ import { Card, Pill, Row, Switch } from '../../components/ui';
 import { sealJson } from '../../crypto/aead';
 import { firestore } from '../../firebase/init';
 import { disablePush, enablePush, pushState, type PushState } from '../../push/push';
-import { FirestoreReminderStore } from '../../sync/firestoreReminders';
+import { FirestoreReminderStore, pushCounts } from '../../sync/firestoreReminders';
+import { fmtNumber, fmtTime } from '../../i18n/format';
 import { JournalReminderEditor } from './JournalReminderEditor';
 import { MANUAL_PREFIX, reminderAad, type ReminderPayload } from './reconcile';
 
@@ -17,9 +18,13 @@ export function NotificationsSection() {
   const toast = useToast();
   const [state, setState] = useState<PushState | null>(null);
   const [busy, setBusy] = useState(false);
+  const [counts, setCounts] = useState<{ devices: number; reminders: number } | null>(null);
+  const refreshCounts = () => void pushCounts(firestore, uid).then(setCounts, () => setCounts(null));
 
   useEffect(() => {
     void pushState(db).then(setState, () => setState('unsupported'));
+    refreshCounts();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [db]);
 
   const toggle = async (on: boolean) => {
@@ -30,14 +35,21 @@ export function NotificationsSection() {
       toast({ text: t('reminders.failed', { msg: e instanceof Error ? e.message : String(e) }) }, 5000);
     } finally {
       setBusy(false);
+      refreshCounts();
     }
   };
 
   const sendTest = async () => {
     const id = `${MANUAL_PREFIX}test`;
     const p: ReminderPayload = { t: t('reminders.testTitle'), b: t('reminders.testBody'), u: '/settings' };
-    await new FirestoreReminderStore(firestore, uid).put({ id, fireAt: Date.now() + 20_000, repeat: null, payload: await sealJson(key, p, reminderAad(uid, id)) });
-    toast({ text: t('reminders.testSent') }, 4000);
+    const at = Date.now() + 20_000;
+    try {
+      await new FirestoreReminderStore(firestore, uid).put({ id, fireAt: at, repeat: null, payload: await sealJson(key, p, reminderAad(uid, id)) });
+      toast({ text: t('reminders.testSent', { time: fmtTime(at) }) }, 5000);
+    } catch (e) {
+      toast({ text: t('reminders.failed', { msg: e instanceof Error ? e.message : String(e) }) }, 8000);
+    }
+    refreshCounts();
   };
 
   const hint = state && !['on', 'off'].includes(state) ? t(`reminders.${state}`) : null;
@@ -52,6 +64,12 @@ export function NotificationsSection() {
           </span>
           <Switch on={state === 'on'} onChange={(v) => !busy && (state === 'on' || state === 'off') && void toggle(v)} label={t('reminders.switch')} />
         </Row>
+        {counts && (
+          <Row>
+            <span className="text-[15px] text-muted">{t('reminders.counts')}</span>
+            <span className="tabular text-[15px] font-bold">{t('reminders.countsValue', { devices: fmtNumber(counts.devices), reminders: fmtNumber(counts.reminders) })}</span>
+          </Row>
+        )}
         {state === 'on' && (
           <Row className="py-3">
             <Pill variant="soft" className="w-full" onClick={() => void sendTest()}>{t('reminders.test')}</Pill>

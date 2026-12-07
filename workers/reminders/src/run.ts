@@ -29,6 +29,8 @@ export interface RunResult {
   advanced: number;
   removed: number;
   deadTokens: number;
+  /** Devices found for the users with due reminders. */
+  devices: number;
 }
 
 /** One cron tick. Reads only plaintext fireAt/repeat and passes the sealed payload through untouched. */
@@ -37,7 +39,7 @@ export async function runOnce(env: Env, fetch: Fetch, now: number): Promise<RunR
   const token = await accessToken(sa, fetch, now);
   const auth = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
   const root = `https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents`;
-  const r: RunResult = { due: 0, sent: 0, skipped: 0, advanced: 0, removed: 0, deadTokens: 0 };
+  const r: RunResult = { due: 0, sent: 0, skipped: 0, advanced: 0, removed: 0, deadTokens: 0, devices: 0 };
 
   const q = await fetch(`${root}:runQuery`, {
     method: 'POST',
@@ -77,6 +79,7 @@ export async function runOnce(env: Env, fetch: Fetch, now: number): Promise<RunR
       const res = await fetch(`${root}/users/${uid}/devices?pageSize=50`, { headers: auth });
       const j = res.ok ? ((await res.json()) as { documents?: { name: string; fields: Record<string, FsValue> }[] }) : {};
       tokens.set(uid, (j.documents ?? []).map((d) => ({ name: d.name, token: d.fields.token?.stringValue ?? '' })).filter((d) => d.token));
+      r.devices += tokens.get(uid)!.length;
     }
     return tokens.get(uid)!;
   };

@@ -444,11 +444,13 @@
     "unsupported": "Browser ini tidak bisa menerima notifikasi",
     "notConfigured": "Kunci push belum disiapkan",
     "test": "Kirim pengingat uji",
-    "testSent": "Pengingat uji · tiba dalam 1–2 menit",
+    "testSent": "Pengingat uji tersimpan · {{time}} · tiba dalam 1–2 menit",
     "testTitle": "Pengingat uji",
     "testBody": "Notifikasi berfungsi",
     "journal": "Pengingat jurnal",
-    "failed": "Gagal mengubah notifikasi: {{msg}}"
+    "failed": "Gagal mengubah notifikasi: {{msg}}",
+    "counts": "Perangkat · pengingat",
+    "countsValue": "{{devices}} · {{reminders}}"
   },
   "habits": {
     "title": "Kebiasaan",

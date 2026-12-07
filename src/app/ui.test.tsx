@@ -11,7 +11,7 @@ import { MemoryServer } from '../sync/memoryRemote';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 vi.mock('virtual:pwa-register/react', () => ({ useRegisterSW: () => ({ needRefresh: [false], updateServiceWorker: () => {} }) }));
-vi.mock('../firebase/init', () => ({ auth: { currentUser: { email: 'me@example.com' } }, signOut: async () => {} }));
+vi.mock('../firebase/init', () => ({ auth: { currentUser: { email: 'me@example.com' } }, signOut: async () => {}, firestore: {}, isStandalone: () => false }));
 
 const ready: Record<string, unknown> = {};
 vi.mock('./session', () => ({ useReady: () => ready, useVault: () => ready }));

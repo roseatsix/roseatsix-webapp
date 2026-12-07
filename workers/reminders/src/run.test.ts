@@ -70,7 +70,7 @@ describe('reminder worker', () => {
       { u1: ['tok-phone', 'tok-laptop'] }
     );
     const r = await runOnce({ FIREBASE_PROJECT_ID: PROJECT, SERVICE_ACCOUNT: JSON.stringify(sa) }, g.fetch, now);
-    expect(r).toEqual({ due: 2, sent: 4, skipped: 0, advanced: 1, removed: 1, deadTokens: 0 });
+    expect(r).toEqual({ due: 2, sent: 4, skipped: 0, advanced: 1, removed: 1, deadTokens: 0, devices: 2 });
 
     const query = JSON.parse(g.calls.find((c) => c.url.endsWith(':runQuery'))!.body).structuredQuery;
     expect(query.from).toEqual([{ collectionId: 'reminders', allDescendants: true }]);
@@ -95,7 +95,7 @@ describe('reminder worker', () => {
       { u1: ['tok-dead', 'tok-ok'] }, new Set(['tok-dead'])
     );
     const r = await runOnce({ FIREBASE_PROJECT_ID: PROJECT, SERVICE_ACCOUNT: JSON.stringify(sa) }, g.fetch, now);
-    expect(r).toEqual({ due: 2, sent: 1, skipped: 1, advanced: 0, removed: 2, deadTokens: 1 });
+    expect(r).toEqual({ due: 2, sent: 1, skipped: 1, advanced: 0, removed: 2, deadTokens: 1, devices: 2 });
     expect(g.calls.some((c) => c.method === 'DELETE' && c.url.endsWith('/devices/d0'))).toBe(true);
     expect(g.calls.filter((c) => c.url.includes('fcm')).length).toBe(2);
   });

@@ -450,11 +450,13 @@
     "unsupported": "This browser can’t receive notifications",
     "notConfigured": "Push key not set up yet",
     "test": "Send test reminder",
-    "testSent": "Test reminder · arrives in 1–2 min",
+    "testSent": "Test reminder saved · due {{time}} · arrives within 1–2 min",
     "testTitle": "Test reminder",
     "testBody": "Notifications work",
     "journal": "Journal reminder",
-    "failed": "Couldn’t change notifications: {{msg}}"
+    "failed": "Couldn’t change notifications: {{msg}}",
+    "counts": "Devices · reminders",
+    "countsValue": "{{devices}} · {{reminders}}"
   },
   "habits": {
     "title": "Habits",
