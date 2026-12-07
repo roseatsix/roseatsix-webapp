@@ -1,7 +1,7 @@
 import { getRedirectResult, GoogleAuthProvider, reauthenticateWithPopup, reauthenticateWithRedirect } from 'firebase/auth';
 import type { RoseDB } from '../../db/dexie';
 import { auth, isStandalone } from '../../firebase/init';
-import { fetchGoogleEvents } from './google';
+import { fetchGoogleEvents, listCalendars, type GCalendar } from './google';
 
 const SCOPE = 'https://www.googleapis.com/auth/calendar.readonly';
 const PENDING = 'roseatsix.gcalPending';
@@ -39,13 +39,32 @@ export async function pendingToken(): Promise<string | null> {
 export interface GcalStatus {
   at: number;
   count: number;
+  /** The Google account (shown on this device only). */
+  email?: string | null;
+  calendars?: GCalendar[];
 }
 
-/** Replace this device's copy: last year through next year (what the month and year views show). */
+/** This device's choices (S03): calendars to leave out and how far ahead to import. */
+export interface GcalPrefs {
+  hidden: string[];
+  months: 3 | 6 | 12 | 24;
+}
+export const DEFAULT_GCAL_PREFS: GcalPrefs = { hidden: [], months: 12 };
+
+export async function gcalPrefs(db: RoseDB): Promise<GcalPrefs> {
+  return { ...DEFAULT_GCAL_PREFS, ...((await db.device.get('gcalPrefs'))?.v as Partial<GcalPrefs> | undefined) };
+}
+
+/** Replace this device's copy: from the start of last year through the chosen months ahead. */
 export async function importGoogleCalendar(db: RoseDB, token: string, now = Date.now()): Promise<GcalStatus> {
   const y = new Date(now).getFullYear();
-  const events = await fetchGoogleEvents((u, i) => fetch(u, i), token, new Date(y - 1, 0, 1).getTime(), new Date(y + 2, 0, 1).getTime());
-  const status = { at: now, count: events.length };
+  const prefs = await gcalPrefs(db);
+  const f = (u: string, i?: RequestInit) => fetch(u, i);
+  const calendars = await listCalendars(f, token);
+  const only = calendars.filter((c) => c.selected && !prefs.hidden.includes(c.id)).map((c) => c.id);
+  const d = new Date(now);
+  const events = await fetchGoogleEvents(f, token, new Date(y - 1, 0, 1).getTime(), new Date(d.getFullYear(), d.getMonth() + prefs.months, d.getDate()).getTime(), only);
+  const status: GcalStatus = { at: now, count: events.length, email: auth.currentUser?.email ?? null, calendars: calendars.filter((c) => c.selected) };
   await db.transaction('rw', db.gcal, db.device, async () => {
     await db.gcal.clear();
     await db.gcal.bulkPut(events);

@@ -1,116 +1,81 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
-import { useReady } from '../../app/session';
-import { useSettings } from '../../app/settings';
-import { Buddy } from '../../components/Buddy';
-import { Segmented } from '../../components/Segmented';
-import { Sheet, SheetBody, SheetHeader } from '../../components/Sheet';
-import type { CollectionName } from '../../db/types';
-import { EventForm, type EventPrefill } from './EventForm';
-import { JournalForm, type JournalPrefill } from './JournalForm';
-import { TaskForm, type TaskPrefill } from './TaskForm';
+import { Banknote, ChevronRight, CircleCheck, PenLine, Receipt, ScanBarcode } from 'lucide-react';
+import { Sheet, SheetHeader } from '../../components/Sheet';
+import type { Icon } from '../../components/ui';
+import type { EntryDraft } from '../journal/entryModel';
+import { EventSheet, type EventPrefill } from './EventSheet';
+import { JournalSheet, type JournalPrefill } from './JournalSheet';
+import { TaskSheet, type TaskPrefill } from './TaskSheet';
 
 export type CaptureRequest =
+  | { kind: 'menu' }
   | ({ kind: 'journal' } & JournalPrefill)
   | ({ kind: 'task' } & TaskPrefill)
   | ({ kind: 'event' } & EventPrefill);
 
-const Ctx = createContext<{ open: (r: CaptureRequest) => void }>({ open: () => {} });
+interface CaptureCtx {
+  open: (r: CaptureRequest) => void;
+  close: () => void;
+}
+const Ctx = createContext<CaptureCtx>({ open: () => {}, close: () => {} });
 export const useCapture = () => useContext(Ctx);
 
-type Kind = 'journal' | 'task' | 'expense' | 'scan' | 'receipt';
-/** Capture types that arrive in later phases: title and hint as in design CaptureS. */
-const LATER: Record<'expense' | 'scan' | 'receipt', { title: string; hint: string; phase: number }> = {
-  expense: { title: 'capture.newExpense', hint: 'capture.hintExpense', phase: 4 },
-  scan: { title: 'capture.scanBarcode', hint: 'capture.hintScan', phase: 5 },
-  receipt: { title: 'capture.scanReceipt', hint: 'capture.hintReceipt', phase: 4 }
-};
+/** An unsaved quick journal entry survives a detour (e.g. adding an input) for 15 minutes. */
+const draftStore: { draft: EntryDraft | null; at: number } = { draft: null, at: 0 };
+export function keepDraft(d: EntryDraft | null) {
+  draftStore.draft = d;
+  draftStore.at = Date.now();
+}
+export function takeDraft(): EntryDraft | null {
+  const d = Date.now() - draftStore.at < 15 * 60_000 ? draftStore.draft : null;
+  draftStore.draft = null;
+  return d;
+}
 
 export function CaptureProvider({ children }: { children: ReactNode }) {
   const [req, setReq] = useState<CaptureRequest | null>(null);
-  const open = useCallback((r: CaptureRequest) => setReq(r), []);
+  const seq = useRef(0);
+  const open = useCallback((r: CaptureRequest) => {
+    seq.current++;
+    setReq(r);
+  }, []);
+  const close = useCallback(() => setReq(null), []);
   return (
-    <Ctx.Provider value={{ open }}>
+    <Ctx.Provider value={{ open, close }}>
       {children}
-      {req && <CaptureSheet key={JSON.stringify(req)} req={req} setReq={setReq} />}
+      {req && <CaptureSheet key={seq.current} req={req} open={open} close={close} />}
     </Ctx.Provider>
   );
 }
 
-function CaptureSheet({ req, setReq }: { req: CaptureRequest; setReq: (r: CaptureRequest | null) => void }) {
+const MENU: { kind: 'journal' | 'task' | 'expense' | 'scan' | 'receipt'; icon: Icon; later?: boolean }[] = [
+  { kind: 'journal', icon: PenLine },
+  { kind: 'task', icon: CircleCheck },
+  { kind: 'expense', icon: Banknote, later: true },
+  { kind: 'scan', icon: ScanBarcode, later: true },
+  { kind: 'receipt', icon: Receipt, later: true }
+];
+
+function CaptureSheet({ req, open, close }: { req: CaptureRequest; open: (r: CaptureRequest) => void; close: () => void }) {
   const { t } = useTranslation();
-  const { settings } = useSettings();
-  const { repo } = useReady();
-  const navigate = useNavigate();
-  const [kind, setKind] = useState<Kind>(req.kind === 'event' ? 'journal' : req.kind);
-  const saveRef = useRef<(() => Promise<void>) | null>(null);
-  const [canSave, setCanSave] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [confirmDel, setConfirmDel] = useState(false);
-  const close = useCallback(() => setReq(null), [setReq]);
-  const registerSave = useCallback((fn: (() => Promise<void>) | null, ok: boolean) => {
-    saveRef.current = fn;
-    setCanSave(ok && !!fn);
-  }, []);
-
-  const editId = 'editId' in req ? req.editId : undefined;
-  const isEvent = req.kind === 'event';
-  const later = kind in LATER ? LATER[kind as keyof typeof LATER] : null;
-  const title = isEvent
-    ? t(editId ? 'event.edit' : 'event.new')
-    : later ? t(later.title)
-    : kind === 'task' ? t(editId ? 'capture.editTask' : 'capture.newTask') : t(editId ? 'capture.editEntry' : 'capture.newEntry');
-  const collection: CollectionName = isEvent ? 'events' : kind === 'task' ? 'tasks' : 'journalEntries';
-
-  const save = async () => {
-    if (!saveRef.current || busy) return;
-    setBusy(true);
-    try {
-      await saveRef.current();
-    } finally {
-      setBusy(false);
-    }
-  };
-  const del = async () => {
-    if (!editId) return;
-    if (!confirmDel) return setConfirmDel(true);
-    await repo.remove(collection, editId);
-    close();
-    if (collection === 'tasks') navigate('/tasks');
-  };
-
+  const toMenu = () => open({ kind: 'menu' });
+  if (req.kind === 'journal') return <JournalSheet prefill={req} onBack={'editId' in req && req.editId ? undefined : toMenu} onClose={close} />;
+  if (req.kind === 'task') return <TaskSheet prefill={req} onBack={req.editId ? undefined : toMenu} onClose={close} />;
+  if (req.kind === 'event') return <EventSheet prefill={req} onClose={close} />;
   return (
-    <Sheet onClose={close} label={title}>
-      {settings.buddy !== 'none' && !editId && (
-        <div aria-hidden="true" className="pointer-events-none absolute top-[-62px] right-[26px] size-[72px]" style={{ animation: 'rise .5s cubic-bezier(.2,.8,.2,1) .45s both' }}>
-          <Buddy species={settings.buddy} mood="wink" size={76} decorative />
-        </div>
-      )}
-      <SheetHeader title={title} cancel={t('common.cancel')} onCancel={close} save={t('common.save')} onSave={later ? undefined : () => void save()} canSave={canSave && !busy} />
-      <SheetBody>
-        {!editId && !isEvent && (
-          <Segmented label={t('capture.type')} value={kind} onChange={setKind} size="sm" className="shrink-0"
-            options={(['journal', 'task', 'expense', 'scan', 'receipt'] as Kind[]).map((k) => ({ value: k, label: t(`capture.${k}`) }))} />
-        )}
-        {kind === 'journal' && !isEvent && <JournalForm prefill={req.kind === 'journal' ? req : {}} onDone={close} registerSave={registerSave} />}
-        {kind === 'task' && !isEvent && (
-          <TaskForm prefill={req.kind === 'task' ? req : {}} registerSave={registerSave} onDone={(id) => { close(); if (!editId) navigate(`/tasks/${id}`); }} />
-        )}
-        {isEvent && <EventForm prefill={req} onDone={close} registerSave={registerSave} />}
-        {later && (
-          <div className="flex h-[420px] flex-col items-center justify-center gap-1.5 rounded-[26px] border border-border bg-card p-6 text-center text-[15px] text-muted">
-            <span className="text-[17px] font-semibold text-text">{title}</span>
-            <span>{t(later.hint)}</span>
-            <span className="text-[13px] font-bold">{t('capture.phase', { n: later.phase })}</span>
-          </div>
-        )}
-        {editId && (
-          <button type="button" onClick={() => void del()} className="min-h-11 rounded-full bg-fill px-5 text-[15px] font-bold text-hol">
-            {confirmDel ? t('common.confirmDelete') : t('common.delete')}
+    <Sheet onClose={close} label={t('capture.title')}>
+      <SheetHeader title={t('nav.new')} onClose={close} />
+      <div className="flex flex-col">
+        {MENU.map((m) => (
+          <button key={m.kind} type="button" disabled={m.later} onClick={() => (m.kind === 'journal' || m.kind === 'task') && open({ kind: m.kind })}
+            className={`flex h-16 items-center gap-4 border-0 border-b border-solid border-ln bg-transparent px-1 text-left text-[18px] font-bold text-ink last:border-b-0 ${m.later ? 'later' : ''}`}>
+            <span className="flex size-11 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--acc)_14%,var(--card))] text-acc"><m.icon size={22} /></span>
+            <span className="flex-1">{t(`capture.${m.kind}`)}</span>
+            <ChevronRight size={20} className="text-mut" />
           </button>
-        )}
-      </SheetBody>
+        ))}
+      </div>
     </Sheet>
   );
 }

@@ -40,7 +40,11 @@ export class SearchIndex {
       (!f.tag || d.tags.includes(f.tag)) &&
       (f.from === undefined || (d.date !== null && d.date >= f.from)) &&
       (f.to === undefined || (d.date !== null && d.date < f.to));
-    if (!q.trim()) return [];
+    if (!q.trim()) {
+      // No words: everything matching the filters, newest first.
+      const all = this.ms.search(MiniSearch.wildcard, { filter: (r) => match(r as unknown as SearchDoc) }) as unknown as SearchDoc[];
+      return all.sort((a, b) => (b.date ?? 0) - (a.date ?? 0));
+    }
     return this.ms.search(q.trim(), { filter: (r) => match(r as unknown as SearchDoc) }) as unknown as SearchDoc[];
   }
 

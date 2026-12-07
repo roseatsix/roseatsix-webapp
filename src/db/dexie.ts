@@ -16,6 +16,8 @@ export class RoseDB extends Dexie {
   tasks!: Table<LocalRecord, string>;
   events!: Table<LocalRecord, string>;
   habits!: Table<LocalRecord, string>;
+  reviews!: Table<LocalRecord, string>;
+  deviceInfo!: Table<LocalRecord, string>;
   outbox!: EntityTable<OutboxEntry, 'key'>;
   syncState!: EntityTable<SyncState, 'collection'>;
   conflicts!: EntityTable<ConflictEntry, 'key'>;
@@ -43,6 +45,8 @@ export class RoseDB extends Dexie {
     // Phase 3: habits.
     this.version(3).stores({ habits: 'id' });
     this.version(4).stores({ gcal: 'id, startAt' });
+    // Redesign: weekly/monthly reviews, device list.
+    this.version(5).stores({ reviews: 'id', deviceInfo: 'id' });
   }
 
   records(collection: string): Table<LocalRecord, string> {

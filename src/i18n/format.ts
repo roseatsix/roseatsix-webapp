@@ -45,5 +45,5 @@ export function fmtDay(t: T, ts: number, now = Date.now()): string {
 }
 
 /** Weekday short names in the current locale, index 0 = Sunday. */
-export const weekdayNames = (style: 'narrow' | 'short' = 'short') =>
+export const weekdayNames = (style: 'narrow' | 'short' | 'long' = 'short') =>
   Array.from({ length: 7 }, (_, i) => new Intl.DateTimeFormat(intlLocale(), { weekday: style }).format(new Date(2026, 1, 1 + i)));

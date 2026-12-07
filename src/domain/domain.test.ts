@@ -174,7 +174,11 @@ describe('search', () => {
     expect(idx.search('sim', { modules: ['journal'] })).toEqual([]);
     expect(idx.search('ktp', { tag: 'admin' }).map((d) => d.key)).toEqual(['tasks/1']);
     expect(idx.search('ktp', { from: at(2026, 12, 10) })).toEqual([]);
-    expect(idx.search('  ')).toEqual([]);
+    // No words: everything that matches the filters, newest first.
+    const all = idx.search('  ');
+    expect(all.length).toBe(idx.size);
+    expect(all.map((d) => d.date ?? 0)).toEqual([...all.map((d) => d.date ?? 0)].sort((a, b) => b - a));
+    expect(idx.search('', { tag: 'admin' }).every((d) => d.tags.includes('admin'))).toBe(true);
   });
 });
 

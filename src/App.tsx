@@ -3,38 +3,91 @@ import { BrowserRouter, Route, Routes } from 'react-router';
 import { AuthProvider, useReady, useUser, useVault, VaultProvider } from './app/session';
 import { PreUnlockAppearance, SettingsProvider } from './app/settings';
 import { Shell } from './app/Shell';
-import { Card, Centered, Pill } from './components/ui';
+import { RefreshCw } from 'lucide-react';
+import { Button } from './components/ui';
+import { GardenSheet } from './features/security/LockScreen';
+import { LockGate } from './features/security/lock';
+import { GcalPage } from './features/settings/GcalPage';
+import { NotificationsPage } from './features/settings/NotificationsPage';
+import { PassphrasePage, RecoveryPage, SecurityPage } from './features/settings/SecurityPages';
+import { GeneralPage, ModulesPage, SettingsScreen, TodayCardsPage } from './features/settings/SettingsScreen';
+import { SyncPage } from './features/settings/SyncPage';
 import { ToastProvider } from './app/toast';
 import { CaptureProvider } from './features/capture/CaptureProvider';
-import { CategoriesScreen } from './features/categories/CategoriesScreen';
-import { CategoryEditor } from './features/categories/CategoryEditor';
+import { AddInputPage, CategoriesScreen, CategoryEdit } from './features/categories/CategoriesScreen';
+import { EntryDetail, EntryForm } from './features/journal/EntryPages';
+import { Review } from './features/journal/Review';
+import { YearView } from './features/journal/YearView';
+import { RemindersPage } from './features/reminders/RemindersPage';
+import { Later } from './screens/Later';
 import { ReminderSync } from './features/reminders/ReminderSync';
 import { MonthView } from './features/journal/MonthView';
-import { HabitsScreen } from './features/habits/HabitsScreen';
+import { HabitDetail, HabitEdit, HabitsScreen } from './features/habits/HabitsScreen';
 import { JournalScreen } from './features/journal/JournalScreen';
-import { YearScreen } from './features/journal/YearScreen';
-import { SearchProvider } from './features/search/SearchProvider';
+import { SearchPage } from './features/search/SearchPage';
+import { TagDetail, TagsScreen } from './features/tags/TagsPages';
 import { TaskDetail } from './features/tasks/TaskDetail';
+import { TaskEdit } from './features/tasks/TaskEdit';
 import { TasksScreen } from './features/tasks/TasksScreen';
-import { Placeholder } from './screens/Placeholder';
-import { Settings } from './screens/Settings';
 import { Setup } from './screens/Setup';
 import { SignIn } from './screens/SignIn';
-import { SyncTest } from './screens/SyncTest';
 import { Today } from './screens/Today';
 import { Unlock } from './screens/Unlock';
 
 function Message({ text, retry }: { text: string; retry?: () => void }) {
   const { t } = useTranslation();
   return (
-    <Centered>
-      <div className="flex flex-1 items-center">
-        <Card large className="flex w-full flex-col gap-3 p-5">
-          <p className="m-0 text-[16px] font-bold">{text}</p>
-          {retry && <Pill variant="soft" onClick={retry}>{t('settings.syncNow')}</Pill>}
-        </Card>
+    <GardenSheet top={360} icon={112}>
+      <div className="flex flex-1 flex-col gap-4 px-[22px] pt-[34px]">
+        <p className="m-0 text-center text-[17px] font-bold">{text}</p>
+        {retry && <Button size="lg" full icon={RefreshCw} onClick={retry}>{t('sync.retry')}</Button>}
       </div>
-    </Centered>
+    </GardenSheet>
+  );
+}
+
+/** Every screen of the unlocked app (also used by the UI tests). */
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route path="/" element={<Today />} />
+      <Route path="/journal" element={<JournalScreen />} />
+      <Route path="/journal/year" element={<YearView />} />
+      <Route path="/journal/month" element={<MonthView />} />
+      <Route path="/journal/review" element={<Review />} />
+      <Route path="/journal/new" element={<EntryForm />} />
+      <Route path="/journal/entry/:id" element={<EntryDetail />} />
+      <Route path="/journal/entry/:id/edit" element={<EntryForm />} />
+      <Route path="/journal/categories" element={<CategoriesScreen />} />
+      <Route path="/journal/categories/:id" element={<CategoryEdit />} />
+      <Route path="/journal/categories/:id/inputs" element={<AddInputPage />} />
+      <Route path="/settings/reminders" element={<RemindersPage />} />
+      <Route path="/tasks" element={<TasksScreen />} />
+      <Route path="/habits" element={<HabitsScreen />} />
+      <Route path="/habits/new" element={<HabitEdit />} />
+      <Route path="/habits/:id" element={<HabitDetail />} />
+      <Route path="/habits/:id/edit" element={<HabitEdit />} />
+      <Route path="/tasks/new" element={<TaskEdit />} />
+      <Route path="/tasks/:id" element={<TaskDetail />} />
+      <Route path="/tasks/:id/edit" element={<TaskEdit />} />
+      <Route path="/money" element={<Later titleKey="nav.money" />} />
+      <Route path="/home" element={<Later titleKey="nav.home" />} />
+      <Route path="/tools" element={<Later titleKey="nav.tools" />} />
+      <Route path="/search" element={<SearchPage />} />
+      <Route path="/tags" element={<TagsScreen />} />
+      <Route path="/tags/:tag" element={<TagDetail />} />
+      <Route path="/settings" element={<SettingsScreen />} />
+      <Route path="/settings/general" element={<GeneralPage />} />
+      <Route path="/settings/today" element={<TodayCardsPage />} />
+      <Route path="/settings/modules" element={<ModulesPage />} />
+      <Route path="/settings/notifications" element={<NotificationsPage />} />
+      <Route path="/settings/google-calendar" element={<GcalPage />} />
+      <Route path="/settings/security" element={<SecurityPage />} />
+      <Route path="/settings/security/passphrase" element={<PassphrasePage />} />
+      <Route path="/settings/security/recovery" element={<RecoveryPage />} />
+      <Route path="/settings/sync" element={<SyncPage />} />
+      <Route path="*" element={<Today />} />
+    </Routes>
   );
 }
 
@@ -43,30 +96,14 @@ function UnlockedApp() {
   return (
     <SettingsProvider repo={repo}>
       <ToastProvider>
+      <LockGate>
       <CaptureProvider>
-      <SearchProvider>
       <ReminderSync />
       <Shell>
-        <Routes>
-          <Route path="/" element={<Today />} />
-          <Route path="/journal" element={<JournalScreen />} />
-          <Route path="/journal/year" element={<YearScreen />} />
-          <Route path="/journal/month" element={<MonthView />} />
-          <Route path="/journal/categories" element={<CategoriesScreen />} />
-          <Route path="/journal/categories/:id" element={<CategoryEditor />} />
-          <Route path="/tasks" element={<TasksScreen />} />
-          <Route path="/habits" element={<HabitsScreen />} />
-          <Route path="/tasks/:id" element={<TaskDetail />} />
-          <Route path="/money" element={<Placeholder titleKey="nav.money" phase={4} />} />
-          <Route path="/home" element={<Placeholder titleKey="nav.home" phase={5} />} />
-          <Route path="/tools" element={<Placeholder titleKey="nav.tools" phase={6} />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="/settings/sync-test" element={<SyncTest />} />
-          <Route path="*" element={<Today />} />
-        </Routes>
+        <AppRoutes />
       </Shell>
-      </SearchProvider>
       </CaptureProvider>
+      </LockGate>
       </ToastProvider>
     </SettingsProvider>
   );
@@ -78,7 +115,7 @@ function VaultGate() {
   const s = vault.state;
   switch (s.kind) {
     case 'loading':
-      return <Message text={t('auth.loading')} />;
+      return null;
     case 'needsNetwork':
       return <Message text={t('unlock.needsNetwork')} retry={vault.retry} />;
     case 'error':
@@ -96,9 +133,9 @@ function Gate() {
   const user = useUser();
   return (
     <PreUnlockAppearance>
-      {(theme) =>
+      {() =>
         user === undefined ? null : !user ? (
-          <SignIn theme={theme} />
+          <SignIn />
         ) : (
           <VaultProvider key={user.uid} uid={user.uid}>
             <VaultGate />

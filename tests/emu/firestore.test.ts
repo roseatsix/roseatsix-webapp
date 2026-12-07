@@ -71,6 +71,7 @@ describe('security rules', () => {
     const { doc: k } = await createKeyring('pw', FAST);
     const a = fsFor('alice');
     await assertFails(setDoc(doc(a, 'users/alice/keyring/main'), { ...k, passphrase: 'pw' }));
+    await assertFails(setDoc(doc(a, 'users/alice/keyring/main'), { ...k, recSealed: { words: 'maple orbit' } }));
     await assertSucceeds(setDoc(doc(a, 'users/alice/keyring/main'), k));
     await assertFails(getDoc(doc(fsFor('bob'), 'users/alice/keyring/main')));
     await assertFails(deleteDoc(doc(a, 'users/alice/keyring/main')));

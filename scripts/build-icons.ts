@@ -1,4 +1,4 @@
-// Renders the Rose app icon (one bloom over two hills, design/mobile/Icon) to public/.
+// Renders the Rose app icon (one bloom over two hills, design/icon) to public/.
 // Run: node --experimental-strip-types scripts/build-icons.ts
 import { writeFileSync } from 'node:fs';
 import sharp from 'sharp';

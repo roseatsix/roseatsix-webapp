@@ -1,102 +1,145 @@
-import { useMemo } from 'react';
-import { bloom, petal, CARD_GARDEN, DESKTOP_GARDEN, garden, PHONE_GARDEN, petalStroke } from '../theme/flowers';
-import type { ThemeInfo } from '../theme/themes';
+import { useEffect, useId, useState } from 'react';
+import small from '../theme/gardens/small';
 
-function Plants({ theme, w, ground, layout, stemWidth = 2.5, colors, sway }: {
-  theme: ThemeInfo; w: number; ground: number; layout: typeof PHONE_GARDEN; stemWidth?: number; sway?: boolean;
-  colors?: { leaf: string; p1: string; p2: string; center: string };
-}) {
-  const plants = useMemo(() => garden(theme.flower, w, ground, layout, theme.dark), [theme, w, ground, layout]);
-  const c = colors ?? { leaf: 'var(--leaf)', p1: 'var(--p1)', p2: 'var(--p2)', center: 'var(--center)' };
-  return (
-    <>
-      {plants.map((f, i) => (
-        <g key={i} style={sway ? { transformOrigin: `${layout[i][0] * w}px ${ground}px`, animation: `sway ${3 + (i % 3) * 0.7}s ease-in-out ${-i * 0.6}s infinite alternate` } : undefined}>
-          <path d={f.stem} fill="none" stroke={c.leaf} strokeWidth={stemWidth} strokeLinecap="round" />
-          <path d={f.leaf} fill={c.leaf} />
-          <path d={f.back} fill={c.p2} stroke={f.stroke} />
-          <path d={f.front} fill={c.p1} stroke={f.stroke} />
-          <path d={f.center} fill={c.center} />
-        </g>
-      ))}
-    </>
-  );
+/** Garden art per theme, loaded on demand (each file is one inlined, sway-split SVG group). */
+const loaders = import.meta.glob<{ default: string }>(['../theme/gardens/*.ts', '!../theme/gardens/small.ts']);
+const cache = new Map<string, string>();
+
+export function useGardenArt(theme: string): string | null {
+  const [art, setArt] = useState<string | null>(cache.get(theme) ?? null);
+  useEffect(() => {
+    if (cache.has(theme)) return setArt(cache.get(theme)!);
+    const load = loaders[`../theme/gardens/${theme}.ts`];
+    if (!load) return setArt(null);
+    let live = true;
+    void load().then((m) => {
+      cache.set(theme, m.default);
+      if (live) setArt(m.default);
+    });
+    return () => {
+      live = false;
+    };
+  }, [theme]);
+  return art;
 }
 
-/** Garden along the bottom of Today. Office themes have none. */
-export function Garden({ theme, desktop }: { theme: ThemeInfo; desktop: boolean }) {
-  if (theme.flower === 'none') return null;
-  if (desktop)
-    return (
-      <svg viewBox="0 0 1440 230" preserveAspectRatio="xMidYMax slice" className="pointer-events-none fixed inset-x-0 bottom-0 h-[230px] w-full" aria-hidden="true">
-        <path d="M0 150 Q260 112 560 140 T1100 128 T1440 134 V230 H0Z" fill="var(--grass1)" />
-        <Plants theme={theme} w={1440} ground={200} layout={DESKTOP_GARDEN} sway />
-        <path d="M0 196 Q300 176 640 192 T1440 186 V230 H0Z" fill="var(--grass2)" />
-      </svg>
-    );
+/** Placement of the art (1280 x 720 units) per layout, from design/README.md "Gardens". */
+const TREE_SHIFT: Record<string, { phone: number; desktop: number }> = {
+  sakura: { phone: -128, desktop: 350 },
+  wisteria: { phone: -148, desktop: 340 }
+};
+function offsets(theme: string, wide: boolean): number[] {
+  const tree = TREE_SHIFT[theme];
+  if (tree) return [wide ? tree.desktop : tree.phone];
+  return wide ? [-1280, 0, 1280] : [0];
+}
+
+const STARS = [
+  [-300, -30], [-163, 31], [-26, 92], [111, 13], [248, 74], [385, -5], [522, 56],
+  [659, -23], [796, 38], [933, 99], [1070, 20], [1207, 81], [1344, 2], [1481, 63]
+];
+
+/**
+ * The theme's garden scene: sky, stars (dark themes), a drifting cloud, sun or moon, back hill,
+ * the swaying garden, front hill. Phone shows the centre of the art; desktop the wide strip.
+ */
+export function GardenScene({ theme, wide, className, viewBox }: { theme: string; wide: boolean; className?: string; viewBox?: string }) {
+  const art = useGardenArt(theme);
+  const uid = useId().replace(/:/g, '');
+  const top = wide ? -90 : -70;
   return (
-    <svg viewBox="0 0 390 300" preserveAspectRatio="xMidYMax slice" className="pointer-events-none fixed inset-x-0 bottom-0 h-[300px] w-full" aria-hidden="true">
+    <svg className={className} xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="xMidYMid slice"
+      viewBox={viewBox ?? (wide ? '-320 -90 1920 790' : '180 -70 920 790')}>
       <defs>
-        <linearGradient id="haze" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" style={{ stopColor: 'var(--bg)' }} />
-          <stop offset="1" style={{ stopColor: 'var(--sky)' }} />
+        <linearGradient id={`sky${uid}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="var(--sk1)" />
+          <stop offset="1" stopColor="var(--sk2)" />
         </linearGradient>
       </defs>
-      <rect width="390" height="300" fill="url(#haze)" />
-      <path d="M0 200 Q90 172 200 194 T390 186 V300 H0Z" fill="var(--grass1)" />
-      <Plants theme={theme} w={390} ground={244} layout={PHONE_GARDEN} sway />
-      <path d="M0 240 Q110 226 210 238 T390 232 V300 H0Z" fill="var(--grass2)" />
+      <rect x="-400" y={top} width="2100" height="790" fill={`url(#sky${uid})`} />
+      {STARS.map(([x, y]) => <circle key={x} cx={x} cy={y} r="3.2" fill="var(--star)" />)}
+      <g className="cl">
+        <ellipse cx={wide ? 120 : 280} cy="-20" rx="90" ry="26" fill="var(--card)" opacity=".7" />
+        <ellipse cx={wide ? 160 : 320} cy="-40" rx="56" ry="22" fill="var(--card)" opacity=".7" />
+      </g>
+      <circle cx={wide ? 1380 : 1000} cy="20" r="58" fill="var(--fc)" opacity=".9" />
+      <path d="M-400 560 C-100 470 250 600 600 520 S1200 470 1700 540 V900 H-400Z" fill="var(--h1)" />
+      {art && (
+        <>
+          <defs dangerouslySetInnerHTML={{ __html: art }} />
+          {offsets(theme, wide).map((x) => <use key={x} href={`#art-${theme}`} x={x} />)}
+        </>
+      )}
+      <path d="M-400 650 C-100 610 250 690 640 650 S1250 620 1700 660 V900 H-400Z" fill="var(--h2)" />
     </svg>
   );
 }
 
-/** Small preview garden for a theme card, using that theme's own colours. */
-export function ThemePreview({ theme }: { theme: ThemeInfo }) {
-  const c = theme.colors;
+/** Theme picker preview (design: a tile with sky/hill bands and the art cropped to 288 90 704 640). */
+const PREVIEW_SHIFT: Record<string, number> = { sakura: -240, wisteria: -200 };
+export function GardenPreview({ theme, sky }: { theme: string; sky: string }) {
+  const art = useGardenArt(theme);
   return (
-    <svg width="100%" height="96" viewBox="0 0 160 96" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style={{ background: c.sky, borderRadius: 20, display: 'block' }}>
-      {theme.flower === 'none' ? (
-        <g>
-          <rect x="24" y="22" width="112" height="56" rx="12" fill={c.card} stroke={c.border} />
-          <rect x="36" y="36" width="56" height="8" rx="4" fill={c.accent} />
-          <rect x="36" y="52" width="80" height="6" rx="3" fill={c.fill} />
-          <rect x="36" y="63" width="64" height="6" rx="3" fill={c.fill} />
-        </g>
-      ) : (
+    <svg className="absolute inset-0 size-full" viewBox="288 90 704 640" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <rect x="0" y="0" width="1280" height="720" fill={sky} />
+      {art && (
         <>
-          <path d="M0 72 Q40 60 80 70 T160 66 V96 H0Z" fill={c.grass1} />
-          <Plants theme={theme} w={160} ground={80} layout={CARD_GARDEN} stemWidth={2} colors={{ leaf: c.leaf, p1: c.p1, p2: c.p2, center: c.center }} />
-          <path d="M0 84 Q50 78 90 84 T160 82 V96 H0Z" fill={c.grass2} />
+          <defs dangerouslySetInnerHTML={{ __html: art }} />
+          <use href={`#art-${theme}`} x={PREVIEW_SHIFT[theme] ?? 0} />
         </>
       )}
     </svg>
   );
 }
 
-/** One bloom (logo, finished-task mark). */
-export function Bloom({ theme, size = 22, label }: { theme: ThemeInfo; size?: number; label?: string }) {
-  const b = useMemo(() => bloom(theme.flower, 11, 11, theme.flower === 'lavender' ? 7 : 9.5), [theme]);
-  const stroke = petalStroke(theme.flower, theme.dark, true);
+/** Lock and setup screens: sky, two hills and four small swaying flowers in the theme colours. */
+export function SmallGarden({ height, className }: { height: number; className?: string }) {
+  const uid = useId().replace(/:/g, '');
+  const g = height - 430; // the flowers are drawn for a 430-high scene
   return (
-    <svg width={size} height={size} viewBox="0 0 22 22" role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
-      <path d={b.back} fill={theme.flower === 'none' ? 'var(--accent)' : 'var(--p2)'} stroke={stroke} />
-      <path d={b.front} fill={theme.flower === 'none' ? 'var(--on)' : 'var(--p1)'} stroke={stroke} />
-      {b.center && <path d={b.center} fill="var(--center)" />}
+    <svg className={className} xmlns="http://www.w3.org/2000/svg" viewBox={`0 0 390 ${height}`} preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id={`sk${uid}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="var(--sk1)" />
+          <stop offset="1" stopColor="var(--sk2)" />
+        </linearGradient>
+      </defs>
+      <rect width="390" height={height} fill={`url(#sk${uid})`} />
+      <path d={`M0 ${360 + g} C90 ${320 + g} 220 ${390 + g} 390 ${344 + g} V${height} H0Z`} fill="var(--h1)" />
+      <path d={`M0 ${394 + g} C110 ${368 + g} 250 ${416 + g} 390 ${386 + g} V${height} H0Z`} fill="var(--h2)" />
+      <g transform={`translate(0 ${g})`} dangerouslySetInnerHTML={{ __html: small }} />
     </svg>
   );
 }
 
-const PETAL = petal(0, 0, -1.57, 9, 5, 'round');
-
-/** Petals drifting slowly across the Today header (flower themes only), design/mobile/Spark. */
-export function DriftingPetals({ theme }: { theme: ThemeInfo }) {
-  if (theme.flower === 'none') return null;
+/** App icon (design/icon) in the current theme's sky, hills and rose colours. */
+export function AppIcon({ size }: { size: number }) {
+  const uid = useId().replace(/:/g, '');
   return (
-    <svg viewBox="0 0 390 330" preserveAspectRatio="xMidYMin slice" className="pointer-events-none absolute inset-x-0 top-0 h-[330px] w-full" aria-hidden="true">
-      {[0, 1, 2, 3, 4, 5, 6].map((i) => (
-        <path key={i} d={PETAL} fill="var(--p2)"
-          style={{ transformBox: 'fill-box', translate: `${60 + i * 52}px ${-10 + (i % 3) * 20}px`, animation: `drift ${9 + (i % 4) * 2}s linear ${-i * 1.7}s infinite`, opacity: 0 }} />
-      ))}
+    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label="roseatsix" className="shrink-0">
+      <defs>
+        <linearGradient id={`ais${uid}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="var(--sk1)" />
+          <stop offset="1" stopColor="var(--sk2)" />
+        </linearGradient>
+        <clipPath id={`aic${uid}`}><rect width="100" height="100" rx="24" /></clipPath>
+      </defs>
+      <g clipPath={`url(#aic${uid})`}>
+        <rect width="100" height="100" fill={`url(#ais${uid})`} />
+        <path d="M0 66 C22 52 42 64 60 57 S88 54 100 60 V100 H0Z" fill="var(--h1)" />
+        <path d="M0 80 C26 69 50 84 76 75 S94 78 100 78 V100 H0Z" fill="var(--h2)" />
+        <path d="M50 86 C47 74 49 62 50 52" stroke="var(--leaf)" strokeWidth="4.5" fill="none" strokeLinecap="round" />
+        <path d="M50 74 C58 70 65 71 69 75 C62 80 55 79 50 74Z M50 68 C42 64 35 65 31 69 C38 74 45 73 50 68Z" fill="var(--leaf)" />
+        <g transform="translate(50 38)">
+          <path d="M0-25 C-8-34-22-33-26-24 C-36-26-42-14-35-5 C-40 4-33 15-23 15 C-21 24-9 28 0 22 C9 28 21 24 23 15 C33 15 40 4 35-5 C42-14 36-26 26-24 C22-33 8-34 0-25Z" fill="var(--rd9536a)" />
+          <path d="M-26-24 C-36-26-42-14-35-5 C-31 2-24 4-18 3 C-26-6-28-16-26-24Z M26-24 C36-26 42-14 35-5 C31 2 24 4 18 3 C26-6 28-16 26-24Z" fill="var(--re46b7d)" />
+          <path d="M-18-12 C-14-22 0-26 10-20 C20-22 24-10 16-1 C10 6-4 8-12 4 C-18 1-20-6-18-12Z" fill="var(--rc94960)" />
+          <path d="M-11-9 C-7-16 3-18 9-13 C14-11 14-3 8 1 C2 5-7 4-10-1 C-12-4-12-6-11-9Z" fill="var(--ra3283f)" />
+          <path d="M-5-8 C-2-12 5-11 6-7 C6-3 0-1-3-3 C-6-4-6-6-5-8Z" fill="var(--r8f2036)" />
+          <path d="M-24 6 C-16 14 0 17 16 10 C8 20-14 22-24 6Z" fill="var(--ree8f9c)" opacity=".9" />
+        </g>
+      </g>
+      <rect x=".75" y=".75" width="98.5" height="98.5" rx="23.5" fill="none" stroke="color-mix(in srgb,var(--ink) 10%,transparent)" strokeWidth="1.5" />
     </svg>
   );
 }

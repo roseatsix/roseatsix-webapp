@@ -1,6 +1,6 @@
 # roseatsix — Product Spec
 
-Dec 7, 2026
+Dec 8, 2026
 
 ## Overview
 
@@ -67,7 +67,7 @@ All record content and files are end-to-end encrypted on the device with AES-256
 1. A random 256-bit **data key** is generated on first setup.
 2. A **passphrase** (separate from the login password) is stretched with Argon2id (or PBKDF2-SHA256, 600k iterations, as fallback) into a **wrapping key**.
 3. The data key, wrapped by the wrapping key, is stored in Firestore. A new device unlocks it with the passphrase.
-4. A one-time **recovery key** (printable, 24 words) also wraps the data key. Losing both passphrase and recovery key means the data is gone; the app must say this clearly at setup.
+4. A one-time **recovery key** (printable, 24 words) also wraps the data key. Losing both passphrase and recovery key means the data is gone. Setup does not continue until the user ticks "I saved my recovery key" (a label only, no explanatory text).
 5. Unlock on each device once; afterwards use a device-held key (WebAuthn / passkey, or OS keychain via Capacitor) so daily opening is Face ID or fingerprint.
 
 **What stays plaintext (minimum needed)**
@@ -81,7 +81,7 @@ All record content and files are end-to-end encrypted on the device with AES-256
 **Consequences**
 
 - Search, filtering and statistics run on the device over the local database.
-- Receipt scanning with a cloud AI model (optional, off by default, labelled) sends that one image out.
+- Receipt scanning with a cloud AI model (optional, off by default) sends that one image out.
 - Encrypted files live in the user's Google Drive app folder; Google sees only ciphertext there too.
 - Google Calendar events are imported read-only and kept apart from encrypted data: each device keeps its own local copy (refreshed from Settings), never written to Firestore.
 
@@ -100,13 +100,12 @@ All record content and files are end-to-end encrypted on the device with AES-256
 
 **Today screen** (the app's home)
 
-- Journal prompt card with a write button
-- Tasks due today and overdue
-- Subscriptions charging in the next 7 days; inventory items expiring or due for replacement in the next 14 days
-- Vault documents due for renewal in the next 60 days
-- Habits for today
-- Flower themes draw a small garden along the bottom of the screen
-- Cards can be hidden or reordered in settings
+- Header: the theme's garden scene with the large title and date; on scroll it collapses (see Visual design)
+- "Next up" list: tasks due today and overdue, subscriptions charging in the next 7 days, inventory items expiring or due for replacement in the next 14 days, vault documents due for renewal in the next 60 days; each row shows an icon, title and a due value (overdue in red)
+- The "Tasks" link at the top of "Next up" opens the task views (Today, Upcoming, Inbox, by category, Done). Tasks have no tab of their own; they open from Today.
+- Habits for today as large check circles with streak; the "Habits" header opens the habit list, a circle opens that habit
+- Cards can be hidden or reordered in Settings → Today cards
+- No journal input bar on Today or Journal; the quick-capture button is the way to log
 
 **Quick capture**
 
@@ -118,30 +117,50 @@ All record content and files are end-to-end encrypted on the device with AES-256
 
 - One shared tag list across all modules
 - Any record can link to any other (a receipt to an inventory item, a task to a journal entry); links show both ways
+- A link picker (search, pick one or more, "Link n") opens from the log entry and expense forms
+- Settings → Tags lists all tags with usage; a tag opens a screen listing every record that has it (rename, merge, delete)
 
 **Search**
 
 - One search box over all modules, run on the device (MiniSearch or FlexSearch over decrypted data)
 - Filters: module, tag, date range
+- Opens from the search icon in the top bar (phone) or the search field (desktop). States: recent searches, results grouped by module, no results (with Clear filters)
 
 **Reminders and notifications**
 
-- One reminder engine for tasks, subscriptions, inventory, vault and journal prompts
+- One reminder engine for tasks, subscriptions, inventory, vault and journal reminders
+- Journal reminders are one schedule for all categories (not one per category), e.g. every 2 h, 09:00–17:00, Mon–Fri; tapping one opens the journal log
 - Options: at a time, X days before, repeating
 - Delivered by FCM web push (iOS PWA, desktop) and native notifications (Android APK)
-- Optional daily digest instead of many single pings
+- Optional daily digest instead of many single pings: computed on the phone for the next 7 days (tasks due, overdue, habits), refreshed whenever the app syncs
+- Quiet hours move one-off reminders to the end of the quiet period and trim the journal window
+- Settings → Notifications: device permission state (on / off with an Enable button), which reminder kinds are on, quiet hours, daily digest
 
 **Export and backup**
 
 - Full export: one ZIP with JSON per module, CSV for finance and inventory, Markdown for journal and notes, plus attached files
 - Automatic encrypted backup to Google Drive weekly (on by default), in the same hidden app folder
 - Import from the same format
+- Settings → Backup: last backup, Back up now, weekly toggle, Export and Import
 
 **Settings**
 
 - Currency (default IDR, others allowed per transaction), date format, week start (default Sunday), language
-- Theme: flower themes Rose, Sakura, Lavender, Sunflower, Melati, Lotus and Moonflower (dark), plus Office and Office Night with no garden; optional automatic switch to a chosen night theme in dark mode
+- Theme: picker of small garden previews. Flower themes Rose, Sakura, Lavender, Sunflower, Melati, Lotus, Moonflower (dark) and Wisteria (dark); optional automatic switch to a chosen night theme in dark mode
+- Journal: categories (name, colour, icon, prompts, inputs), inputs, and the journal reminder schedule
+- Security: unlock method, passphrase, recovery key, auto-lock, lock now
+- Data: sync status (last sync, pending changes, Sync now), backup, export, import
+- App: General (currency, date format, week start, language), Today cards, Modules, Tags
+- Alerts and calendar: Notifications and Google Calendar (connected: account, calendars to show, Import now, Disconnect; not connected: Connect)
+- Security sub-screens: unlock and auto-lock, Passphrase change, Recovery key view
 - Module on/off switches so unused modules disappear from navigation
+- Opened from the gear in the top bar (phone) or the Settings item in the sidebar (desktop)
+
+**Shared states**
+
+- Delete asks for confirmation (Delete / Cancel), then shows an undo toast
+- Empty states for lists (Inbox, Income) with one action
+- Offline: banner with Sync now. Sync error: Retry and Work offline
 
 **Languages**
 
@@ -149,60 +168,74 @@ All record content and files are end-to-end encrypted on the device with AES-256
 - Every interface string lives in per-language files (react-i18next or FormatJS); no text hard-coded in components
 - Dates, numbers and currency use the Intl API with the chosen locale ("Senin, 7 Desember", "Rp 86.500"; 86.5k vs 86,5k)
 - Follows the phone's language on first launch; Settings can override
-- User content is not translated; default prompts and categories ship in both languages
+- User content is not translated; default prompts and categories ship in both languages (Work / Kerja, Travel / Perjalanan, Eat / Makan, Personal / Pribadi, Health / Kesehatan)
+
+**Setup and unlock**
+
+- Setup is four steps with a progress bar: Appearance (language, theme), Passphrase (two fields, strength bar), Recovery key (24 words in a 3-column grid, Copy / Print / Save, a tick box that gates Continue), Unlock (Face ID or fingerprint, or passphrase only)
+- Lock screen: app icon over the garden, an Unlock button (biometric), and Passphrase and Recovery key as alternatives
+- Labels only; no reassurance or explanation text anywhere in these screens
+
+**Hard rules (design)**
+
+1. No narrative or reassurance copy such as "this file never leaves your device" or "encrypted before sync". Show values and labels.
+2. Every icon is a Lucide icon. Never a symbol, emoji or Unicode character used as an icon. The app icon is the one exception: it is a custom SVG (`design/icon/roseatsix-app-icon.svg`).
+3. Do not add counts or captions only to fill space (no "10 tools" next to a heading). Show a number only when it is data the user needs.
 
 **Visual design**
 
+The full visual spec is `design/README.md`; exact values are in `design/tokens.json`; the mockups are in `design/mockups/`.
+
 - Font: Atkinson Hyperlegible Next for all text
-- iOS-like layout: large titles, rounded cards (radius 24–28), pill buttons, floating tab bar (Today, Journal, Money, Home, Tools)
+- Layout: large titles, rounded cards (radius 24–30), pill buttons, touch targets at least 44 px
+- Header: every tab starts with the theme's garden scene (sky, two hills, swaying flowers) under a large title. Scrolling slides a white sheet up over the scene until only the sky is left, with a small title and the top-bar actions (glass effect; a thin white line appears when fully collapsed). The same header is used on all tabs.
+- Top bar buttons (back, search, settings) stay on screen while scrolling
+- Phone: full-width glass tab bar (Today, Journal, Money, Home, Tools) and a floating quick-capture button
+- Desktop (1024 px and wider): left sidebar with the app icon, a "New" button and the five tabs, Settings at the bottom; the header becomes a rounded banner that widens into a full-width bar on scroll; content in two columns
 - Data is shown as numbers and statistics, not narrative sentences
-- App icon follows the theme: one bloom over two hills (Office themes: a card with a tick)
-- Exact colours and the flower drawing code: `design/tokens.json` and `design/flowers.js`
-
-**Motion and garden buddy**
-
-- The app is lively but calm: everything animates with soft easing (cubic-bezier(.2,.8,.2,1)), 0.3–0.9 s. All motion switches off when the phone's Reduce Motion setting is on (`prefers-reduced-motion`).
-- Screens open with cards rising in one by one (about 70 ms apart); bottom sheets slide up.
-- Garden flowers sway at their own pace; petals drift slowly across the Today header (flower themes only).
-- Completing a task: the checkbox pops into a bloom of the theme flower with a small petal burst, the progress bar fills, and the buddy jumps.
-- Segmented controls use a sliding pill; the selected day in the week strip lifts; the newest journal dot and today's date pulse softly.
-- **Garden buddy (mascot):** a small animated character on Today, Journal and the quick-capture sheet. Three to choose from in Settings, or None: **Pollen** the bee, **Petal** the ladybug, **Bud** the sprout. Expressions: happy (default, floats and blinks), cheer (task done), love / heart eyes (streak milestone or all tasks done), wink (entry saved), surprised (new reminder), worried (overdue task or over budget), focused (focus timer), sleep (night / Moonflower). Its antennae or leaf tips use the theme colour. Shapes, moods and timings: `design/mascot.js`, `design/mascot.svg.html`, `design/motion.css`.
+- Gardens: one SVG per theme in `design/gardens/`, drawn as separate swaying plants (Sakura and Wisteria are a single tree on the right side)
+- App icon follows the theme: one bloom over two hills
 
 ## Module 1: Journal, tasks and schedule
 
 **Interstitial journal**
 
-- Timeline of today: each entry shows time, category and text; unlogged gaps are visible ("40 min not logged")
-- New entry: text, category, prompt answers, photo, tags, link to a task
-- Categories: user-defined with name, colour and icon; each has its own ordered prompts (e.g. Work → "What did I just finish?", "What's next?"); each prompt is answered as text or on a 1–5 scale, set per prompt in Categories and prompts
-- One journal reminder schedule for the whole journal, set in Settings (e.g. every 2 h, 09:00–17:00, Mon–Fri); not per category
+- Timeline of today: each entry shows time, category (colour dot) and text, plus its input values (for example a rating); unlogged gaps are visible ("40 min not logged"). Filter chips by category.
+- New entry: category, prompt answers, text, the inputs of that category, tags, link to a task, photo (photos arrive in phase 4, after Google Drive storage exists)
+- **Categories:** the defaults are Work, Travel, Eat, Personal and Health. They can be renamed, recoloured, reordered, deleted, and new ones added, each with a name, colour and icon.
+- **Prompts:** each category has its own ordered prompts (e.g. Work → "What did I just finish?", "What's next?")
+- **Inputs:** each category chooses which inputs appear in the log form. The first input type is **Rating (1–5)**; it is an optional input, not a fixed mood field. The input list is built to take more types (number, yes/no, choice, duration) later.
+- **Reminders:** one journal reminder schedule applies to all categories (see Reminders). There is no per-category schedule.
 - Day summary bar: time per category, derived from the gaps between entries
+- Entry detail: edit, delete (with confirm and undo), tags, linked task
 
 **Tasks**
 
 - Fields: title, notes (Markdown), due date/time, priority, category, tags, reminder, repeat rule
 - Subtasks: one level, with progress (2/5 · 40%)
-- Views: Today, Upcoming, Inbox (no date), by category, Done
+- Views: Today, Upcoming, Inbox (no date), by category, Done. Opened from the "Tasks" link on the Today tab; there is no Tasks tab.
 - Completing a task can create a journal entry; linked journal entries show on the task
 
 **Monthly schedule and events**
 
+- Journal tab has a Day / Month / Year / Review switch. Month lists everything in the month grouped by day (not only the selected day), above a month grid.
 - Month grid with tasks, subscription charges, inventory expiries and vault renewals as dots per day
 - Simple events (title, date, time, location, notes)
-- Google Calendar: read-only import shown in month and year views
+- Google Calendar: read-only import shown in month and year views (phase 3)
 
 **Year view**
 
 - Whole year on one screen without scrolling: 12 mini-months (3 columns on phone; side by side with the day log on desktop)
 - Previous / next year buttons (and swipe)
-- Colour-coded per day: own events (category colour dots), Google events (grey dots), holidays and Sundays (red numbers), Hijri month starts (green underline); legend chips toggle each source
+- Colour-coded per day: own events (category colour dots), Google events (grey dots, once the import exists in phase 3), holidays and Sundays (red numbers), Hijri month starts (green underline); legend chips toggle each source
 - Indonesian holidays incl. cuti bersama: a yearly JSON bundled with the app
 - Hijri dates computed on device (Intl, Umm al-Qura); allow a manual ±1 day adjustment per month
 
 **Habits and reviews**
 
 - Daily or weekly habits with check and streak, shown on Today
-- Weekly and monthly review: journal highlights, tasks done, spending by category, inventory flags, 2–3 reflection prompts
+- Habit list, habit detail (month calendar, streak, best streak) and an edit form (name, frequency, reminder)
+- Weekly and monthly review, built after habits: journal highlights, tasks done, spending by category, inventory flags, 2–3 reflection prompts
 
 ## Module 2: Finance tracker
 
@@ -215,7 +248,7 @@ All record content and files are end-to-end encrypted on the device with AES-256
 **Receipt scanning**
 
 1. Photo or image.
-2. On-device OCR (Tesseract.js) by default; optional "AI read" for hard receipts (sends the photo, labelled).
+2. On-device OCR (Tesseract.js) by default; optional "AI read" for hard receipts (sends the photo).
 3. Parse merchant, date, line items, tax, service and total into an editable draft; flag low-confidence lines; check items add up to the total.
 4. Each line item can be sent to inventory with one tap.
 5. Save stores the encrypted image and creates the expense.
@@ -282,13 +315,13 @@ All tools run on the device; files are not saved to the cloud unless the user ch
 | Split PDF | pdf-lib | By range, every N pages, or picked pages |
 | Compress PDF | pdf.js + pdf-lib | Re-encode images; show before/after size |
 | Compress image | browser-image-compression | Quality slider, JPEG/WebP |
-| ZIP create / extract | fflate | |
-| Resize image | Canvas / pica | Pixels, percent, presets (3×4 photo, 2 MB limit) |
+| Shrink ZIP | fflate | Makes an existing ZIP smaller (recompresses contents); no create or extract |
+| Resize image | Canvas / pica | Change the ratio: presets Free, 1:1, 3:4, 4:3, 2:3, 3:2, 4:5, 9:16, 16:9; rotate, flip, fit, 2 MB limit |
 | Convert images | Canvas, heic2any | HEIC, PNG, JPEG, WebP; PDF ↔ images via pdf.js / pdf-lib |
 | OCR | Tesseract.js | Indonesian + English; text or searchable PDF |
 | Watermark | pdf-lib / Canvas | Text or image, opacity, angle, tiled |
 | Hide details (redact) | pdf.js + pdf-lib | Auto-detects ID numbers, addresses, dates of birth, phones, emails; manual boxes; page is flattened to an image so hidden text cannot be recovered |
-| PDF ↔ Word/PPT | LibreOffice on Cloud Run | After v1; file deleted right after; labelled "leaves your device" |
+| PDF ↔ Word/PPT | LibreOffice on Cloud Run | After v1; file deleted right after |
 
 - Input: file picker, drag-and-drop on desktop, share target (Android, installed desktop PWA), camera
 - Tools can be chained; heavy work in a Web Worker with progress
@@ -310,8 +343,8 @@ Every entity is stored in Firestore as `users/{uid}/{collection}/{id}` with an e
 
 | Collection | Key fields (inside payload) |
 | --- | --- |
-| journalEntries | timestamp, categoryId, text, promptAnswers[{promptId, answer}], taskId |
-| journalCategories | name, colour, icon, prompts[{id, question, order, kind: text or scale}] |
+| journalEntries | timestamp, categoryId, text, promptAnswers[{promptId, answer}], values{inputId: value}, taskId |
+| journalCategories | name, colour, icon, order, prompts[{id, question, order}], inputs[{id, type, label}] |
 | tasks | title, notes, dueAt, priority, categoryId, repeatRule, reminderIds[], subtasks[{id, title, done}], doneAt |
 | events | title, startAt, endAt, location, notes |
 | habits | name, frequency, checkins[date] |
@@ -328,19 +361,19 @@ Every entity is stored in Firestore as `users/{uid}/{collection}/{id}` with an e
 | shoppingList | text, itemId, qty, done |
 | vaultDocs | title, type, number, issuedAt, expiresAt, fileIds[] |
 | reminders | plaintext: `fireAt`, `repeat`, `targetRef` (opaque); payload: title |
-| settings | currency, locale, weekStart, theme, nightTheme, autoNight, buddy (bee/ladybug/sprout/none), modulesEnabled, todayCards, journalReminder {every, from, to, days} |
 | devices | plaintext: FCM `token`, `updatedAt` (one doc per device; not user content) |
+| settings | currency, locale, weekStart, dateFormat, theme, nightTheme, autoNight, modules, todayCards, journalReminder {every, from, to, days, off}, notify {taskBefore, quiet, digest}, tagColors |
 
-**Not synced:** search index, decrypted cache, toolkit working files, imported Google Calendar events.
+**Not synced:** search index, decrypted cache, toolkit working files, imported Google Calendar events, the app-lock settings and passkey of each device.
 
 ## Build phases
 
 Give Claude Code one phase at a time.
 
-1. **Foundation:** Vite + React + TypeScript + PWA, Firebase project on the Spark plan (no Storage, no Functions), Google sign-in, encryption layer (key setup, unlock, recovery key), Dexie, sync engine, app shell (tab bar on phone, sidebar on desktop), themes, i18n (EN + ID). *Done when:* a test record syncs encrypted between iPhone and laptop, Firestore shows only ciphertext, and theme + language switch works.
-2. **Journal and tasks:** journal timeline, categories and prompts, tasks with subtasks, Today, quick capture, year view, on-device search. *Done when:* used daily for one week.
-3. **Reminders:** reminder engine, FCM push on iOS PWA and desktop, Cloudflare Worker cron that sends due reminders, month view, habits. *Done when:* a task reminder arrives on a locked iPhone.
-4. **Finance:** encrypted file storage in Google Drive appDataFolder (first needed for receipts), expenses, categories, budgets, subscriptions, receipt OCR and review, bill splitting with share links.
+1. **Foundation:** Vite + React + TypeScript + PWA, Firebase project on the Spark plan (no Storage, no Functions), Google sign-in, encryption layer (key setup, unlock, recovery key), Dexie, sync engine, app shell (collapsing garden header, glass top bar, tab bar on phone, sidebar on desktop), setup, lock and settings screens, themes, i18n (EN + ID). *Done when:* a test record syncs encrypted between iPhone and laptop, Firestore shows only ciphertext, and theme + language switch works.
+2. **Journal and tasks:** journal timeline, categories with prompts and inputs (rating first), tasks with subtasks opened from Today, Today, quick capture, year view (own events, holidays, Hijri), on-device search. No photos and no Google Calendar yet. *Done when:* used daily for one week.
+3. **Reminders:** reminder engine (including the single journal reminder schedule), FCM push on iOS PWA and desktop, Cloudflare Worker cron that sends due reminders, month view, **Google Calendar read-only import** (month and year views), habits, then **weekly and monthly reviews**. *Done when:* a task reminder arrives on a locked iPhone.
+4. **Finance:** encrypted file storage in Google Drive appDataFolder (first needed for receipts), then **journal photos** on top of it, expenses, categories, budgets, subscriptions, receipt OCR and review, bill splitting with share links.
 5. **Inventory:** items, batches, places, barcode scan, no-barcode add with QR labels, expiry and replacement, needs-attention review, shopping list.
 6. **Toolkit, vault and Android:** on-device document tools, vault, notes, export/backup, Capacitor APK.
 
@@ -353,13 +386,20 @@ After v1: PDF ↔ Word/PPT server, Reader.
 | App name | roseatsix (always lowercase) |
 | Frontend | React + TypeScript |
 | Hosting | Firebase Hosting (roseatsix.web.app; custom domain optional) |
-| Visual style | iOS-like layout, flower-garden themes plus Office themes, Atkinson Hyperlegible Next, English and Bahasa Indonesia |
+| Visual style | Garden-scene header that collapses into a glass top bar, white content sheet, eight flower-garden themes, Atkinson Hyperlegible Next, English and Bahasa Indonesia. Details in `design/README.md` |
+| Icons | Lucide only; the app icon is a custom SVG |
 | Receipt scanning | On-device OCR by default; optional AI read toggle |
 | PDF ↔ Word/PPT | After v1 |
-| Google Calendar | Read-only import into month and year views |
+| Google Calendar | Read-only import into month and year views, in phase 3 |
 | Year view sources | Own events, Google Calendar, Indonesian holidays, Hijri month starts |
 | Backup | Weekly automatic encrypted backup to Google Drive |
 | Reader | After v1 |
 | Firebase plan | Spark (free, no billing). Files in Google Drive app folder; reminders via Cloudflare Worker. Can move to Blaze later if a credit card becomes available |
-| App icon | Per theme: one bloom over two hills; Office: card with tick |
-| Motion and mascot | Animated "spectacular" style; garden buddy Pollen (bee), Petal (ladybug) or Bud (sprout), switchable or off |
+| App icon | Per theme: one bloom over two hills |
+| Journal categories | Defaults Work, Travel, Eat, Personal, Health; editable |
+| Journal inputs | Rating 1–5 is an optional input per category; more input types later |
+| Journal reminders | One schedule for all categories |
+| Tasks | Open from the Today tab; no Tasks tab |
+| Top bar | Back, search and settings buttons stay on screen while scrolling |
+| Journal photos | Phase 4, after Google Drive storage |
+| Reviews | Weekly and monthly reviews after habits |

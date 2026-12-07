@@ -1,3 +1,5 @@
+import { heartbeat } from './deviceInfo';
+import { cacheKeyring } from '../features/security/keyringCache';
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { loadDeviceKey, forgetDeviceKey, saveDeviceKey } from '../crypto/keystore';
@@ -100,6 +102,9 @@ export function VaultProvider({ uid, children }: { uid: string; children: ReactN
       void engine.sync().then(async () => {
         trySeed();
         await engine.listen();
+        void heartbeat(repo).catch(() => {});
+        // keep the keyring on this device so the lock screen works offline
+        if (navigator.onLine) void remote.getKeyring().then((k) => k && cacheKeyring(db, k)).catch(() => {});
       });
       stopRef.current = () => {
         clearTimeout(timer);

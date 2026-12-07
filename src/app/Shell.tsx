@@ -1,43 +1,45 @@
 import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink } from 'react-router';
+import { NavLink, useLocation, useNavigate } from 'react-router';
 import { useRegisterSW } from 'virtual:pwa-register/react';
-import { Bloom } from '../components/Garden';
-import { HomeIcon, JournalIcon, MoneyIcon, PlusIcon, SettingsIcon, TodayIcon, ToolsIcon } from '../components/Icons';
-import { Pill } from '../components/ui';
+import { BookOpen, House, Plus, Settings as Gear, Sun, Wallet, Wrench } from 'lucide-react';
+import { AppIcon } from '../components/Garden';
 import { useCapture } from '../features/capture/CaptureProvider';
-import { useSettings } from './settings';
+import { Kbd } from './layout';
 
 const TABS = [
-  { to: '/', key: 'nav.today', Icon: TodayIcon },
-  { to: '/journal', key: 'nav.journal', Icon: JournalIcon },
-  { to: '/money', key: 'nav.money', Icon: MoneyIcon },
-  { to: '/home', key: 'nav.home', Icon: HomeIcon },
-  { to: '/tools', key: 'nav.tools', Icon: ToolsIcon }
+  { to: '/', key: 'nav.today', Icon: Sun },
+  { to: '/journal', key: 'nav.journal', Icon: BookOpen },
+  { to: '/money', key: 'nav.money', Icon: Wallet },
+  { to: '/home', key: 'nav.home', Icon: House },
+  { to: '/tools', key: 'nav.tools', Icon: Wrench }
 ] as const;
+
+/** Routes that show the phone tab bar and quick-capture button. */
+const TAB_ROUTES = new Set(['/', '/journal', '/money', '/home', '/tools', '/settings']);
 
 function UpdateBanner() {
   const { t } = useTranslation();
   const { needRefresh: [needRefresh], updateServiceWorker } = useRegisterSW({
     onRegisteredSW(_url, reg) {
-      // Check for a new version every hour while open.
       if (reg) setInterval(() => void reg.update(), 60 * 60 * 1000);
     }
   });
   if (!needRefresh) return null;
   return (
-    <div role="status" className="fixed inset-x-3 top-[max(12px,env(safe-area-inset-top))] z-50 mx-auto flex max-w-[440px] items-center justify-between gap-3 rounded-full border border-border bg-card py-1.5 pr-1.5 pl-5 shadow-float lg:right-6 lg:left-auto">
-      <span className="text-[15px] font-bold">{t('update.available')}</span>
-      <Pill onClick={() => void updateServiceWorker(true)}>{t('update.reload')}</Pill>
+    <div role="status" className="anim-fade fixed inset-x-3 top-[calc(env(safe-area-inset-top)+10px)] z-50 mx-auto flex max-w-[440px] items-center gap-3 rounded-[20px] bg-ink py-2 pr-2 pl-5 text-[15px] font-bold text-bg lg:right-6 lg:left-auto">
+      <span className="flex-1">{t('update.available')}</span>
+      <button onClick={() => void updateServiceWorker(true)} className="h-11 rounded-[14px] border-0 bg-transparent px-4 font-extrabold text-bg underline">{t('update.reload')}</button>
     </div>
   );
 }
 
 export function Shell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
-  const { theme } = useSettings();
   const capture = useCapture();
-  const openCapture = () => capture.open({ kind: 'journal' });
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const onTab = TAB_ROUTES.has(pathname);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -45,69 +47,68 @@ export function Shell({ children }: { children: ReactNode }) {
       const k = e.key.toLowerCase();
       if (k === 'n') {
         e.preventDefault();
-        capture.open({ kind: 'journal' });
-      } else if (k === 'j') {
-        // Log now (design desktop Journal)
+        capture.open({ kind: 'menu' });
+      } else if (k === 'k') {
         e.preventDefault();
-        capture.open({ kind: 'journal' });
+        navigate('/search');
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [capture]);
+  }, [capture, navigate]);
 
   return (
-    <div className="flex min-h-dvh">
+    <>
       <UpdateBanner />
 
-      {/* Desktop sidebar (>= 1024 px) */}
-      <aside className="sticky top-0 z-10 hidden h-dvh w-[236px] shrink-0 flex-col gap-1.5 px-4 py-7 lg:flex">
-        <div className="flex items-center gap-2.5 px-2.5 pb-[18px]">
-          <Bloom theme={theme} size={30} />
-          <span className="text-[20px] font-extrabold tracking-[-0.2px]">{t('app.name')}</span>
+      {/* Desktop sidebar (≥ 1024): icon + name, New, five tabs, Settings at the bottom */}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col gap-1.5 px-[18px] pt-7 pb-6 lg:flex">
+        <div className="flex items-center gap-2.5 px-2.5 pb-6">
+          <AppIcon size={44} />
+          <span className="text-[22px] font-extrabold tracking-[-0.02em]">{t('app.name')}</span>
         </div>
-        <button onClick={openCapture} className="mb-3.5 flex h-[46px] items-center justify-center gap-2 rounded-full bg-accent text-[15px] font-bold text-on shadow-card">
-          <PlusIcon size={18} />
-          {t('nav.new')} <span className="text-[13px] font-semibold opacity-75">{navigator.platform.startsWith('Mac') ? '⌘N' : 'Ctrl N'}</span>
+        <button onClick={() => capture.open({ kind: 'menu' })}
+          className="mb-4 flex h-[54px] items-center gap-2.5 rounded-full border-0 bg-acc pr-3 pl-[18px] text-[16px] font-bold text-onacc">
+          <Plus size={22} />
+          <span className="flex-1 text-left">{t('nav.new')}</span>
+          <Kbd k="N" onAccent />
         </button>
-        <nav aria-label={t('nav.main')} className="flex flex-col gap-1">
+        <nav aria-label={t('nav.main')} className="flex flex-col gap-1.5">
           {TABS.map(({ to, key, Icon }) => (
             <NavLink key={to} to={to} end={to === '/'}
-              className={({ isActive }) => `flex h-11 items-center gap-3 rounded-full px-3.5 text-[15px] no-underline ${isActive ? 'bg-tint font-extrabold text-accent' : 'font-semibold text-text'}`}>
-              <Icon size={20} />
+              className={({ isActive }) => `nv ${isActive ? 'on' : ''} flex h-[52px] items-center gap-3.5 rounded-full px-[18px] text-[16px] font-bold no-underline`}>
+              <Icon size={22} />
               {t(key)}
             </NavLink>
           ))}
         </nav>
         <div className="flex-1" />
-        <NavLink to="/settings"
-          // Card surface so it stays readable over the garden at the bottom of Today.
-          className={({ isActive }) => `flex h-11 items-center gap-3 rounded-full border px-3.5 text-[15px] font-semibold no-underline shadow-card ${isActive ? 'border-accent bg-tint text-accent' : 'border-border bg-card text-text'}`}>
-          <SettingsIcon size={20} />
+        <NavLink to="/settings" className={({ isActive }) => `nv ${isActive ? 'on' : ''} flex h-[52px] items-center gap-3.5 rounded-full px-[18px] text-[16px] font-bold no-underline`}>
+          <Gear size={22} />
           {t('nav.settings')}
         </NavLink>
       </aside>
 
-      <main className="relative z-[1] min-w-0 flex-1 px-4 pt-[max(24px,env(safe-area-inset-top))] pb-[170px] lg:px-8 lg:pt-7 lg:pb-[250px]">
-        <div className="mx-auto flex max-w-[1160px] flex-col gap-4 lg:mx-0 lg:gap-5">{children}</div>
-      </main>
+      {children}
 
-      {/* Phone: quick-capture button + floating tab bar */}
-      <button aria-label={t('capture.open')} onClick={openCapture}
-        className="fixed right-5 bottom-[calc(104px+env(safe-area-inset-bottom)*0.5)] z-30 flex size-[58px] items-center justify-center rounded-full bg-accent text-on shadow-float lg:hidden">
-        <PlusIcon />
-      </button>
-      <nav aria-label={t('nav.main')}
-        className="blur-bar fixed inset-x-3.5 bottom-[max(26px,env(safe-area-inset-bottom))] z-30 grid h-[66px] grid-cols-5 rounded-full border border-border bg-bar p-1 shadow-float lg:hidden">
-        {TABS.map(({ to, key, Icon }) => (
-          <NavLink key={to} to={to} end={to === '/'}
-            className={({ isActive }) => `flex flex-col items-center justify-center gap-0.5 rounded-full text-[11px] no-underline ${isActive ? 'bg-tint font-bold text-accent' : 'font-medium text-text'}`}>
-            <Icon />
-            {t(key)}
-          </NavLink>
-        ))}
-      </nav>
-
-    </div>
+      {onTab && (
+        <>
+          <button aria-label={t('capture.open')} onClick={() => capture.open({ kind: 'menu' })}
+            className="fixed right-5 bottom-[calc(104px+env(safe-area-inset-bottom)*0.5)] z-40 flex size-[62px] items-center justify-center rounded-full border-0 bg-acc p-0 text-onacc shadow-[0_14px_28px_-10px_color-mix(in_srgb,var(--acc)_75%,transparent)] lg:hidden">
+            <Plus size={30} />
+          </button>
+          <nav aria-label={t('nav.main')}
+            className="fixed inset-x-0 bottom-0 z-40 flex border-t border-ln bg-[color-mix(in_srgb,var(--card)_90%,transparent)] px-2.5 pt-2 pb-[max(22px,env(safe-area-inset-bottom))] backdrop-blur-[22px] lg:hidden">
+            {TABS.map(({ to, key, Icon }) => (
+              <NavLink key={to} to={to} end={to === '/'}
+                className={({ isActive }) => `tb ${isActive ? 'on' : ''} flex flex-1 flex-col items-center gap-[3px] text-[11.5px] font-bold no-underline`}>
+                <span className="ti flex h-[34px] w-[60px] items-center justify-center rounded-full"><Icon size={24} /></span>
+                {t(key)}
+              </NavLink>
+            ))}
+          </nav>
+        </>
+      )}
+    </>
   );
 }

@@ -5,7 +5,9 @@ import { useSettings } from '../../app/settings';
 import { desiredReminders } from '../../domain/reminders';
 import type { Task } from '../../domain/types';
 import { firestore } from '../../firebase/init';
-import { fmtDay, fmtTime } from '../../i18n/format';
+import { fmtDay, fmtNumber, fmtTime } from '../../i18n/format';
+import type { Habit } from '../../domain/habits';
+import { DEFAULT_NOTIFY } from '../../db/types';
 import { refreshPush } from '../../push/push';
 import { FirestoreReminderStore } from '../../sync/firestoreReminders';
 import { reconcileReminders } from './reconcile';
@@ -18,8 +20,9 @@ export function ReminderSync() {
   const { t } = useTranslation();
   const { repo, engine, key, uid, db } = useReady();
   const { settings } = useSettings();
-  const latest = useRef({ t, journal: settings.journalReminder });
-  latest.current = { t, journal: settings.journalReminder };
+  const notify = { ...DEFAULT_NOTIFY, ...settings.notify };
+  const latest = useRef({ t, journal: settings.journalReminder, notify });
+  latest.current = { t, journal: settings.journalReminder, notify };
 
   useEffect(() => {
     const store = new FirestoreReminderStore(firestore, uid);
@@ -32,15 +35,19 @@ export function ReminderSync() {
       busy = true;
       try {
         const now = Date.now();
-        const { t, journal } = latest.current;
+        const { t, journal, notify } = latest.current;
         const tasks = (await repo.list<Task>('tasks')).map((r) => ({ id: r.id, task: r.data }));
+        const habits = (await repo.list<Habit>('habits')).map((r) => ({ id: r.id, habit: r.data }));
         const desired = desiredReminders({
-          tasks, journal, now,
+          tasks, habits, journal, now, quiet: notify.quiet, digest: notify.digest,
           tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
           text: {
             taskBody: (task) => (task.dueAt === null ? '' : t('reminders.due', { when: task.allDay ? fmtDay(t, task.dueAt, now) : `${fmtDay(t, task.dueAt, now)} · ${fmtTime(task.dueAt)}` })),
             journalTitle: t('reminders.journalTitle'),
-            journalBody: t('reminders.journalBody')
+            journalBody: t('reminders.journalBody'),
+            habitBody: () => t('reminders.habitBody'),
+            digestTitle: t('reminders.digestTitle'),
+            digestBody: (c) => t('reminders.digestBody', { due: fmtNumber(c.due), overdue: fmtNumber(c.overdue), habits: fmtNumber(c.habits) })
           }
         });
         await reconcileReminders(store, key, uid, desired, now);

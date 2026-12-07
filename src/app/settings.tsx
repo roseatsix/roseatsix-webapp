@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { resolveLang, type Lang } from '../i18n';
 import i18n from '../i18n';
-import type { LocalRecord, SettingsData } from '../db/types';
+import type { LocalRecord, SettingsData, TodayCardId } from '../db/types';
 import { DEFAULT_NIGHT_THEME, DEFAULT_THEME, themeBySlug, type ThemeInfo } from '../theme/themes';
 import type { Repo } from '../db/repo';
 
@@ -12,8 +12,7 @@ export const DEFAULT_SETTINGS: SettingsData = {
   autoNight: false,
   locale: 'auto',
   currency: 'IDR',
-  weekStart: 0,
-  buddy: 'bee'
+  weekStart: 0
 };
 
 const CACHE = 'roseatsix.ui';
@@ -26,6 +25,13 @@ export function readUiCache(): UiCache {
   } catch {
     return DEFAULT_SETTINGS;
   }
+}
+
+const UI_EVENT = 'roseatsix-ui';
+/** Before unlock (Setup step 1): change the cached appearance and repaint. */
+export function writeUiCache(patch: Partial<UiCache>) {
+  localStorage.setItem(CACHE, JSON.stringify({ ...readUiCache(), ...patch }));
+  window.dispatchEvent(new Event(UI_EVENT));
 }
 
 function useDarkMode() {
@@ -47,7 +53,7 @@ export function useApplyAppearance(s: UiCache): { theme: ThemeInfo; lang: Lang }
   const lang = resolveLang(s.locale);
   useEffect(() => {
     document.documentElement.dataset.theme = theme.slug;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.colors.bg);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.colors.sky1 ?? theme.colors.bg ?? '#ffffff');
   }, [theme]);
   useEffect(() => {
     if (i18n.language !== lang) void i18n.changeLanguage(lang);
@@ -84,6 +90,23 @@ export function SettingsProvider({ repo, children }: { repo: Repo; children: Rea
 
 /** For screens before unlock: appearance from the local cache only. */
 export function PreUnlockAppearance({ children }: { children: (theme: ThemeInfo) => ReactNode }) {
-  const { theme } = useApplyAppearance(readUiCache());
+  const [ui, setUi] = useState(readUiCache);
+  useEffect(() => {
+    const on = () => setUi(readUiCache());
+    window.addEventListener(UI_EVENT, on);
+    return () => window.removeEventListener(UI_EVENT, on);
+  }, []);
+  const { theme } = useApplyAppearance(ui);
   return <>{children(theme)}</>;
+}
+
+export const TODAY_CARD_IDS: TodayCardId[] = ['nextUp', 'habits', 'daySummary', 'spending', 'needsAttention'];
+/** Phase 4+ cards: listed in Today cards settings, greyed, never shown on Today yet. */
+export const LATER_CARDS: TodayCardId[] = ['spending', 'needsAttention'];
+
+/** Today cards in the user's order, with any missing ones appended (on). */
+export function todayCardsOf(s: SettingsData): { id: TodayCardId; on: boolean }[] {
+  const list = (s.todayCards ?? []).filter((c) => TODAY_CARD_IDS.includes(c.id));
+  for (const id of TODAY_CARD_IDS) if (!list.some((c) => c.id === id)) list.push({ id, on: true });
+  return list;
 }

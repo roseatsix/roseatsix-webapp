@@ -5,34 +5,23 @@
 @import '@fontsource/atkinson-hyperlegible-next/700.css';
 @import '@fontsource/atkinson-hyperlegible-next/800.css';
 @import './theme/themes.css';
-@import './theme/motion.css';
 
+/* Theme colours (design/tokens.json) as Tailwind colours: bg-card, text-mut, bg-acc, border-ln… */
 @theme inline {
-  --font-sans: 'Atkinson Hyperlegible Next', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-sans: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
   --color-bg: var(--bg);
   --color-card: var(--card);
-  --color-fill: var(--fill);
-  --color-border: var(--border);
-  --color-text: var(--text);
-  --color-muted: var(--muted);
-  --color-accent: var(--accent);
-  --color-on: var(--on);
-  --color-tint: var(--tint);
-  --color-hol: var(--hol);
-  --color-health: var(--health);
-  --color-study: var(--study);
-  --color-personal: var(--personal);
-  --color-gcal: var(--gcal);
-  --color-line: var(--line);
-  --color-bar: var(--bar);
-  --color-shadow: var(--shadow);
-  --color-dim: var(--dim);
-  --radius-card: var(--radius-card);
-  --radius-card-lg: var(--radius-cardLarge);
-  --radius-sheet: var(--radius-sheet);
+  --color-ink: var(--ink);
+  --color-mut: var(--mut);
+  --color-acc: var(--acc);
+  --color-onacc: var(--onacc);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-sk1: var(--sk1);
+  --color-ln: var(--ln);
 }
 
-/* Base resets live in the base layer so Tailwind utilities (text-on, text-[15px]…) override them. */
 @layer base {
   html,
   body,
@@ -41,12 +30,17 @@
   }
   body {
     margin: 0;
-    background: var(--bg);
-    color: var(--text);
+    background: var(--card);
+    color: var(--ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     overscroll-behavior-y: none;
+  }
+  @media (min-width: 1024px) {
+    body {
+      background: var(--bg);
+    }
   }
   button,
   input,
@@ -55,43 +49,108 @@
     font: inherit;
     color: inherit;
   }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  textarea::placeholder,
+  input::placeholder {
+    color: var(--mut);
+  }
 }
 
-.tabular {
-  font-variant-numeric: tabular-nums;
-}
-.shadow-card {
-  box-shadow: 0 6px 18px var(--shadow);
-}
-.shadow-float {
-  box-shadow: 0 8px 24px var(--shadow);
-}
-.pt-safe {
-  padding-top: max(24px, env(safe-area-inset-top));
-}
-.blur-bar {
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-}
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--acc);
   outline-offset: 2px;
 }
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
 
-/* Markdown in task notes */
+/* Inner surfaces: on the phone sheet (card) inner cards use bg; on the desktop sheet (bg) they use card.
+   Components use --in for "inner card" and --sf for the sheet surface. */
+.app {
+  --sf: var(--card);
+  --in: var(--bg);
+}
+@media (min-width: 1024px) {
+  .app .wide-sheet {
+    --sf: var(--bg);
+    --in: var(--card);
+  }
+}
+
+/* Controls from the mockups */
+@layer components {
+  .chp { background: var(--in); color: var(--ink); }
+  .chp.on { background: var(--ink); color: var(--card); }
+  .sg { color: var(--ink); background: transparent; }
+  .sg.on { background: var(--acc) !important; color: var(--onacc); }
+  .tb { color: var(--mut); background: transparent; transition: background 0.2s, color 0.2s; }
+  .tb.on { color: var(--acc); }
+  .tb.on .ti { background: color-mix(in srgb, var(--acc) 16%, transparent); }
+  .nv { color: var(--ink); background: transparent; transition: background 0.2s, color 0.2s; }
+  .nv.on { background: var(--nav-on); color: var(--ink); }
+  .nv.on svg { color: var(--acc); }
+  .lg { color: var(--ink); background: transparent; }
+  .lg.on { background: var(--acc) !important; color: var(--onacc); }
+  .opt { background: var(--bg); color: var(--ink); }
+  .opt.on { background: color-mix(in srgb, var(--acc) 16%, var(--card)); box-shadow: inset 0 0 0 2px var(--acc); }
+  .pb { background: var(--ln); }
+  .pb.on { background: var(--acc); }
+  .tsb .tck { display: none; }
+  .tsb.on .tck { display: flex; }
+  .tsb.on .tsw0 { box-shadow: 0 0 0 3px var(--card), 0 0 0 6px var(--ink); }
+  .later { opacity: 0.4; pointer-events: none; }
+}
+
+/* Garden motion (design/README.md "Gardens"): each part sways ±2.2° about its base; the cloud drifts. */
+@keyframes sway {
+  0%, 100% { transform: rotate(-2.2deg); }
+  50% { transform: rotate(2.2deg); }
+}
+@keyframes drift {
+  0% { transform: translateX(-30px); }
+  100% { transform: translateX(30px); }
+}
+@keyframes rise {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+.sw { animation: sway 6s ease-in-out infinite; }
+.cl { animation: drift 32s ease-in-out infinite alternate; }
+.anim-rise { animation: rise 0.36s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.anim-fade { animation: fade 0.3s ease-out; }
+.anim-pop { animation: pop 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .sw, .cl, .anim-rise, .anim-fade, .anim-pop { animation: none !important; }
+  * { transition: none !important; }
+}
+
+/* Task notes (Markdown) */
 @layer components {
   .md > :first-child { margin-top: 0; }
   .md > :last-child { margin-bottom: 0; }
-  .md p, .md ul, .md ol { margin: 0.5em 0; }
+  .md p, .md ul, .md ol { margin: 0.4em 0; }
   .md ul, .md ol { padding-left: 1.3em; }
-  .md a { color: var(--accent); font-weight: 700; }
-  .md code { background: var(--fill); border-radius: 6px; padding: 0 4px; }
-  .md h1, .md h2, .md h3 { font-size: 1.05em; margin: 0.8em 0 0.3em; }
-  .md input[type='checkbox'] { accent-color: var(--accent); }
-}
-
-/* Grouped rows: hairline divider inset 16 px (design CaptureS / TaskS / CategoryS) */
-@layer components {
-  .group-rows > * + * { position: relative; }
-  .group-rows > * + *::before { content: ''; position: absolute; left: 16px; right: 0; top: 0; height: 0.5px; background: var(--line); pointer-events: none; }
+  .md a { color: var(--acc); font-weight: 700; }
+  .md code { background: var(--in); border-radius: 6px; padding: 0 4px; }
+  .md h1, .md h2, .md h3 { font-size: 1em; font-weight: 800; margin: 0.6em 0 0.2em; }
+  .md input[type='checkbox'] { accent-color: var(--acc); }
 }

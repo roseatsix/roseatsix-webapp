@@ -6,12 +6,21 @@ Personal daily-driver app (journal + tasks, finance, home inventory, document to
 
 - TypeScript + React + Vite, PWA via vite-plugin-pwa
 - Tailwind; theme colours are CSS variables from `design/tokens.json`
+- Icons: `lucide-react` only (see Hard rules)
 - Dexie (IndexedDB) is the working copy; UI reads and writes only through it
 - Firebase **Spark (free) plan only**: Auth, Firestore, FCM, Hosting. Do NOT use Cloud Storage or Cloud Functions and never ask to upgrade to Blaze (billing can't be enabled).
 - Encrypted files: Google Drive `appDataFolder` (scope `drive.appdata`) via the Drive REST API from the client
 - Scheduled reminders: Cloudflare Worker cron (`workers/reminders/`) → Firestore REST → FCM HTTP v1
 - Capacitor for the Android APK (phase 6)
 - i18n: react-i18next, English (`en`) and Bahasa Indonesia (`id`)
+
+## Hard rules
+
+These can't be broken.
+
+1. **No narrative or reassurance copy** ("this file never leaves your device", "encrypted before sync" and similar). Screens show labels and values.
+2. **Every icon is a Lucide icon. Never a symbol, emoji or Unicode character as an icon.** The only exception is the app icon, a custom SVG in `design/icon/`.
+3. No filler text or counts that exist only to fill space (no "10 tools" under a heading).
 
 ## Rules
 
@@ -21,11 +30,18 @@ Personal daily-driver app (journal + tasks, finance, home inventory, document to
 - Offline-first: every screen must work with no network.
 - Document tools run on the device (Web Workers); never upload toolkit files.
 - Show data as numbers and statistics, not narrative sentences.
-- Font: Atkinson Hyperlegible Next. Rounded cards (24–28 px radius), pill buttons, touch targets ≥ 44 px.
-- Phone: floating bottom tab bar (Today, Journal, Money, Home, Tools) + floating quick-capture button. Desktop (≥ 1024 px): left sidebar, multi-column cards.
-- Motion: follow `design/motion.css` (soft easing, 0.3–0.9 s); everything respects `prefers-reduced-motion`. Use CSS animations or Framer Motion, keep it smooth on an older iPhone (animate transform and opacity only).
-- Garden buddy: port `design/mascot.js` + `design/mascot.svg.html` into a `<Buddy species mood />` component.
 - Work one build phase at a time (see SPEC.md "Build phases"); finish each phase's "done when" check before the next.
+
+## Design (details in `design/README.md`, values in `design/tokens.json`)
+
+- Font: Atkinson Hyperlegible Next. Rounded cards, pill buttons, touch targets ≥ 44 px.
+- Every tab starts with the theme's garden scene under a large title. Scrolling slides a white sheet over the scene until only the sky is left, with a small title and the top-bar actions. The top bar uses a glass effect and shows a thin line only when fully collapsed. Top-bar buttons (back, search, settings) stay on screen while scrolling.
+- Phone: full-width glass bottom tab bar (Today, Journal, Money, Home, Tools) + floating quick-capture button. Desktop (≥ 1024 px): left sidebar, rounded banner that widens into a bar on scroll, two-column content.
+- Tasks open from the "Tasks" link on Today. There is no Tasks tab.
+- Themes: Rose (default), Sakura, Lavender, Sunflower, Melati, Lotus, Moonflower (dark), Wisteria (dark). Each has its own garden SVG in `design/gardens/`, split into swaying parts as described in `design/gardens/sway.json`. No sway when the user prefers reduced motion.
+- Journal: default categories Work, Travel, Eat, Personal, Health (editable). Inputs such as Rating 1–5 are chosen per category. One journal reminder schedule applies to all categories.
+- App lock: lock screen with Face ID / fingerprint (a platform passkey on the device, a UI gate) or the passphrase, recovery key as fallback; auto-lock after a set time hidden. The keyring is cached on the device so the lock works offline.
+- Build order notes: Google Calendar import is phase 3; journal photos are phase 4 (after Google Drive storage); weekly and monthly reviews come after habits.
 
 ## Commands (fill in as the project grows)
 

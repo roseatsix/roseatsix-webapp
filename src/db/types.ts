@@ -34,8 +34,11 @@ export interface Payload<T = unknown> {
 }
 
 /** Synced collections. Also add each one to the Dexie schema and firestore.rules `synced()`. */
-export const SYNCED_COLLECTIONS = ['settings', 'testNotes', 'journalCategories', 'journalEntries', 'tasks', 'events', 'habits'] as const;
+export const SYNCED_COLLECTIONS = ['settings', 'testNotes', 'journalCategories', 'journalEntries', 'tasks', 'events', 'habits', 'reviews', 'deviceInfo'] as const;
 export type CollectionName = (typeof SYNCED_COLLECTIONS)[number];
+
+export type TodayCardId = 'nextUp' | 'habits' | 'daySummary' | 'spending' | 'needsAttention';
+export type ModuleId = 'journal' | 'money' | 'home' | 'tools' | 'vault';
 
 export interface SettingsData {
   theme: string;
@@ -44,11 +47,49 @@ export interface SettingsData {
   locale: 'en' | 'id' | 'auto';
   currency: string;
   weekStart: 0 | 1;
-  buddy: 'bee' | 'ladybug' | 'sprout' | 'none';
+  /** Date style (ST02): 'medium' = "8 Dec 2026", 'numeric' = "08/12/2026". */
+  dateFormat?: 'medium' | 'numeric';
+  /** Legacy (garden buddy, removed). */
+  buddy?: string;
   /** Hijri month start shifts, e.g. { "1448-09": 1 } */
   hijriAdjust?: Record<string, number>;
   /** One journal reminder for the whole journal; missing = off. */
   journalReminder?: JournalReminder;
+  /** Today cards in order with on/off (ST01). Missing = defaults. */
+  todayCards?: { id: TodayCardId; on: boolean }[];
+  /** Modules on/off (ST03). Missing = all on. */
+  modules?: Partial<Record<ModuleId, boolean>>;
+  /** Notification preferences (S01). */
+  notify?: NotifySettings;
+  /** Tag colours by tag name (TG02). */
+  tagColors?: Record<string, string>;
+}
+
+export interface NotifySettings {
+  /** Default reminder for new tasks with a due time, minutes before; null = none. */
+  taskBefore: number | null;
+  quiet: { on: boolean; from: string; to: string };
+  digest: { on: boolean; at: string };
+}
+
+export const DEFAULT_NOTIFY: NotifySettings = {
+  taskBefore: 30,
+  quiet: { on: false, from: '22:00', to: '06:00' },
+  digest: { on: false, at: '08:00' }
+};
+
+/** Weekly or monthly review (J11): reflection answers. Id: `w-YYYY-MM-DD` (week start) or `m-YYYY-MM`. */
+export interface ReviewData {
+  kind: 'week' | 'month';
+  start: number;
+  answers: { wentWell: string; change: string };
+}
+
+/** One per device (Sync → Devices): a name and when it last synced. */
+export interface DeviceInfoData {
+  name: string;
+  kind: 'phone' | 'tablet' | 'laptop';
+  lastSeen: number;
 }
 
 export interface TestNoteData {

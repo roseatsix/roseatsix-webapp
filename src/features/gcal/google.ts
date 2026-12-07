@@ -58,11 +58,27 @@ async function getJson<T>(fetch: Fetch, url: string, token: string): Promise<T> 
   return (await res.json()) as T;
 }
 
-/** Events from every calendar the user has selected in Google Calendar, within [from, to). */
-export async function fetchGoogleEvents(fetch: Fetch, token: string, from: number, to: number): Promise<GEvent[]> {
-  const cals = await getJson<{ items?: { id: string; selected?: boolean; primary?: boolean }[] }>(fetch, `${API}/users/me/calendarList?minAccessRole=reader&maxResults=250`, token);
+export interface GCalendar {
+  id: string;
+  name: string;
+  /** Shown in Google Calendar (or the primary one). */
+  selected: boolean;
+  colour?: string;
+}
+
+export async function listCalendars(fetch: Fetch, token: string): Promise<GCalendar[]> {
+  const cals = await getJson<{ items?: { id: string; summary?: string; summaryOverride?: string; selected?: boolean; primary?: boolean; backgroundColor?: string }[] }>(fetch, `${API}/users/me/calendarList?minAccessRole=reader&maxResults=250`, token);
+  return (cals.items ?? []).map((c) => ({ id: c.id, name: c.summaryOverride || c.summary || c.id, selected: !!(c.selected || c.primary), colour: c.backgroundColor }));
+}
+
+/**
+ * Events within [from, to) from the given calendar ids, or by default every calendar the user has
+ * selected in Google Calendar.
+ */
+export async function fetchGoogleEvents(fetch: Fetch, token: string, from: number, to: number, only?: string[]): Promise<GEvent[]> {
+  const cals = await listCalendars(fetch, token);
   const out: GEvent[] = [];
-  for (const c of (cals.items ?? []).filter((x) => x.selected || x.primary)) {
+  for (const c of cals.filter((x) => (only ? only.includes(x.id) : x.selected))) {
     let page: string | undefined;
     do {
       const q = new URLSearchParams({ timeMin: new Date(from).toISOString(), timeMax: new Date(to).toISOString(), singleEvents: 'true', orderBy: 'startTime', maxResults: '2500' });

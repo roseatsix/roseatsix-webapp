@@ -1,80 +1,104 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
-import { useCategories, useNow, useTasks } from '../../app/data';
-import { PlusIcon, SearchIcon } from '../../components/Icons';
-import { Segmented } from '../../components/Segmented';
-import { PageSky, TopBar } from '../../components/TopBar';
-import { doneTasks, inboxTasks, tasksByCategory, todayProgress, todayTasks, upcomingTasks, type TaskRow as Row, type TaskView } from '../../domain/tasks';
-import { fmtNumber } from '../../i18n/format';
-import { useCapture } from '../capture/CaptureProvider';
-import { useSearch } from '../search/SearchProvider';
-import { TaskRow } from './TaskRow';
+import { Inbox, Plus, Search } from 'lucide-react';
+import { useCategories, useNow, useTasks, type Category } from '../../app/data';
+import { SubPage } from '../../app/layout';
+import { Button, Chip, ChipRow, IconButton, SectionTitle } from '../../components/ui';
+import { doneTasks, doneTodayTasks, inboxTasks, isOverdue, tasksByCategory, todayTasks, upcomingTasks, type TaskRow, type TaskView } from '../../domain/tasks';
+import { fmtDay } from '../../i18n/format';
+import { useIsDesktop } from '../../screens/useIsDesktop';
+import { TaskBody } from './TaskDetail';
+import { TaskItem } from './taskParts';
 
 const VIEWS: TaskView[] = ['today', 'upcoming', 'inbox', 'category', 'done'];
-const cardCls = 'relative rounded-[30px] border border-border bg-card py-2 shadow-[0_10px_26px_var(--shadow)]';
 
-/** All tasks, in the Spark task-card style. */
-export function TasksScreen() {
-  const { t } = useTranslation();
+function useView(): [TaskView, (v: TaskView) => void] {
   const [params, setParams] = useSearchParams();
-  const view = (VIEWS.includes(params.get('view') as TaskView) ? params.get('view') : 'today') as TaskView;
+  const v = (VIEWS.includes(params.get('view') as TaskView) ? params.get('view') : 'today') as TaskView;
+  return [v, (next) => setParams((p) => { p.set('view', next); return p; }, { replace: true })];
+}
+
+/** The sections of one task view: [title, rows]. */
+function useSections(view: TaskView, now: number, cats: Map<string, Category>): { key: string; title: string; rows: TaskRow[] }[] {
+  const { t } = useTranslation();
+  const tasks = useTasks();
+  return useMemo(() => {
+    const rows = tasks.map((x) => ({ id: x.id, task: x.data }));
+    if (view === 'today') {
+      const open = todayTasks(rows, now);
+      return [
+        { key: 'o', title: t('tasks.overdue'), rows: open.filter((r) => isOverdue(r.task, now)) },
+        { key: 't', title: t('tasks.today'), rows: [...open.filter((r) => !isOverdue(r.task, now)), ...doneTodayTasks(rows, now)] }
+      ].filter((s) => s.rows.length);
+    }
+    if (view === 'upcoming') {
+      const m = new Map<string, TaskRow[]>();
+      for (const r of upcomingTasks(rows, now)) {
+        const k = fmtDay(t, r.task.dueAt!, now);
+        m.set(k, [...(m.get(k) ?? []), r]);
+      }
+      return [...m].map(([k, r]) => ({ key: k, title: k, rows: r }));
+    }
+    if (view === 'inbox') return [{ key: 'i', title: '', rows: inboxTasks(rows) }].filter((s) => s.rows.length);
+    if (view === 'done') return [{ key: 'd', title: '', rows: doneTasks(rows).slice(0, 200) }].filter((s) => s.rows.length);
+    return [...tasksByCategory(rows, now)].map(([k, r]) => ({ key: k ?? '-', title: (k && cats.get(k)?.data.name) || t('tasks.noCategory'), rows: r }));
+  }, [tasks, view, now, cats, t]);
+}
+
+/** J07 / JD2: task views. On desktop the selected task (`selected`) shows beside the list. */
+export function TasksScreen({ selectedId }: { selectedId?: string } = {}) {
+  const { t } = useTranslation();
   const now = useNow();
-  const recs = useTasks();
+  const wide = useIsDesktop();
   const cats = useCategories();
-  const capture = useCapture();
-  const search = useSearch();
-  const byId = useMemo(() => new Map(recs.map((r) => [r.id, r])), [recs]);
-  const rows: Row[] = useMemo(() => recs.map((r) => ({ id: r.id, task: r.data })), [recs]);
-  const p = todayProgress(rows, now);
-  const open = rows.filter((r) => r.task.doneAt === null).length;
+  const [view, setView] = useView();
+  const sections = useSections(view, now, cats.byId);
 
-  const list = (items: Row[]) =>
-    items.length === 0
-      ? <p className="tabular m-0 px-[18px] py-3 text-[15px] font-bold text-muted">{t('tasks.empty')}</p>
-      : items.map((r) => <TaskRow key={r.id} rec={byId.get(r.id)!} now={now} showDay={view !== 'today'} />);
-
-  let body;
-  if (view === 'category') {
-    const groups = tasksByCategory(rows, now);
-    const order = [...cats.list.map((c) => c.id as string | null), null].filter((k) => groups.has(k));
-    body = order.length === 0 ? <section className={cardCls}>{list([])}</section> : order.map((k, i) => {
-      const c = k ? cats.byId.get(k) : undefined;
-      return (
-        <section key={k ?? 'none'} className={cardCls} style={{ animation: `rise .6s cubic-bezier(.2,.8,.2,1) ${0.1 + i * 0.07}s both` }}>
-          <div className="flex items-baseline justify-between px-[18px] pt-2 pb-1">
-            <h2 className="m-0 text-[17px] font-extrabold" style={{ color: c ? `var(--${c.data.colour})` : 'var(--muted)' }}>{c ? c.data.name : t('tasks.noCategory')}</h2>
-            <span className="tabular text-[13px] font-extrabold text-muted">{fmtNumber(groups.get(k)!.length)}</span>
-          </div>
-          {list(groups.get(k)!)}
-        </section>
-      );
-    });
-  } else {
-    const items = view === 'today' ? todayTasks(rows, now) : view === 'upcoming' ? upcomingTasks(rows, now) : view === 'inbox' ? inboxTasks(rows) : doneTasks(rows).slice(0, 200);
-    body = <section className={cardCls} style={{ animation: 'rise .6s cubic-bezier(.2,.8,.2,1) .1s both' }}>{list(items)}</section>;
-  }
-
-  return (
-    <div className="relative flex flex-col gap-3.5 lg:max-w-[760px]">
-      <PageSky />
-      <TopBar fallback="/" right={
-        <div className="flex gap-2">
-          <button aria-label={t('search.title')} onClick={search.open} className="flex size-11 items-center justify-center rounded-full border border-border bg-card text-text shadow-[0_2px_8px_var(--shadow)]"><SearchIcon /></button>
-          <button aria-label={t('tasks.add')} onClick={() => capture.open({ kind: 'task', dueAt: view === 'today' ? now : undefined })}
-            className="flex size-11 items-center justify-center rounded-full bg-accent text-on shadow-[0_2px_8px_var(--shadow)]"><PlusIcon size={20} /></button>
-        </div>
-      } />
-      <div className="relative px-1">
-        <p className="tabular m-0 text-[13px] font-bold tracking-[0.06em] text-accent uppercase">
-          {t('tasks.kicker', { done: fmtNumber(p.done), total: fmtNumber(p.total), overdue: fmtNumber(p.overdue), open: fmtNumber(open) })}
-        </p>
-        <h1 className="m-0 mt-0.5 text-[32px] font-extrabold tracking-[-0.3px]">{t('tasks.title')}</h1>
+  const chips = (
+    <ChipRow>
+      {VIEWS.map((v) => <Chip key={v} on={view === v} onClick={() => setView(v)}>{t(`tasks.${v}`)}</Chip>)}
+    </ChipRow>
+  );
+  const list = sections.length ? (
+    sections.map((s, i) => (
+      <div key={s.key}>
+        {s.title && <SectionTitle title={s.title} className={i === 0 ? 'mt-6' : 'mt-7'} />}
+        {!s.title && <div className="h-4" />}
+        {s.rows.map((r) => <TaskItem key={r.id} id={r.id} task={r.task} cat={r.task.categoryId ? cats.byId.get(r.task.categoryId) : undefined} now={now} active={r.id === selectedId} replace={wide} />)}
       </div>
-      <Segmented label={t('tasks.view')} value={view} size="sm" className="relative"
-        onChange={(v) => setParams(v === 'today' ? {} : { view: v }, { replace: true })}
-        options={VIEWS.map((v) => ({ value: v, label: t(`tasks.${v}`) }))} />
-      {body}
+    ))
+  ) : (
+    <div className="flex flex-col items-center pt-24 pb-5">
+      <span className="flex size-[104px] items-center justify-center rounded-full bg-(--in) text-acc"><Inbox size={48} /></span>
+      <div className="mt-5 text-[20px] font-extrabold">{t(`tasks.empty_${view}`)}</div>
     </div>
   );
+  const newBtn = <Button size="lg" full icon={Plus} to="/tasks/new">{t('tasks.new')}</Button>;
+
+  if (wide)
+    return (
+      <SubPage title={t('tasks.title')} back="/">
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] items-start gap-12">
+          <div>
+            {chips}
+            {list}
+            <div className="mt-6 max-w-[320px]">{newBtn}</div>
+          </div>
+          <div className="sticky top-24">{selectedId ? <TaskBody id={selectedId} /> : <TaskBodyEmpty />}</div>
+        </div>
+      </SubPage>
+    );
+
+  return (
+    <SubPage title={t('tasks.title')} back="/" actions={<IconButton icon={Search} label={t('common.search')} to="/search?in=tasks" />} footer={newBtn}>
+      {chips}
+      {list}
+    </SubPage>
+  );
 }
+
+function TaskBodyEmpty() {
+  return <div className="min-h-[200px] rounded-[30px] bg-card" aria-hidden="true" />;
+}
+

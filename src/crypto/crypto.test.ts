@@ -4,7 +4,10 @@ import { enc, fromB64, toB64 } from './bytes';
 import { deriveRaw, newKdfParams } from './kdf';
 import {
   createKeyring,
+  renewRecovery,
+  revealRecovery,
   rewrapPassphrase,
+  verifyPassphrase,
   unlockWithPassphrase,
   unlockWithRecovery,
   WrongSecretError,
@@ -203,5 +206,37 @@ describe('keyring', () => {
     const b = await createKeyring('pw', FAST);
     const aad = recordAad('u', 'c', 'i', 1);
     await expect(openJson(b.dataKey, await sealJson(a.dataKey, 1, aad), aad)).rejects.toThrow();
+  });
+
+  it('keeps the recovery words sealed under the data key so they can be shown again', async () => {
+    const { doc, dataKey, recoveryWords } = await createKeyring('pw', FAST);
+    expect(doc.recSealed).toBeDefined();
+    expect(JSON.stringify(doc)).not.toContain(recoveryWords[2]);
+    expect(await revealRecovery(doc, dataKey)).toEqual(recoveryWords);
+    const other = await createKeyring('pw', FAST);
+    await expect(revealRecovery(doc, other.dataKey)).rejects.toThrow();
+    // a keyring from before this field: nothing to reveal
+    const { recSealed: _drop, ...old } = doc;
+    void _drop;
+    expect(await revealRecovery(old, dataKey)).toBeNull();
+  });
+
+  it('renews the recovery key with the passphrase: old words stop working, data key stays', async () => {
+    const { doc, dataKey, recoveryWords } = await createKeyring('pw', FAST);
+    const aad = recordAad('u', 'c', 'i', 1);
+    const sealed = await sealJson(dataKey, 'keep', aad);
+    const { doc: d2, recoveryWords: fresh } = await renewRecovery(doc, 'pw', dataKey);
+    expect(fresh).not.toEqual(recoveryWords);
+    expect(d2.passWrap).toEqual(doc.passWrap);
+    await expect(unlockWithRecovery(d2, recoveryWords)).rejects.toBeInstanceOf(WrongSecretError);
+    expect(await openJson(await unlockWithRecovery(d2, fresh), sealed, aad)).toBe('keep');
+    expect(await revealRecovery(d2, dataKey)).toEqual(fresh);
+    await expect(renewRecovery(doc, 'wrong', dataKey)).rejects.toBeInstanceOf(WrongSecretError);
+  });
+
+  it('verifies a passphrase without returning a key', async () => {
+    const { doc } = await createKeyring('pw', FAST);
+    expect(await verifyPassphrase(doc, 'pw')).toBe(true);
+    expect(await verifyPassphrase(doc, 'nope')).toBe(false);
   });
 });

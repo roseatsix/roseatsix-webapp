@@ -12,39 +12,74 @@ export interface Shared {
   links: Link[];
 }
 
-/** Colour role from the theme tokens, so categories recolour with the theme. */
+/** Legacy colour roles (phase 2); new categories store a hex colour. */
 export type ColourRole = 'accent' | 'study' | 'health' | 'personal' | 'hol' | 'gcal';
-export const COLOUR_ROLES: ColourRole[] = ['accent', 'study', 'health', 'personal', 'hol', 'gcal'];
+const ROLE_HEX: Record<ColourRole, string> = {
+  accent: '#3F7FE0',
+  study: '#0E9AA7',
+  personal: '#E0752F',
+  hol: '#E0527A',
+  health: '#2FA37A',
+  gcal: '#7A7F88'
+};
 
-/** A category prompt: a free-text answer, or a 1–5 scale (answer stored as "1".."5"). */
-export type PromptKind = 'text' | 'scale';
+/** Category colour choices (J04): the five defaults plus extras. */
+export const CATEGORY_PALETTE = ['#3F7FE0', '#0E9AA7', '#E0752F', '#E0527A', '#2FA37A', '#8A63E0', '#C99A06', '#7A7F88'];
 
 export interface Prompt {
   id: string;
   question: string;
   order: number;
-  /** Missing on prompts saved before scales existed: treat as 'text'. */
-  kind?: PromptKind;
+  /** Legacy: 'scale' prompts became Rating inputs (same id). */
+  kind?: 'text' | 'scale';
 }
 
-export const isScale = (p: Pick<Prompt, 'kind'>) => p.kind === 'scale';
+/** Input types (J05). Only Rating exists so far; the others are greyed until built. */
+export type InputType = 'rating' | 'number' | 'yesno' | 'choice' | 'duration' | 'text';
+export const INPUT_TYPES: InputType[] = ['rating', 'number', 'yesno', 'choice', 'duration', 'text'];
+export const BUILT_INPUTS: InputType[] = ['rating'];
 
-/** Legacy per-category schedule (phase 2). Replaced by one journal reminder in Settings; ignored. */
+export interface InputDef {
+  id: string;
+  type: InputType;
+  label: string;
+  /** Switched off in the category editor: kept, not asked. */
+  off?: boolean;
+}
+
+/** Legacy per-category schedule (phase 2), ignored. */
 export interface PromptSchedule {
-  everyMinutes: number | null; // null = off
-  from: string; // "09:00"
-  to: string; // "17:00"
-  days: number[]; // 0 = Sunday … 6 = Saturday
+  everyMinutes: number | null;
+  from: string;
+  to: string;
+  days: number[];
 }
 
 export interface JournalCategory {
   name: string;
-  colour: ColourRole;
-  icon: string; // a letter or emoji
+  /** Hex colour; legacy records hold a ColourRole. */
+  colour: string;
+  /** Lucide icon name; legacy records hold a letter. */
+  icon: string;
   prompts: Prompt[];
+  inputs?: InputDef[];
   promptSchedule?: PromptSchedule;
   order: number;
   archived: boolean;
+}
+
+/** Icons offered for categories (J04). */
+export const CATEGORY_ICONS = ['briefcase', 'plane', 'utensils', 'user', 'heart-pulse', 'book-open', 'house', 'wallet', 'sun', 'wrench', 'camera', 'zap'];
+const DEFAULT_ICON: Record<string, string> = { 'cat-work': 'briefcase', 'cat-travel': 'plane', 'cat-eat': 'utensils', 'cat-personal': 'user', 'cat-health': 'heart-pulse' };
+
+/** A category in the current shape: hex colour, icon name, text prompts, inputs (scale prompts → rating inputs). */
+export function normCategory(id: string, c: JournalCategory): JournalCategory & { inputs: InputDef[] } {
+  const colour = c.colour.startsWith('#') ? c.colour : (ROLE_HEX[c.colour as ColourRole] ?? '#7A7F88');
+  const icon = CATEGORY_ICONS.includes(c.icon) || /^[a-z][a-z0-9-]+$/.test(c.icon) ? c.icon : (DEFAULT_ICON[id] ?? 'tag');
+  const scale = c.prompts.filter((p) => p.kind === 'scale');
+  const prompts = c.prompts.filter((p) => p.kind !== 'scale').sort((a, b) => a.order - b.order).map(({ id, question, order }) => ({ id, question, order }));
+  const inputs = [...(c.inputs ?? []), ...scale.filter((p) => !c.inputs?.some((i) => i.id === p.id)).map((p): InputDef => ({ id: p.id, type: 'rating', label: p.question }))];
+  return { ...c, colour, icon, prompts, inputs };
 }
 
 export type Mood = 1 | 2 | 3 | 4 | 5;
@@ -54,9 +89,31 @@ export interface JournalEntry extends Shared {
   categoryId: string | null;
   text: string;
   promptAnswers: { promptId: string; answer: string }[];
-  /** Unused since 1–5 scales became a prompt type; kept so older entries still load. */
+  /** Input values by input id (rating: 1–5). Legacy scale answers live in promptAnswers. */
+  values?: Record<string, number | string | boolean>;
+  /** Legacy, unused. */
   mood: Mood | null;
   taskId: string | null;
+}
+
+/** Values of an entry, including legacy scale-prompt answers ("1".."5"). */
+export function entryValues(e: JournalEntry, cat?: { inputs: InputDef[] }): Record<string, number | string | boolean> {
+  const v: Record<string, number | string | boolean> = { ...(e.values ?? {}) };
+  if (cat)
+    for (const i of cat.inputs)
+      if (v[i.id] === undefined) {
+        const a = e.promptAnswers.find((p) => p.promptId === i.id)?.answer;
+        if (a && /^[1-5]$/.test(a)) v[i.id] = Number(a);
+      }
+  return v;
+}
+
+/** The first rating value of an entry (shown in the timeline), or null. */
+export function entryRating(e: JournalEntry, cat?: { inputs: InputDef[] }): number | null {
+  if (!cat) return null;
+  const v = entryValues(e, cat);
+  for (const i of cat.inputs) if (i.type === 'rating' && typeof v[i.id] === 'number') return v[i.id] as number;
+  return null;
 }
 
 export type Priority = 0 | 1 | 2 | 3; // none, low, medium, high

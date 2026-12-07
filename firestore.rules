@@ -11,7 +11,7 @@ service cloud.firestore {
 
     // Collections the app syncs. Add new ones here as build phases add them.
     function synced(c) {
-      return c in ['settings', 'testNotes', 'journalCategories', 'journalEntries', 'tasks', 'events', 'habits'];
+      return c in ['settings', 'testNotes', 'journalCategories', 'journalEntries', 'tasks', 'events', 'habits', 'reviews', 'deviceInfo'];
     }
 
     function validPayload(p) {
@@ -36,8 +36,9 @@ service cloud.firestore {
 
     function validKeyring() {
       let d = request.resource.data;
-      return d.keys().hasOnly(['v', 'kdf', 'passWrap', 'recSalt', 'recWrap', 'createdAt', 'updatedAt'])
+      return d.keys().hasOnly(['v', 'kdf', 'passWrap', 'recSalt', 'recWrap', 'recSealed', 'createdAt', 'updatedAt'])
         && d.v == 1
+        && (!('recSealed' in d) || validPayload(d.recSealed))
         && d.kdf is map && d.kdf.alg in ['argon2id', 'pbkdf2-sha256']
         && validPayload(d.passWrap) && validPayload(d.recWrap)
         && d.recSalt is string;

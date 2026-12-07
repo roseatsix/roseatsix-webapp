@@ -1,0 +1,991 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-07T19:07:06Z"
+ },
+ "title": "roseatsix UI design",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Phone",
+   "is_interactive": true
+  },
+  "Desktop.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 1360,
+   "h": 860,
+   "title": "Desktop",
+   "is_interactive": true
+  },
+  "Setup.dc.html": {
+   "x": 1910,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Setup",
+   "is_interactive": true
+  },
+  "Lock.dc.html": {
+   "x": 2380,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Lock",
+   "is_interactive": true
+  },
+  "Main-journal.dc.html": {
+   "x": 0,
+   "y": 1100,
+   "w": 390,
+   "h": 844,
+   "title": "Journal tab",
+   "is_interactive": true
+  },
+  "Main-money.dc.html": {
+   "x": 470,
+   "y": 1100,
+   "w": 390,
+   "h": 844,
+   "title": "Money tab",
+   "is_interactive": true
+  },
+  "Main-home.dc.html": {
+   "x": 940,
+   "y": 1100,
+   "w": 390,
+   "h": 844,
+   "title": "Home tab",
+   "is_interactive": true
+  },
+  "Main-tools.dc.html": {
+   "x": 1410,
+   "y": 1100,
+   "w": 390,
+   "h": 844,
+   "title": "Tools tab",
+   "is_interactive": true
+  },
+  "Main-settings.dc.html": {
+   "x": 1880,
+   "y": 1100,
+   "w": 390,
+   "h": 844,
+   "title": "Settings tab",
+   "is_interactive": true
+  },
+  "Desktop-journal.dc.html": {
+   "x": 0,
+   "y": 2044,
+   "w": 1360,
+   "h": 860,
+   "title": "Journal tab, desktop",
+   "is_interactive": true
+  },
+  "Desktop-money.dc.html": {
+   "x": 1440,
+   "y": 2044,
+   "w": 1360,
+   "h": 860,
+   "title": "Money tab, desktop",
+   "is_interactive": true
+  },
+  "Desktop-home.dc.html": {
+   "x": 2880,
+   "y": 2044,
+   "w": 1360,
+   "h": 860,
+   "title": "Home tab, desktop",
+   "is_interactive": true
+  },
+  "Desktop-tools.dc.html": {
+   "x": 4320,
+   "y": 2044,
+   "w": 1360,
+   "h": 860,
+   "title": "Tools tab, desktop",
+   "is_interactive": true
+  },
+  "Desktop-settings.dc.html": {
+   "x": 5760,
+   "y": 2044,
+   "w": 1360,
+   "h": 860,
+   "title": "Settings tab, desktop",
+   "is_interactive": true
+  },
+  "J01-log-entry.dc.html": {
+   "x": 0,
+   "y": 3250,
+   "w": 390,
+   "h": 844,
+   "title": "Log entry",
+   "is_interactive": true
+  },
+  "J02-entry-detail.dc.html": {
+   "x": 470,
+   "y": 3250,
+   "w": 390,
+   "h": 844,
+   "title": "Entry detail",
+   "is_interactive": true
+  },
+  "J03-categories.dc.html": {
+   "x": 940,
+   "y": 3250,
+   "w": 390,
+   "h": 844,
+   "title": "Categories",
+   "is_interactive": true
+  },
+  "J04-category-edit.dc.html": {
+   "x": 1410,
+   "y": 3250,
+   "w": 390,
+   "h": 844,
+   "title": "Category editor",
+   "is_interactive": true
+  },
+  "J05-add-input.dc.html": {
+   "x": 1880,
+   "y": 3250,
+   "w": 390,
+   "h": 844,
+   "title": "Add input",
+   "is_interactive": true
+  },
+  "J06-reminders.dc.html": {
+   "x": 2350,
+   "y": 3250,
+   "w": 390,
+   "h": 844,
+   "title": "Journal reminders",
+   "is_interactive": true
+  },
+  "J07-tasks.dc.html": {
+   "x": 2820,
+   "y": 3250,
+   "w": 390,
+   "h": 844,
+   "title": "Tasks",
+   "is_interactive": true
+  },
+  "J08-task-detail.dc.html": {
+   "x": 3290,
+   "y": 3250,
+   "w": 390,
+   "h": 844,
+   "title": "Task detail",
+   "is_interactive": true
+  },
+  "J09-month.dc.html": {
+   "x": 3760,
+   "y": 3250,
+   "w": 390,
+   "h": 844,
+   "title": "Month view",
+   "is_interactive": true
+  },
+  "J10-year.dc.html": {
+   "x": 4230,
+   "y": 3250,
+   "w": 390,
+   "h": 844,
+   "title": "Year view",
+   "is_interactive": true
+  },
+  "J11-review.dc.html": {
+   "x": 4700,
+   "y": 3250,
+   "w": 390,
+   "h": 844,
+   "title": "Weekly review",
+   "is_interactive": true
+  },
+  "JD1-journal.dc.html": {
+   "x": 0,
+   "y": 4194,
+   "w": 1360,
+   "h": 860,
+   "title": "Journal, split view",
+   "is_interactive": true
+  },
+  "JD2-tasks.dc.html": {
+   "x": 1440,
+   "y": 4194,
+   "w": 1360,
+   "h": 860,
+   "title": "Tasks, split view",
+   "is_interactive": true
+  },
+  "JD3-year.dc.html": {
+   "x": 2880,
+   "y": 4194,
+   "w": 1360,
+   "h": 860,
+   "title": "Year view, side by side",
+   "is_interactive": true
+  },
+  "JD4-month.dc.html": {
+   "x": 4320,
+   "y": 4194,
+   "w": 1360,
+   "h": 860,
+   "title": "Month view, side by side",
+   "is_interactive": true
+  },
+  "M01-scan.dc.html": {
+   "x": 0,
+   "y": 5400,
+   "w": 390,
+   "h": 844,
+   "title": "Scan receipt",
+   "is_interactive": true
+  },
+  "M02-receipt-review.dc.html": {
+   "x": 470,
+   "y": 5400,
+   "w": 390,
+   "h": 844,
+   "title": "Receipt review",
+   "is_interactive": true
+  },
+  "M03-transaction.dc.html": {
+   "x": 940,
+   "y": 5400,
+   "w": 390,
+   "h": 844,
+   "title": "Transaction detail",
+   "is_interactive": true
+  },
+  "M04-expense-form.dc.html": {
+   "x": 1410,
+   "y": 5400,
+   "w": 390,
+   "h": 844,
+   "title": "Expense form",
+   "is_interactive": true
+  },
+  "M05-month.dc.html": {
+   "x": 1880,
+   "y": 5400,
+   "w": 390,
+   "h": 844,
+   "title": "Month view",
+   "is_interactive": true
+  },
+  "M06-budgets.dc.html": {
+   "x": 2350,
+   "y": 5400,
+   "w": 390,
+   "h": 844,
+   "title": "Budgets",
+   "is_interactive": true
+  },
+  "M07-splits.dc.html": {
+   "x": 2820,
+   "y": 5400,
+   "w": 390,
+   "h": 844,
+   "title": "Bill splits",
+   "is_interactive": true
+  },
+  "M08-split-detail.dc.html": {
+   "x": 3290,
+   "y": 5400,
+   "w": 390,
+   "h": 844,
+   "title": "Split detail",
+   "is_interactive": true
+  },
+  "M09-assign-items.dc.html": {
+   "x": 3760,
+   "y": 5400,
+   "w": 390,
+   "h": 844,
+   "title": "Assign items",
+   "is_interactive": true
+  },
+  "M10-subscription.dc.html": {
+   "x": 4230,
+   "y": 5400,
+   "w": 390,
+   "h": 844,
+   "title": "Subscription detail",
+   "is_interactive": true
+  },
+  "M11-add-subscription.dc.html": {
+   "x": 4700,
+   "y": 5400,
+   "w": 390,
+   "h": 844,
+   "title": "Add subscription",
+   "is_interactive": true
+  },
+  "MD1-transactions.dc.html": {
+   "x": 0,
+   "y": 6344,
+   "w": 1360,
+   "h": 860,
+   "title": "Transactions, table and detail",
+   "is_interactive": true
+  },
+  "MD2-receipt-review.dc.html": {
+   "x": 1440,
+   "y": 6344,
+   "w": 1360,
+   "h": 860,
+   "title": "Receipt review, image and lines",
+   "is_interactive": true
+  },
+  "MD3-split.dc.html": {
+   "x": 2880,
+   "y": 6344,
+   "w": 1360,
+   "h": 860,
+   "title": "Split, item table",
+   "is_interactive": true
+  },
+  "H01-scan.dc.html": {
+   "x": 0,
+   "y": 7550,
+   "w": 390,
+   "h": 844,
+   "title": "Scan barcode",
+   "is_interactive": true
+  },
+  "H02-item-detail.dc.html": {
+   "x": 470,
+   "y": 7550,
+   "w": 390,
+   "h": 844,
+   "title": "Item detail",
+   "is_interactive": true
+  },
+  "H03-add-item.dc.html": {
+   "x": 940,
+   "y": 7550,
+   "w": 390,
+   "h": 844,
+   "title": "Add item without barcode",
+   "is_interactive": true
+  },
+  "H04-places.dc.html": {
+   "x": 1410,
+   "y": 7550,
+   "w": 390,
+   "h": 844,
+   "title": "Places",
+   "is_interactive": true
+  },
+  "H05-inventory.dc.html": {
+   "x": 1880,
+   "y": 7550,
+   "w": 390,
+   "h": 844,
+   "title": "Inventory list",
+   "is_interactive": true
+  },
+  "H06-needs-attention.dc.html": {
+   "x": 2350,
+   "y": 7550,
+   "w": 390,
+   "h": 844,
+   "title": "Needs attention",
+   "is_interactive": true
+  },
+  "H07-shopping.dc.html": {
+   "x": 2820,
+   "y": 7550,
+   "w": 390,
+   "h": 844,
+   "title": "Shopping list",
+   "is_interactive": true
+  },
+  "HD1-inventory.dc.html": {
+   "x": 0,
+   "y": 8494,
+   "w": 1360,
+   "h": 860,
+   "title": "Inventory, table and item",
+   "is_interactive": true
+  },
+  "HD2-places.dc.html": {
+   "x": 1440,
+   "y": 8494,
+   "w": 1360,
+   "h": 860,
+   "title": "Places and contents",
+   "is_interactive": true
+  },
+  "T01-merge-pdf.dc.html": {
+   "x": 0,
+   "y": 9700,
+   "w": 390,
+   "h": 844,
+   "title": "Merge PDF",
+   "is_interactive": true
+  },
+  "T02-split-pdf.dc.html": {
+   "x": 470,
+   "y": 9700,
+   "w": 390,
+   "h": 844,
+   "title": "Split PDF",
+   "is_interactive": true
+  },
+  "T03-compress-pdf.dc.html": {
+   "x": 940,
+   "y": 9700,
+   "w": 390,
+   "h": 844,
+   "title": "Compress PDF",
+   "is_interactive": true
+  },
+  "T04-compress-image.dc.html": {
+   "x": 1410,
+   "y": 9700,
+   "w": 390,
+   "h": 844,
+   "title": "Compress image",
+   "is_interactive": true
+  },
+  "T04b-resize-image.dc.html": {
+   "x": 1880,
+   "y": 9700,
+   "w": 390,
+   "h": 844,
+   "title": "Resize image, ratio",
+   "is_interactive": true
+  },
+  "T05-convert.dc.html": {
+   "x": 2350,
+   "y": 9700,
+   "w": 390,
+   "h": 844,
+   "title": "Convert",
+   "is_interactive": true
+  },
+  "T06-ocr.dc.html": {
+   "x": 2820,
+   "y": 9700,
+   "w": 390,
+   "h": 844,
+   "title": "OCR",
+   "is_interactive": true
+  },
+  "T07-watermark.dc.html": {
+   "x": 3290,
+   "y": 9700,
+   "w": 390,
+   "h": 844,
+   "title": "Watermark",
+   "is_interactive": true
+  },
+  "T08-hide-details.dc.html": {
+   "x": 3760,
+   "y": 9700,
+   "w": 390,
+   "h": 844,
+   "title": "Hide details",
+   "is_interactive": true
+  },
+  "T09-shrink-zip.dc.html": {
+   "x": 4230,
+   "y": 9700,
+   "w": 390,
+   "h": 844,
+   "title": "Shrink ZIP",
+   "is_interactive": true
+  },
+  "T10-result.dc.html": {
+   "x": 4700,
+   "y": 9700,
+   "w": 390,
+   "h": 844,
+   "title": "Result",
+   "is_interactive": true
+  },
+  "V01-vault.dc.html": {
+   "x": 5170,
+   "y": 9700,
+   "w": 390,
+   "h": 844,
+   "title": "Vault",
+   "is_interactive": true
+  },
+  "V02-vault-doc.dc.html": {
+   "x": 5640,
+   "y": 9700,
+   "w": 390,
+   "h": 844,
+   "title": "Document detail",
+   "is_interactive": true
+  },
+  "V03-locked.dc.html": {
+   "x": 6110,
+   "y": 9700,
+   "w": 390,
+   "h": 844,
+   "title": "Quick view, locked",
+   "is_interactive": true
+  },
+  "V04-add-doc.dc.html": {
+   "x": 6580,
+   "y": 9700,
+   "w": 390,
+   "h": 844,
+   "title": "Add document",
+   "is_interactive": true
+  },
+  "V05-notes.dc.html": {
+   "x": 7050,
+   "y": 9700,
+   "w": 390,
+   "h": 844,
+   "title": "Notes",
+   "is_interactive": true
+  },
+  "V06-note-editor.dc.html": {
+   "x": 7520,
+   "y": 9700,
+   "w": 390,
+   "h": 844,
+   "title": "Note editor",
+   "is_interactive": true
+  },
+  "V07-export.dc.html": {
+   "x": 7990,
+   "y": 9700,
+   "w": 390,
+   "h": 844,
+   "title": "Export and backup",
+   "is_interactive": true
+  },
+  "TD1-merge.dc.html": {
+   "x": 0,
+   "y": 10644,
+   "w": 1360,
+   "h": 860,
+   "title": "Merge PDF, desktop",
+   "is_interactive": true
+  },
+  "VD1-vault.dc.html": {
+   "x": 1440,
+   "y": 10644,
+   "w": 1360,
+   "h": 860,
+   "title": "Vault, list and detail",
+   "is_interactive": true
+  },
+  "S01-notifications.dc.html": {
+   "x": 0,
+   "y": 11850,
+   "w": 390,
+   "h": 844,
+   "title": "Notifications",
+   "is_interactive": true
+  },
+  "S02-notifications-off.dc.html": {
+   "x": 470,
+   "y": 11850,
+   "w": 390,
+   "h": 844,
+   "title": "Notifications, turned off",
+   "is_interactive": true
+  },
+  "S03-google-calendar.dc.html": {
+   "x": 940,
+   "y": 11850,
+   "w": 390,
+   "h": 844,
+   "title": "Google Calendar",
+   "is_interactive": true
+  },
+  "S04-google-calendar-connect.dc.html": {
+   "x": 1410,
+   "y": 11850,
+   "w": 390,
+   "h": 844,
+   "title": "Google Calendar, not connected",
+   "is_interactive": true
+  },
+  "SR01-search.dc.html": {
+   "x": 0,
+   "y": 16150,
+   "w": 390,
+   "h": 844,
+   "title": "Search",
+   "is_interactive": true
+  },
+  "SR02-results.dc.html": {
+   "x": 470,
+   "y": 16150,
+   "w": 390,
+   "h": 844,
+   "title": "Search results",
+   "is_interactive": true
+  },
+  "SR03-no-results.dc.html": {
+   "x": 940,
+   "y": 16150,
+   "w": 390,
+   "h": 844,
+   "title": "No results",
+   "is_interactive": true
+  },
+  "SRD1-search.dc.html": {
+   "x": 0,
+   "y": 17094,
+   "w": 1360,
+   "h": 860,
+   "title": "Search, desktop",
+   "is_interactive": true
+  },
+  "HB03-habits.dc.html": {
+   "x": 0,
+   "y": 14000,
+   "w": 390,
+   "h": 844,
+   "title": "Habits",
+   "is_interactive": true
+  },
+  "HB01-habit-detail.dc.html": {
+   "x": 470,
+   "y": 14000,
+   "w": 390,
+   "h": 844,
+   "title": "Habit detail",
+   "is_interactive": true
+  },
+  "HB02-habit-edit.dc.html": {
+   "x": 940,
+   "y": 14000,
+   "w": 390,
+   "h": 844,
+   "title": "New habit",
+   "is_interactive": true
+  },
+  "HBD1-habits.dc.html": {
+   "x": 0,
+   "y": 14944,
+   "w": 1360,
+   "h": 860,
+   "title": "Habits, desktop",
+   "is_interactive": true
+  },
+  "ST01-today-cards.dc.html": {
+   "x": 1880,
+   "y": 11850,
+   "w": 390,
+   "h": 844,
+   "title": "Today cards",
+   "is_interactive": true
+  },
+  "ST02-general.dc.html": {
+   "x": 2350,
+   "y": 11850,
+   "w": 390,
+   "h": 844,
+   "title": "General",
+   "is_interactive": true
+  },
+  "ST03-modules.dc.html": {
+   "x": 2820,
+   "y": 11850,
+   "w": 390,
+   "h": 844,
+   "title": "Modules",
+   "is_interactive": true
+  },
+  "ST04-security.dc.html": {
+   "x": 3290,
+   "y": 11850,
+   "w": 390,
+   "h": 844,
+   "title": "Security",
+   "is_interactive": true
+  },
+  "ST05-passphrase.dc.html": {
+   "x": 3760,
+   "y": 11850,
+   "w": 390,
+   "h": 844,
+   "title": "Change passphrase",
+   "is_interactive": true
+  },
+  "ST06-recovery-key.dc.html": {
+   "x": 4230,
+   "y": 11850,
+   "w": 390,
+   "h": 844,
+   "title": "Recovery key",
+   "is_interactive": true
+  },
+  "ST07-sync.dc.html": {
+   "x": 4700,
+   "y": 11850,
+   "w": 390,
+   "h": 844,
+   "title": "Sync",
+   "is_interactive": true
+  },
+  "ST08-backup.dc.html": {
+   "x": 5170,
+   "y": 11850,
+   "w": 390,
+   "h": 844,
+   "title": "Backup",
+   "is_interactive": true
+  },
+  "TG01-tags.dc.html": {
+   "x": 1410,
+   "y": 16150,
+   "w": 390,
+   "h": 844,
+   "title": "Tags",
+   "is_interactive": true
+  },
+  "TG02-tag-detail.dc.html": {
+   "x": 1880,
+   "y": 16150,
+   "w": 390,
+   "h": 844,
+   "title": "Tag detail",
+   "is_interactive": true
+  },
+  "LK01-link-picker.dc.html": {
+   "x": 2350,
+   "y": 16150,
+   "w": 390,
+   "h": 844,
+   "title": "Link a record",
+   "is_interactive": true
+  },
+  "SH01-delete-confirm.dc.html": {
+   "x": 2820,
+   "y": 16150,
+   "w": 390,
+   "h": 844,
+   "title": "Delete confirmation",
+   "is_interactive": true
+  },
+  "SH02-undo.dc.html": {
+   "x": 3290,
+   "y": 16150,
+   "w": 390,
+   "h": 844,
+   "title": "Undo toast",
+   "is_interactive": true
+  },
+  "E01-inbox-empty.dc.html": {
+   "x": 3760,
+   "y": 16150,
+   "w": 390,
+   "h": 844,
+   "title": "Empty inbox",
+   "is_interactive": true
+  },
+  "E02-income-empty.dc.html": {
+   "x": 4230,
+   "y": 16150,
+   "w": 390,
+   "h": 844,
+   "title": "Empty income",
+   "is_interactive": true
+  },
+  "SH04-offline.dc.html": {
+   "x": 4700,
+   "y": 16150,
+   "w": 390,
+   "h": 844,
+   "title": "Offline",
+   "is_interactive": true
+  },
+  "SH05-sync-error.dc.html": {
+   "x": 5170,
+   "y": 16150,
+   "w": 390,
+   "h": 844,
+   "title": "Sync error",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Desktop.dc.html",
+  "Setup.dc.html",
+  "Lock.dc.html",
+  "Main-journal.dc.html",
+  "Main-money.dc.html",
+  "Main-home.dc.html",
+  "Main-tools.dc.html",
+  "Main-settings.dc.html",
+  "Desktop-journal.dc.html",
+  "Desktop-money.dc.html",
+  "Desktop-home.dc.html",
+  "Desktop-tools.dc.html",
+  "Desktop-settings.dc.html",
+  "J01-log-entry.dc.html",
+  "J02-entry-detail.dc.html",
+  "J03-categories.dc.html",
+  "J04-category-edit.dc.html",
+  "J05-add-input.dc.html",
+  "J06-reminders.dc.html",
+  "J07-tasks.dc.html",
+  "J08-task-detail.dc.html",
+  "J09-month.dc.html",
+  "J10-year.dc.html",
+  "J11-review.dc.html",
+  "JD1-journal.dc.html",
+  "JD2-tasks.dc.html",
+  "JD3-year.dc.html",
+  "JD4-month.dc.html",
+  "M01-scan.dc.html",
+  "M02-receipt-review.dc.html",
+  "M03-transaction.dc.html",
+  "M04-expense-form.dc.html",
+  "M05-month.dc.html",
+  "M06-budgets.dc.html",
+  "M07-splits.dc.html",
+  "M08-split-detail.dc.html",
+  "M09-assign-items.dc.html",
+  "M10-subscription.dc.html",
+  "M11-add-subscription.dc.html",
+  "MD1-transactions.dc.html",
+  "MD2-receipt-review.dc.html",
+  "MD3-split.dc.html",
+  "H01-scan.dc.html",
+  "H02-item-detail.dc.html",
+  "H03-add-item.dc.html",
+  "H04-places.dc.html",
+  "H05-inventory.dc.html",
+  "H06-needs-attention.dc.html",
+  "H07-shopping.dc.html",
+  "HD1-inventory.dc.html",
+  "HD2-places.dc.html",
+  "T01-merge-pdf.dc.html",
+  "T02-split-pdf.dc.html",
+  "T03-compress-pdf.dc.html",
+  "T04-compress-image.dc.html",
+  "T04b-resize-image.dc.html",
+  "T05-convert.dc.html",
+  "T06-ocr.dc.html",
+  "T07-watermark.dc.html",
+  "T08-hide-details.dc.html",
+  "T09-shrink-zip.dc.html",
+  "T10-result.dc.html",
+  "V01-vault.dc.html",
+  "V02-vault-doc.dc.html",
+  "V03-locked.dc.html",
+  "V04-add-doc.dc.html",
+  "V05-notes.dc.html",
+  "V06-note-editor.dc.html",
+  "V07-export.dc.html",
+  "TD1-merge.dc.html",
+  "VD1-vault.dc.html",
+  "S01-notifications.dc.html",
+  "S02-notifications-off.dc.html",
+  "S03-google-calendar.dc.html",
+  "S04-google-calendar-connect.dc.html",
+  "SR01-search.dc.html",
+  "SR02-results.dc.html",
+  "SR03-no-results.dc.html",
+  "SRD1-search.dc.html",
+  "HB03-habits.dc.html",
+  "HB01-habit-detail.dc.html",
+  "HB02-habit-edit.dc.html",
+  "HBD1-habits.dc.html",
+  "ST01-today-cards.dc.html",
+  "ST02-general.dc.html",
+  "ST03-modules.dc.html",
+  "ST04-security.dc.html",
+  "ST05-passphrase.dc.html",
+  "ST06-recovery-key.dc.html",
+  "ST07-sync.dc.html",
+  "ST08-backup.dc.html",
+  "TG01-tags.dc.html",
+  "TG02-tag-detail.dc.html",
+  "LK01-link-picker.dc.html",
+  "SH01-delete-confirm.dc.html",
+  "SH02-undo.dc.html",
+  "E01-inbox-empty.dc.html",
+  "E02-income-empty.dc.html",
+  "SH04-offline.dc.html",
+  "SH05-sync-error.dc.html"
+ ],
+ "notes": {
+  "a": {
+   "x": 0,
+   "y": -300,
+   "text": "roseatsix",
+   "kind": "title1",
+   "maxW": 2770
+  },
+  "entry": {
+   "x": 0,
+   "y": 920,
+   "text": "Tab screens",
+   "kind": "title1",
+   "maxW": 7200
+  },
+  "area0": {
+   "x": 0,
+   "y": 3070,
+   "text": "Journal and tasks",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "area1": {
+   "x": 0,
+   "y": 5220,
+   "text": "Money",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "area2": {
+   "x": 0,
+   "y": 7370,
+   "text": "Home inventory",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "area3": {
+   "x": 0,
+   "y": 9520,
+   "text": "Tools and vault",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "area4": {
+   "x": 0,
+   "y": 11670,
+   "text": "Settings",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "area5": {
+   "x": 0,
+   "y": 13820,
+   "text": "Habits",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "area6": {
+   "x": 0,
+   "y": 15970,
+   "text": "Search, tags and shared states",
+   "kind": "title1",
+   "maxW": 4000
+  }
+ },
+ "designSystems": []
+}

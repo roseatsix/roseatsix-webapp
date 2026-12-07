@@ -12,5 +12,3 @@ export function fromInputs(date: string, time?: string): number {
   return new Date(y, m - 1, d, hh, mm).getTime();
 }
 
-export const inputCls = 'min-h-12 w-full rounded-[18px] border border-border bg-card px-4 text-[16px] outline-none focus:border-accent';
-export const labelCls = 'px-1 text-[13px] font-bold text-muted';

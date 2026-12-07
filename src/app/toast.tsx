@@ -21,10 +21,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       {toast && (
         <div role="status" key={toast.id}
-          className="rise fixed inset-x-3 bottom-[calc(max(26px,env(safe-area-inset-bottom))+80px)] z-40 mx-auto flex max-w-[440px] items-center justify-between gap-3 rounded-full border border-border bg-card py-1.5 pr-1.5 pl-5 shadow-float lg:bottom-6">
-          <span className="truncate text-[15px] font-bold">{toast.text}</span>
+          className="anim-rise fixed inset-x-4 bottom-[calc(112px+env(safe-area-inset-bottom)*0.5)] z-40 mx-auto flex h-[60px] max-w-[440px] items-center rounded-[20px] bg-ink pr-2 pl-5 text-[16px] font-bold text-bg shadow-[0_14px_30px_-10px_rgba(0,0,0,.45)] lg:bottom-6 lg:left-[272px]">
+          <span className="flex-1 truncate">{toast.text}</span>
           {toast.action && (
-            <button onClick={() => { toast.action!.run(); setToast(null); }} className="min-h-11 shrink-0 rounded-full bg-accent px-4 text-[15px] font-bold text-on">
+            <button onClick={() => { toast.action!.run(); setToast(null); }} className="h-11 shrink-0 rounded-[14px] border-0 bg-transparent px-4 text-[16px] font-extrabold text-bg underline">
               {toast.action.label}
             </button>
           )}

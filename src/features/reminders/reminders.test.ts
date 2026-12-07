@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { openJson } from '../../crypto/aead';
-import { desiredReminders, taskFireAt, type DesiredInput } from '../../domain/reminders';
+import { clipWindow, desiredReminders, taskFireAt, type DesiredInput } from '../../domain/reminders';
+import type { Habit } from '../../domain/habits';
 import { encodeWindowRepeat, nextFire, parseRepeat } from '../../domain/reminderRepeat';
 import type { Task } from '../../domain/types';
 import { MemoryReminderStore, reconcileReminders, reminderAad, type ReminderPayload } from './reconcile';
@@ -44,7 +45,10 @@ const task = (p: Partial<Task>): Task => ({
   reminderIds: [], subtasks: [], doneAt: null, tags: [], links: [], ...p
 });
 
-const text: DesiredInput['text'] = { taskBody: () => 'Due', journalTitle: 'Time to log', journalBody: 'What did you just finish?' };
+const text: DesiredInput['text'] = {
+  taskBody: () => 'Due', journalTitle: 'Time to log', journalBody: 'What did you just finish?',
+  habitBody: () => 'Habit', digestTitle: 'Today', digestBody: (c) => `${c.due}/${c.overdue}/${c.habits}`
+};
 
 describe('desired reminders', () => {
   const now = jkt('2026-12-07T10:00');
@@ -75,6 +79,68 @@ describe('desired reminders', () => {
   it('journal reminder off when every is 0 or no days', () => {
     expect(desiredReminders({ tasks: [], journal: { every: 0, from: '09:00', to: '17:00', days: [1] }, tz: JKT, now, text })).toEqual([]);
     expect(desiredReminders({ tasks: [], journal: { every: 60, from: '09:00', to: '17:00', days: [] }, tz: JKT, now, text })).toEqual([]);
+  });
+});
+
+describe('quiet hours, habits and the daily digest', () => {
+  const now = jkt('2026-12-07T10:00'); // Monday
+  const quiet = { on: true, from: '22:00', to: '06:00' };
+  const habit = (p: Partial<Habit>): Habit => ({ name: 'Walk', checkins: [], order: 0, archived: false, ...p });
+  const base = { tasks: [], journal: undefined, tz: JKT, now, text };
+
+  it('moves a task reminder inside quiet hours to the end of them', () => {
+    const d = desiredReminders({ ...base, quiet, tasks: [
+      { id: 'a', task: task({ dueAt: jkt('2026-12-07T23:00'), remind: { before: 0 } }) },
+      { id: 'b', task: task({ dueAt: jkt('2026-12-07T21:00'), remind: { before: 0 } }) },
+      { id: 'c', task: task({ dueAt: jkt('2026-12-08T05:00'), remind: { before: 0 } }) }
+    ] });
+    expect(d.map((r) => [r.id, r.fireAt])).toEqual([['t-a', jkt('2026-12-08T06:00')], ['t-b', jkt('2026-12-07T21:00')], ['t-c', jkt('2026-12-08T06:00')]]);
+    const off = desiredReminders({ ...base, quiet: { ...quiet, on: false }, tasks: [{ id: 'a', task: task({ dueAt: jkt('2026-12-07T23:00'), remind: { before: 0 } }) }] });
+    expect(off[0].fireAt).toBe(jkt('2026-12-07T23:00'));
+  });
+
+  it('clips the journal window to outside quiet hours', () => {
+    expect(clipWindow('05:00', '23:00', quiet)).toEqual({ from: '06:00', to: '21:59' });
+    expect(clipWindow('09:00', '17:00', quiet)).toEqual({ from: '09:00', to: '17:00' });
+    expect(clipWindow('23:00', '23:30', quiet)).toBeNull();
+    expect(clipWindow('08:00', '20:00', { on: true, from: '12:00', to: '13:00' })).toEqual({ from: '13:00', to: '20:00' });
+    const d = desiredReminders({ ...base, quiet, journal: { every: 60, from: '05:00', to: '23:00', days: [1] } });
+    expect(d[0].repeat).toBe('j1|60|06:00|21:59|1|Asia/Jakarta');
+  });
+
+  it('schedules habit reminders on the habit days, after quiet hours', () => {
+    const d = desiredReminders({ ...base, quiet, habits: [
+      { id: 'w', habit: habit({ repeat: 'weekdays', remindAt: '07:30' }) },
+      { id: 'n', habit: habit({ name: 'Read', remindAt: '23:15' }) },
+      { id: 'x', habit: habit({ remindAt: '07:30', archived: true }) },
+      { id: 'y', habit: habit({}) }
+    ] });
+    expect(d.map((r) => r.id)).toEqual(['h-w', 'h-n']);
+    expect(d[0]).toMatchObject({ repeat: 'j1|60|07:30|07:30|12345|Asia/Jakarta', fireAt: jkt('2026-12-08T07:30'), title: 'Walk', url: '/habits/w' });
+    expect(d[1]).toMatchObject({ repeat: 'j1|60|06:00|06:00|0123456|Asia/Jakarta', fireAt: jkt('2026-12-08T06:00') });
+  });
+
+  it('writes a week of digests with the counts of each day, skipping empty days', () => {
+    const d = desiredReminders({ ...base, digest: { on: true, at: '08:00' },
+      tasks: [
+        { id: 'o', task: task({ dueAt: jkt('2026-12-06T09:00') }) },
+        { id: 't', task: task({ dueAt: jkt('2026-12-08T15:00') }) },
+        { id: 'f', task: task({ dueAt: jkt('2026-12-09T15:00'), doneAt: now }) }
+      ],
+      habits: [{ id: 'w', habit: habit({ repeat: 'custom', days: [3] }) }]
+    });
+    const digests = d.filter((r) => r.id.startsWith('d-'));
+    expect(digests.map((r) => [r.id, r.fireAt, r.body])).toEqual([
+      ['d-2026-12-08', jkt('2026-12-08T08:00'), '1/1/0'],
+      ['d-2026-12-09', jkt('2026-12-09T08:00'), '0/2/1'],
+      ['d-2026-12-10', jkt('2026-12-10T08:00'), '0/2/0'],
+      ['d-2026-12-11', jkt('2026-12-11T08:00'), '0/2/0'],
+      ['d-2026-12-12', jkt('2026-12-12T08:00'), '0/2/0'],
+      ['d-2026-12-13', jkt('2026-12-13T08:00'), '0/2/0'],
+      ['d-2026-12-14', jkt('2026-12-14T08:00'), '0/2/0']
+    ]);
+    expect(digests.every((r) => r.repeat === null && r.title === 'Today' && r.url === '/')).toBe(true);
+    expect(desiredReminders({ ...base, digest: { on: true, at: '08:00' } }).filter((r) => r.id.startsWith('d-'))).toEqual([]);
   });
 });
 

@@ -14,7 +14,7 @@ export interface WindowRepeat {
 }
 
 const HM = /^([01]\d|2[0-3]):([0-5]\d)$/;
-const toMin = (hm: string) => {
+export const toMin = (hm: string) => {
   const m = HM.exec(hm);
   return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
 };
@@ -40,7 +40,7 @@ export function parseRepeat(s: string): WindowRepeat | null {
 }
 
 const fmts = new Map<string, Intl.DateTimeFormat>();
-function wall(t: number, tz: string) {
+export function wall(t: number, tz: string) {
   let f = fmts.get(tz);
   if (!f) {
     f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
@@ -52,7 +52,7 @@ function wall(t: number, tz: string) {
 }
 
 /** UTC ms for a wall-clock time in `tz` (two passes handle offset changes). */
-function wallToUtc(y: number, mo: number, d: number, minutes: number, tz: string) {
+export function wallToUtc(y: number, mo: number, d: number, minutes: number, tz: string) {
   const guess = Date.UTC(y, mo - 1, d, 0, minutes);
   const off = (t: number) => {
     const w = wall(t, tz);
