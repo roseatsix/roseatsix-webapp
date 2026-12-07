@@ -58,6 +58,15 @@ describe('security rules', () => {
     await assertFails(deleteDoc(ref));
   });
 
+  it('allows the phase 2 collections with the same constraints', async () => {
+    const a = fsFor('alice');
+    for (const c of ['journalCategories', 'journalEntries', 'tasks', 'events']) {
+      await assertSucceeds(setDoc(doc(a, `users/alice/${c}/x`), validDoc('x')));
+      await assertFails(setDoc(doc(a, `users/alice/${c}/y`), { ...validDoc('y'), title: 'plaintext' }));
+      await assertFails(getDoc(doc(fsFor('bob'), `users/alice/${c}/x`)));
+    }
+  });
+
   it('keyring: owner only, no deletes, no extra fields', async () => {
     const { doc: k } = await createKeyring('pw', FAST);
     const a = fsFor('alice');

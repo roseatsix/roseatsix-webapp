@@ -37,6 +37,15 @@ async function render(path: string) {
   const { Today } = await import('../screens/Today');
   const { Settings } = await import('../screens/Settings');
   const { SyncTest } = await import('../screens/SyncTest');
+  const { ToastProvider } = await import('./toast');
+  const { CaptureProvider } = await import('../features/capture/CaptureProvider');
+  const { SearchProvider } = await import('../features/search/SearchProvider');
+  const { JournalScreen } = await import('../features/journal/JournalScreen');
+  const { YearScreen } = await import('../features/journal/YearScreen');
+  const { CategoriesScreen } = await import('../features/categories/CategoriesScreen');
+  const { CategoryEditor } = await import('../features/categories/CategoryEditor');
+  const { TasksScreen } = await import('../features/tasks/TasksScreen');
+  const { TaskDetail } = await import('../features/tasks/TaskDetail');
   el = document.createElement('div');
   document.body.innerHTML = '';
   document.body.appendChild(el);
@@ -45,13 +54,21 @@ async function render(path: string) {
     root.render(
       <MemoryRouter initialEntries={[path]}>
         <SettingsProvider repo={ready.repo as Repo}>
+          <ToastProvider><CaptureProvider><SearchProvider>
           <Shell>
             <Routes>
               <Route path="/" element={<Today />} />
+              <Route path="/journal" element={<JournalScreen />} />
+              <Route path="/journal/year" element={<YearScreen />} />
+              <Route path="/journal/categories" element={<CategoriesScreen />} />
+              <Route path="/journal/categories/:id" element={<CategoryEditor />} />
+              <Route path="/tasks" element={<TasksScreen />} />
+              <Route path="/tasks/:id" element={<TaskDetail />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/settings/sync-test" element={<SyncTest />} />
             </Routes>
           </Shell>
+          </SearchProvider></CaptureProvider></ToastProvider>
         </SettingsProvider>
       </MemoryRouter>
     );
@@ -123,5 +140,86 @@ describe('app shell', () => {
     await act(async () => input.form!.requestSubmit());
     await wait();
     expect(el.textContent).toContain('hello from test');
+  });
+});
+
+describe('phase 2: journal, tasks, year, categories, search', () => {
+  const repo = () => ready.repo as Repo;
+  const setInput = (node: HTMLInputElement | HTMLTextAreaElement, value: string) => {
+    const proto = node instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, 'value')!.set!.call(node, value);
+    node.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+
+  it('seeds the five default categories and saves a journal entry from quick capture', async () => {
+    const { seedDefaultCategories } = await import('../db/ops');
+    const i18n = (await import('../i18n')).default;
+    await act(() => i18n.changeLanguage('en'));
+    await seedDefaultCategories(repo(), 'en');
+    await render('/journal');
+    expect(el.querySelector('h1')?.textContent).toBe('Journal');
+    await act(async () => (el.querySelector('button[aria-label="Quick capture"]') as HTMLElement).click());
+    await wait();
+    for (const n of ['Work', 'Travel', 'Eat', 'Personal', 'Health']) expect(byText(n)).toBeTruthy();
+    expect(byText('What did I just finish?')).toBeTruthy(); // Work prompt (first category)
+    setInput(el.querySelector('textarea')!, 'Wrote the year view');
+    await wait();
+    await act(async () => byText('Save')!.click());
+    await wait();
+    const entries = (await repo().list('journalEntries')) as { data: { text: string; categoryId: string } }[];
+    expect(entries.map((e) => e.data)).toEqual([expect.objectContaining({ text: 'Wrote the year view', categoryId: 'cat-work' })]);
+    expect(el.textContent).toContain('Wrote the year view');
+    expect(el.textContent).toContain('1 entry');
+  });
+
+  it('shows a task due today on Today and completes it with the bloom', async () => {
+    const id = 'task-1';
+    await repo().put('tasks', id, { title: 'Pay electricity', notes: '', dueAt: Date.now(), allDay: true, priority: 2, categoryId: 'cat-personal', repeatRule: null, reminderIds: [], subtasks: [], doneAt: null, tags: [], links: [] });
+    await render('/');
+    expect(el.querySelector('a[href="/tasks/task-1"]')?.textContent).toContain('Pay electricity');
+    expect(el.textContent).toContain('0/1 done');
+    await act(async () => (el.querySelector('button[aria-label^="Mark “Pay electricity” done"]') as HTMLElement).click());
+    await act(() => new Promise((r) => setTimeout(r, 700)));
+    const rec = (await repo().get('tasks', id)) as { data: { doneAt: number | null } };
+    expect(rec.data.doneAt).not.toBeNull();
+    expect(el.textContent).toContain('1/1 done');
+    expect(el.textContent).toContain('Done: Pay electricity');
+  });
+
+  it('renders the task list views and the task detail', async () => {
+    await render('/tasks?view=done');
+    expect(el.querySelector('a[href="/tasks/task-1"]')?.textContent).toContain('Pay electricity');
+    await render('/tasks/task-1');
+    expect(el.querySelector('h1')?.textContent).toBe('Pay electricity');
+    expect(byText('Reopen')).toBeTruthy();
+  });
+
+  it('renders the year view with 12 months and red holidays', async () => {
+    await render('/journal/year');
+    const year = new Date().getFullYear();
+    expect(el.textContent).toContain(String(year));
+    expect(el.querySelectorAll('section[aria-label]').length).toBe(12);
+    expect(el.querySelectorAll('span.text-hol').length).toBeGreaterThan(52); // Sundays + holidays
+  });
+
+  it('edits a category: adds a prompt and saves', async () => {
+    await render('/journal/categories/cat-eat');
+    const add = el.querySelector('input[placeholder="New question"]') as HTMLInputElement;
+    setInput(add, 'Where did I eat?');
+    await act(async () => (el.querySelector('button[aria-label="Add prompt"]') as HTMLElement).click());
+    await act(async () => byText('Save')!.click());
+    await wait();
+    const c = (await repo().get('journalCategories', 'cat-eat')) as { data: { prompts: { question: string; order: number }[] } };
+    expect(c.data.prompts.map((p) => p.question)).toEqual(['What did I eat?', 'How do I feel after eating?', 'Where did I eat?']);
+  });
+
+  it('searches across modules with Ctrl+K', async () => {
+    await render('/');
+    await act(async () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true })));
+    await wait();
+    setInput(el.querySelector('input[type="search"]')!, 'electric');
+    await wait();
+    expect(el.textContent).toContain('1 result');
+    expect(el.textContent).toContain('Pay electricity');
   });
 });

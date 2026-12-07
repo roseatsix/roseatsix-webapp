@@ -1,11 +1,11 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink } from 'react-router';
+import { NavLink, useNavigate } from 'react-router';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Bloom } from '../components/Garden';
-import { HomeIcon, JournalIcon, MoneyIcon, PlusIcon, SettingsIcon, TodayIcon, ToolsIcon } from '../components/Icons';
+import { HomeIcon, JournalIcon, MoneyIcon, PlusIcon, SettingsIcon, TaskIcon, TodayIcon, ToolsIcon } from '../components/Icons';
 import { Pill } from '../components/ui';
-import { QuickCapture } from './QuickCapture';
+import { useCapture } from '../features/capture/CaptureProvider';
 import { useSettings } from './settings';
 
 const TABS = [
@@ -15,6 +15,8 @@ const TABS = [
   { to: '/home', key: 'nav.home', Icon: HomeIcon },
   { to: '/tools', key: 'nav.tools', Icon: ToolsIcon }
 ] as const;
+// Desktop sidebar adds Tasks after Today.
+const SIDEBAR = [TABS[0], { to: '/tasks', key: 'nav.tasks', Icon: TaskIcon }, ...TABS.slice(1)] as const;
 
 function UpdateBanner() {
   const { t } = useTranslation();
@@ -36,18 +38,25 @@ function UpdateBanner() {
 export function Shell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const { theme } = useSettings();
-  const [capture, setCapture] = useState(false);
+  const capture = useCapture();
+  const navigate = useNavigate();
+  const openCapture = () => capture.open({ kind: 'journal' });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'n') {
+      if (!(e.metaKey || e.ctrlKey)) return;
+      const k = e.key.toLowerCase();
+      if (k === 'n') {
         e.preventDefault();
-        setCapture(true);
+        capture.open({ kind: 'journal' });
+      } else if (k === 'j') {
+        e.preventDefault();
+        navigate('/journal');
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [capture, navigate]);
 
   return (
     <div className="flex min-h-dvh">
@@ -59,12 +68,12 @@ export function Shell({ children }: { children: ReactNode }) {
           <Bloom theme={theme} size={30} />
           <span className="text-[20px] font-extrabold tracking-[-0.2px]">{t('app.name')}</span>
         </div>
-        <button onClick={() => setCapture(true)} className="mb-3.5 flex h-[46px] items-center justify-center gap-2 rounded-full bg-accent text-[15px] font-bold text-on shadow-card">
+        <button onClick={openCapture} className="mb-3.5 flex h-[46px] items-center justify-center gap-2 rounded-full bg-accent text-[15px] font-bold text-on shadow-card">
           <PlusIcon size={18} />
           {t('nav.new')} <span className="text-[13px] font-semibold opacity-75">{navigator.platform.startsWith('Mac') ? '⌘N' : 'Ctrl N'}</span>
         </button>
         <nav aria-label={t('nav.main')} className="flex flex-col gap-1">
-          {TABS.map(({ to, key, Icon }) => (
+          {SIDEBAR.map(({ to, key, Icon }) => (
             <NavLink key={to} to={to} end={to === '/'}
               className={({ isActive }) => `flex h-11 items-center gap-3 rounded-full px-3.5 text-[15px] no-underline ${isActive ? 'bg-tint font-extrabold text-accent' : 'font-semibold text-text'}`}>
               <Icon size={20} />
@@ -86,7 +95,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </main>
 
       {/* Phone: quick-capture button + floating tab bar */}
-      <button aria-label={t('capture.open')} onClick={() => setCapture(true)}
+      <button aria-label={t('capture.open')} onClick={openCapture}
         className="fixed right-5 bottom-[calc(104px+env(safe-area-inset-bottom)*0.5)] z-30 flex size-[58px] items-center justify-center rounded-full bg-accent text-on shadow-float lg:hidden">
         <PlusIcon />
       </button>
@@ -101,7 +110,6 @@ export function Shell({ children }: { children: ReactNode }) {
         ))}
       </nav>
 
-      {capture && <QuickCapture onClose={() => setCapture(false)} />}
     </div>
   );
 }

@@ -10,6 +10,10 @@ export interface DeviceKV {
 export class RoseDB extends Dexie {
   settings!: Table<LocalRecord, string>;
   testNotes!: Table<LocalRecord, string>;
+  journalCategories!: Table<LocalRecord, string>;
+  journalEntries!: Table<LocalRecord, string>;
+  tasks!: Table<LocalRecord, string>;
+  events!: Table<LocalRecord, string>;
   outbox!: EntityTable<OutboxEntry, 'key'>;
   syncState!: EntityTable<SyncState, 'collection'>;
   conflicts!: EntityTable<ConflictEntry, 'key'>;
@@ -24,6 +28,13 @@ export class RoseDB extends Dexie {
       syncState: 'collection',
       conflicts: '++key, collection, id',
       device: 'k'
+    });
+    // Phase 2: journal and tasks. Indexes on decrypted fields stay on the device only.
+    this.version(2).stores({
+      journalCategories: 'id',
+      journalEntries: 'id, data.timestamp',
+      tasks: 'id, data.dueAt, data.doneAt',
+      events: 'id, data.startAt'
     });
   }
 

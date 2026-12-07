@@ -4,6 +4,15 @@ import { AuthProvider, useReady, useUser, useVault, VaultProvider } from './app/
 import { PreUnlockAppearance, SettingsProvider } from './app/settings';
 import { Shell } from './app/Shell';
 import { Card, Centered, Pill } from './components/ui';
+import { ToastProvider } from './app/toast';
+import { CaptureProvider } from './features/capture/CaptureProvider';
+import { CategoriesScreen } from './features/categories/CategoriesScreen';
+import { CategoryEditor } from './features/categories/CategoryEditor';
+import { JournalScreen } from './features/journal/JournalScreen';
+import { YearScreen } from './features/journal/YearScreen';
+import { SearchProvider } from './features/search/SearchProvider';
+import { TaskDetail } from './features/tasks/TaskDetail';
+import { TasksScreen } from './features/tasks/TasksScreen';
 import { Placeholder } from './screens/Placeholder';
 import { Settings } from './screens/Settings';
 import { Setup } from './screens/Setup';
@@ -30,10 +39,18 @@ function UnlockedApp() {
   const { repo } = useReady();
   return (
     <SettingsProvider repo={repo}>
+      <ToastProvider>
+      <CaptureProvider>
+      <SearchProvider>
       <Shell>
         <Routes>
           <Route path="/" element={<Today />} />
-          <Route path="/journal" element={<Placeholder titleKey="nav.journal" phase={2} buddy />} />
+          <Route path="/journal" element={<JournalScreen />} />
+          <Route path="/journal/year" element={<YearScreen />} />
+          <Route path="/journal/categories" element={<CategoriesScreen />} />
+          <Route path="/journal/categories/:id" element={<CategoryEditor />} />
+          <Route path="/tasks" element={<TasksScreen />} />
+          <Route path="/tasks/:id" element={<TaskDetail />} />
           <Route path="/money" element={<Placeholder titleKey="nav.money" phase={4} />} />
           <Route path="/home" element={<Placeholder titleKey="nav.home" phase={5} />} />
           <Route path="/tools" element={<Placeholder titleKey="nav.tools" phase={6} />} />
@@ -42,6 +59,9 @@ function UnlockedApp() {
           <Route path="*" element={<Today />} />
         </Routes>
       </Shell>
+      </SearchProvider>
+      </CaptureProvider>
+      </ToastProvider>
     </SettingsProvider>
   );
 }

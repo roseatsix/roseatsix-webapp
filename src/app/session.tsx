@@ -7,6 +7,9 @@ import { Repo } from '../db/repo';
 import { SYNCED_COLLECTIONS } from '../db/types';
 import { auth, firestore } from '../firebase/init';
 import { SyncEngine } from '../sync/engine';
+import { seedDefaultCategories } from '../db/ops';
+import { resolveLang } from '../i18n';
+import { readUiCache } from './settings';
 import { FirestoreRemote } from '../sync/firestoreRemote';
 
 // ---------- auth ----------
@@ -82,7 +85,20 @@ export function VaultProvider({ uid, children }: { uid: string; children: ReactN
       };
       window.addEventListener('online', onOnline);
       document.addEventListener('visibilitychange', onVisible);
-      void engine.sync().then(() => engine.listen());
+      // Seed the default journal categories after the first successful sync (which may bring down
+      // existing ones); if the app starts offline, this waits until a sync succeeds.
+      let seeded = false;
+      const trySeed = () => {
+        const st = engine.getStatus();
+        if (seeded || st.state !== 'idle' || st.lastSyncAt === null) return;
+        seeded = true;
+        void seedDefaultCategories(repo, resolveLang(readUiCache().locale));
+      };
+      engine.subscribe(trySeed);
+      void engine.sync().then(async () => {
+        trySeed();
+        await engine.listen();
+      });
       stopRef.current = () => {
         clearTimeout(timer);
         offChange();

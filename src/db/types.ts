@@ -32,8 +32,8 @@ export interface Payload<T = unknown> {
   e: number; // editedAt
 }
 
-/** Collections synced in phase 1. Later phases append to this list. */
-export const SYNCED_COLLECTIONS = ['settings', 'testNotes'] as const;
+/** Synced collections. Also add each one to the Dexie schema and firestore.rules `synced()`. */
+export const SYNCED_COLLECTIONS = ['settings', 'testNotes', 'journalCategories', 'journalEntries', 'tasks', 'events'] as const;
 export type CollectionName = (typeof SYNCED_COLLECTIONS)[number];
 
 export interface SettingsData {
@@ -44,6 +44,8 @@ export interface SettingsData {
   currency: string;
   weekStart: 0 | 1;
   buddy: 'bee' | 'ladybug' | 'sprout' | 'none';
+  /** Hijri month start shifts, e.g. { "1448-09": 1 } */
+  hijriAdjust?: Record<string, number>;
 }
 
 export interface TestNoteData {

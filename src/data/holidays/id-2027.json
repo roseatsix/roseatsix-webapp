@@ -1,0 +1,210 @@
+[
+ {
+  "date": "2027-01-01",
+  "name": {
+   "en": "New Year's Day 2027",
+   "id": "Tahun Baru 2027 Masehi"
+  },
+  "kind": "national"
+ },
+ {
+  "date": "2027-01-05",
+  "name": {
+   "en": "Isra Mi'raj of Prophet Muhammad",
+   "id": "Isra Mikraj Nabi Muhammad saw."
+  },
+  "kind": "national"
+ },
+ {
+  "date": "2027-02-05",
+  "name": {
+   "en": "Chinese New Year 2578 (collective leave)",
+   "id": "Cuti bersama Tahun Baru Imlek 2578 Kongzili"
+  },
+  "kind": "cuti"
+ },
+ {
+  "date": "2027-02-06",
+  "name": {
+   "en": "Chinese New Year 2578",
+   "id": "Tahun Baru Imlek 2578 Kongzili"
+  },
+  "kind": "national"
+ },
+ {
+  "date": "2027-03-08",
+  "name": {
+   "en": "Nyepi, Saka New Year 1949",
+   "id": "Hari Suci Nyepi (Tahun Baru Saka 1949)"
+  },
+  "kind": "national"
+ },
+ {
+  "date": "2027-03-09",
+  "name": {
+   "en": "Eid al-Fitr 1448 (collective leave)",
+   "id": "Cuti bersama Idulfitri 1448 H"
+  },
+  "kind": "cuti"
+ },
+ {
+  "date": "2027-03-10",
+  "name": {
+   "en": "Eid al-Fitr 1448",
+   "id": "Idulfitri 1448 H"
+  },
+  "kind": "national"
+ },
+ {
+  "date": "2027-03-11",
+  "name": {
+   "en": "Eid al-Fitr 1448",
+   "id": "Idulfitri 1448 H"
+  },
+  "kind": "national"
+ },
+ {
+  "date": "2027-03-12",
+  "name": {
+   "en": "Eid al-Fitr 1448 (collective leave)",
+   "id": "Cuti bersama Idulfitri 1448 H"
+  },
+  "kind": "cuti"
+ },
+ {
+  "date": "2027-03-15",
+  "name": {
+   "en": "Eid al-Fitr 1448 (collective leave)",
+   "id": "Cuti bersama Idulfitri 1448 H"
+  },
+  "kind": "cuti"
+ },
+ {
+  "date": "2027-03-25",
+  "name": {
+   "en": "Good Friday (collective leave)",
+   "id": "Cuti bersama Wafat Yesus Kristus"
+  },
+  "kind": "cuti"
+ },
+ {
+  "date": "2027-03-26",
+  "name": {
+   "en": "Good Friday",
+   "id": "Wafat Yesus Kristus"
+  },
+  "kind": "national"
+ },
+ {
+  "date": "2027-03-28",
+  "name": {
+   "en": "Easter Sunday",
+   "id": "Hari Kebangkitan Yesus Kristus (Paskah)"
+  },
+  "kind": "national"
+ },
+ {
+  "date": "2027-05-01",
+  "name": {
+   "en": "International Labour Day",
+   "id": "Hari Buruh Internasional"
+  },
+  "kind": "national"
+ },
+ {
+  "date": "2027-05-06",
+  "name": {
+   "en": "Ascension of Jesus Christ",
+   "id": "Kenaikan Yesus Kristus"
+  },
+  "kind": "national"
+ },
+ {
+  "date": "2027-05-17",
+  "name": {
+   "en": "Eid al-Adha 1448",
+   "id": "Iduladha 1448 H"
+  },
+  "kind": "national"
+ },
+ {
+  "date": "2027-05-18",
+  "name": {
+   "en": "Eid al-Adha 1448 (collective leave)",
+   "id": "Cuti bersama Iduladha 1448 H"
+  },
+  "kind": "cuti"
+ },
+ {
+  "date": "2027-05-19",
+  "name": {
+   "en": "Vesak 2571 BE (collective leave)",
+   "id": "Cuti bersama Waisak 2571 BE"
+  },
+  "kind": "cuti"
+ },
+ {
+  "date": "2027-05-20",
+  "name": {
+   "en": "Vesak 2571 BE",
+   "id": "Hari Raya Waisak 2571 BE"
+  },
+  "kind": "national"
+ },
+ {
+  "date": "2027-06-01",
+  "name": {
+   "en": "Pancasila Day",
+   "id": "Hari Lahir Pancasila"
+  },
+  "kind": "national"
+ },
+ {
+  "date": "2027-06-06",
+  "name": {
+   "en": "Islamic New Year 1449",
+   "id": "1 Muharam Tahun Baru Islam 1449 H"
+  },
+  "kind": "national"
+ },
+ {
+  "date": "2027-08-15",
+  "name": {
+   "en": "Prophet Muhammad's Birthday",
+   "id": "Maulid Nabi Muhammad saw."
+  },
+  "kind": "national"
+ },
+ {
+  "date": "2027-08-17",
+  "name": {
+   "en": "Independence Day",
+   "id": "Proklamasi Kemerdekaan"
+  },
+  "kind": "national"
+ },
+ {
+  "date": "2027-12-24",
+  "name": {
+   "en": "Christmas (collective leave)",
+   "id": "Cuti bersama Kelahiran Yesus Kristus"
+  },
+  "kind": "cuti"
+ },
+ {
+  "date": "2027-12-25",
+  "name": {
+   "en": "Christmas Day",
+   "id": "Kelahiran Yesus Kristus (Natal)"
+  },
+  "kind": "national"
+ },
+ {
+  "date": "2027-12-26",
+  "name": {
+   "en": "Isra Mi'raj of Prophet Muhammad",
+   "id": "Isra Mikraj Nabi Muhammad saw."
+  },
+  "kind": "national"
+ }
+]
