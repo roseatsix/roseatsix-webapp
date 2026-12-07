@@ -25,3 +25,6 @@ export const LockIcon = ({ size = 20 }: P) => (<svg {...base(size)}><rect x="5" 
 export const CloseIcon = ({ size = 16 }: P) => (<svg {...base(size)} strokeWidth={2.6}><path d="M6 6l12 12M18 6L6 18" /></svg>);
 export const DragIcon = ({ size = 16 }: P) => (<svg {...base(size)} strokeWidth={2.4}><path d="M5 8h14M5 12h14M5 16h14" /></svg>);
 export const SearchIcon = ({ size = 18 }: P) => (<svg {...base(size)} strokeWidth={2.2}><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>);
+export const MinusIcon = ({ size = 16 }: P) => (<svg {...base(size)} strokeWidth={2.6}><path d="M5 12h14" /></svg>);
+export const ChevronIcon = ({ size = 14 }: P) => (<svg {...base(size)} strokeWidth={2.4}><path d="M9 5l7 7-7 7" /></svg>);
+export const ChevronLeftIcon = ({ size = 14 }: P) => (<svg {...base(size)} strokeWidth={2.4}><path d="M15 5l-7 7 7 7" /></svg>);

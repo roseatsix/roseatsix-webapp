@@ -5,11 +5,11 @@ import { useCategories, useEntriesBetween, useNow } from '../../app/data';
 import { useReady } from '../../app/session';
 import { useToast } from '../../app/toast';
 import { bareInput, Group, GroupRow } from '../../components/Group';
-import { DragIcon } from '../../components/Icons';
+import { DragIcon, MinusIcon, PlusIcon } from '../../components/Icons';
 import { PageSky, TopBar } from '../../components/TopBar';
 import { newId } from '../../db/ops';
 import { buildDayLog } from '../../domain/journal';
-import { COLOUR_ROLES, type JournalCategory, type Prompt } from '../../domain/types';
+import { COLOUR_ROLES, isScale, type JournalCategory, type Prompt } from '../../domain/types';
 import { fmtDur, fmtNumber, weekdayNames } from '../../i18n/format';
 import { PickerPill } from '../capture/Pickers';
 
@@ -75,7 +75,7 @@ export function CategoryEditor() {
     setPrompts(list);
   };
   const addPrompt = () => {
-    const p = { id: newId(), question: '', order: prompts.length };
+    const p: Prompt = { id: newId(), question: '', order: prompts.length, kind: 'text' };
     setPrompts([...prompts, p]);
     setFocusId(p.id);
   };
@@ -109,7 +109,7 @@ export function CategoryEditor() {
 
       <div className="relative flex items-center gap-3 px-1">
         <span aria-hidden="true" className="flex size-[52px] shrink-0 items-center justify-center rounded-full text-[22px] font-extrabold text-on transition-colors duration-300" style={{ background: `var(--${cat.colour})` }}>
-          {name.charAt(0).toUpperCase() || '·'}
+          {name.charAt(0).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
           <input value={cat.name} onChange={(e) => set({ name: e.target.value })} placeholder={t('category.namePlaceholder')} aria-label={t('category.name')} autoFocus={isNew}
@@ -159,21 +159,26 @@ export function CategoryEditor() {
                 <input className={`${bareInput} text-[15px]`} value={p.question} placeholder={t('category.promptPlaceholder')} aria-label={t('category.prompts')}
                   autoFocus={focusId === p.id}
                   onChange={(e) => setPrompts(prompts.map((x) => (x.id === p.id ? { ...x, question: e.target.value } : x)))} />
+                <button aria-pressed={isScale(p)} aria-label={t('category.scaleToggle', { q: p.question })}
+                  onClick={() => setPrompts(prompts.map((x) => (x.id === p.id ? { ...x, kind: isScale(x) ? 'text' : 'scale' } : x)))}
+                  className="flex h-11 shrink-0 items-center">
+                  <span className={`tabular rounded-[12px] px-2.5 py-1 text-[12px] font-extrabold transition-colors duration-300 ${isScale(p) ? 'bg-accent text-on' : 'bg-fill text-muted'}`}>{t('category.scale')}</span>
+                </button>
                 <button aria-label={t('category.removePrompt')} onClick={() => setPrompts(prompts.filter((x) => x.id !== p.id))} className="flex size-11 shrink-0 items-center justify-center">
-                  <span className="flex size-[30px] items-center justify-center rounded-full bg-fill text-[16px] font-bold text-muted">−</span>
+                  <span className="flex size-[30px] items-center justify-center rounded-full bg-fill text-muted"><MinusIcon size={14} /></span>
                 </button>
               </div>
             );
           })}
         </div>
         <button onClick={addPrompt} className="flex h-12 w-full items-center gap-2.5 px-[18px] text-[15px] font-bold text-accent">
-          <span aria-hidden="true" className="text-[20px]">+</span>{t('category.addPrompt')}
+          <span aria-hidden="true"><PlusIcon size={20} /></span>{t('category.addPrompt')}
         </button>
       </section>
 
       <Group style={rise(0.19)}>
         <GroupRow label={t('category.remind')}>
-          <PickerPill muted text={`${sched.everyMinutes === null ? t('category.off') : t('category.everyH', { n: sched.everyMinutes / 60 })} ›`}>
+          <PickerPill muted text={sched.everyMinutes === null ? t('category.off') : t('category.everyH', { n: sched.everyMinutes / 60 })}>
             <select aria-label={t('category.remind')} value={String(sched.everyMinutes)} onChange={(e) => set({ promptSchedule: { ...sched, everyMinutes: e.target.value === 'null' ? null : Number(e.target.value) } })}>
               {[null, 60, 120, 180].map((m) => <option key={String(m)} value={String(m)}>{m === null ? t('category.off') : t('category.everyH', { n: m / 60 })}</option>)}
             </select>
@@ -181,7 +186,7 @@ export function CategoryEditor() {
         </GroupRow>
         {sched.everyMinutes !== null && (
           <GroupRow label={t('category.between')} onClick={() => setEditTimes(!editTimes)}
-            value={`${t('category.betweenValue', { from: sched.from, to: sched.to, days: daysLabel(sched.days, names, t('category.noDays')) })} ›`} />
+            value={t('category.betweenValue', { from: sched.from, to: sched.to, days: daysLabel(sched.days, names, t('category.noDays')) })} chevron />
         )}
         {sched.everyMinutes !== null && editTimes && (
           <div className="flex flex-col gap-2 px-4 py-3">

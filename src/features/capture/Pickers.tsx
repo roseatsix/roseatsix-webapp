@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ChevronIcon } from '../../components/Icons';
 import type { JournalCategory } from '../../domain/types';
 import type { LocalRecord } from '../../db/types';
 
@@ -8,8 +9,9 @@ import type { LocalRecord } from '../../db/types';
  */
 export function PickerPill({ text, children, muted }: { text: ReactNode; children: ReactNode; muted?: boolean }) {
   return (
-    <span className={`tabular relative flex min-h-11 items-center ${muted ? 'text-[15px] text-muted' : ''}`}>
-      <span className={muted ? '' : 'rounded-[14px] bg-fill px-3 py-1.5 text-[15px]'}>{text}</span>
+    <span className={`tabular relative flex min-h-11 min-w-0 items-center gap-1.5 ${muted ? 'text-[15px] text-muted' : ''}`}>
+      <span className={muted ? 'truncate' : 'rounded-[14px] bg-fill px-3 py-1.5 text-[15px]'}>{text}</span>
+      {muted && <span className="shrink-0"><ChevronIcon /></span>}
       <span className="absolute inset-0 [&>*]:absolute [&>*]:inset-0 [&>*]:h-full [&>*]:w-full [&>*]:cursor-pointer [&>*]:opacity-0">{children}</span>
     </span>
   );
@@ -36,11 +38,11 @@ export function CategoryChips({ cats, value, onChange, noneLabel, label }: {
   );
 }
 
-/** Mood 1–5: 34 px circles inside 44 px targets (design CaptureS). */
-export function MoodPicker<V extends number>({ value, onChange, label, values }: { value: V | null; onChange: (v: V | null) => void; label: (n: V) => string; values: V[] }) {
+/** 1–5 scale answer: 34 px circles inside 44 px targets (design CaptureS). Tap the chosen one again to clear. */
+export function ScalePicker({ value, onChange, label }: { value: number | null; onChange: (v: number | null) => void; label: (n: number) => string }) {
   return (
-    <span className="flex">
-      {values.map((m) => (
+    <span role="group" className="-ml-1.5 flex">
+      {[1, 2, 3, 4, 5].map((m) => (
         <button key={m} type="button" aria-pressed={value === m} aria-label={label(m)} onClick={() => onChange(value === m ? null : m)} className="flex size-11 items-center justify-center">
           <span className={`tabular flex size-[34px] items-center justify-center rounded-full text-[14px] ${value === m ? 'bg-accent font-bold text-on' : 'bg-fill text-text'}`}>{m}</span>
         </button>

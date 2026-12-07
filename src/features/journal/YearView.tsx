@@ -5,7 +5,7 @@ import { Link } from 'react-router';
 import { useCategories, useEvents, useNow } from '../../app/data';
 import { useSettings } from '../../app/settings';
 import { Group, GroupRow } from '../../components/Group';
-import { BackIcon, PlusIcon } from '../../components/Icons';
+import { BackIcon, ChevronIcon, PlusIcon } from '../../components/Icons';
 import { Sheet, SheetBody, SheetHeader } from '../../components/Sheet';
 import { hijriLabel, hijriMonthKey, hijriMonthStarts, hijriYearsOf, holidaysIn, toHijri, type HijriStart } from '../../domain/calendar';
 import { dayKey, daysInMonth, fromDayKey, startOfDay } from '../../domain/dates';
@@ -20,7 +20,7 @@ const chevron = (d: 'l' | 'r') => (
   </svg>
 );
 
-/** Year navigation: ‹ 2026 › with the Hijri years under it (design YearS). */
+/** Year navigation: previous / year / next, with the Hijri years under it (design YearS). */
 function YearNav({ year, setYear, small }: { year: number; setYear: (y: number) => void; small?: boolean }) {
   const { t } = useTranslation();
   const btn = `flex items-center justify-center rounded-full bg-fill text-text ${small ? 'size-9' : 'size-10'}`;
@@ -204,7 +204,7 @@ function DaySheet({ dayK, onClose, lang, holidays, events, hijriStart, adj, setA
               <button key={e.id} onClick={() => { onClose(); capture.open({ kind: 'event', editId: e.id }); }} className="flex min-h-[52px] w-full items-center gap-3 px-4 text-left">
                 <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ background: colourOf(e.data.categoryId) }} />
                 <span className="min-w-0 flex-1 truncate text-[16px]">{e.data.title}</span>
-                <span className="tabular shrink-0 text-[15px] text-muted">{e.data.allDay ? t('capture.allDay') : fmtTime(e.data.startAt)} ›</span>
+                <span className="tabular shrink-0 text-[15px] text-muted">{e.data.allDay ? t('capture.allDay') : fmtTime(e.data.startAt)}</span><span className="shrink-0 text-muted"><ChevronIcon /></span>
               </button>
             ))}
           </Group>

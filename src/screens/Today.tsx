@@ -10,13 +10,13 @@ import { useToast } from '../app/toast';
 import { useBuddyMood } from '../app/useBuddyMood';
 import { Buddy } from '../components/Buddy';
 import { DriftingPetals, Garden } from '../components/Garden';
-import { PenIcon, SearchIcon, SettingsIcon } from '../components/Icons';
+import { ChevronIcon, PenIcon, SearchIcon, SettingsIcon } from '../components/Icons';
 import { newId, saveEntry } from '../db/ops';
 import { holidaysIn } from '../domain/calendar';
 import { addDays, endOfDay, startOfDay } from '../domain/dates';
 import { buildDayLog } from '../domain/journal';
 import { doneTodayTasks, todayProgress, todayTasks, upcomingTasks } from '../domain/tasks';
-import type { JournalCategory } from '../domain/types';
+import { isScale, type JournalCategory } from '../domain/types';
 import type { LocalRecord } from '../db/types';
 import { useCapture } from '../features/capture/CaptureProvider';
 import { useSearch } from '../features/search/SearchProvider';
@@ -48,7 +48,7 @@ export function Today() {
   const log = useMemo(() => buildDayLog(entries.map((e) => ({ id: e.id, entry: e.data })), { now }), [entries, now]);
   const last = entries.at(-1);
   const lastCat = (last?.data.categoryId ? cats.byId.get(last.data.categoryId) : undefined) ?? cats.active[0];
-  const prompt = lastCat ? [...lastCat.data.prompts].sort((a, b) => a.order - b.order)[0]?.question : undefined;
+  const prompt = lastCat ? [...lastCat.data.prompts].sort((a, b) => a.order - b.order).find((x) => !isScale(x))?.question : undefined;
   const coming = useComingUp(now, desktop ? 14 : 7, events, rows);
 
   const taskList = (dense: boolean) => (
@@ -56,7 +56,7 @@ export function Today() {
       {list.length === 0 && <p className="tabular m-0 px-[18px] py-3 text-[15px] font-bold text-muted">{t('today.noTasks')}</p>}
       {list.slice(0, 8).map((r) => <TaskRow key={r.id} rec={byId.get(r.id)!} now={now} dense={dense} />)}
       <div className="flex justify-end px-3.5">
-        <Link to="/tasks" className="flex min-h-11 items-center px-1 text-[13px] font-bold text-accent no-underline">{t('today.allTasks')} ›</Link>
+        <Link to="/tasks" className="flex min-h-11 items-center px-1 text-[13px] font-bold text-accent no-underline">{t('today.allTasks')}<span className="ml-1"><ChevronIcon size={12} /></span></Link>
       </div>
     </>
   );
@@ -180,7 +180,7 @@ export function Today() {
         <Link to="/journal/year" className="flex flex-col gap-0.5 rounded-[26px] border border-border bg-card px-4 py-3.5 no-underline shadow-[0_8px_20px_var(--shadow)]">
           <span className="text-[12px] font-extrabold text-muted">{t('today.comingUp7')}</span>
           <span className="tabular text-[21px] font-extrabold">{t('today.items', { count: coming.length })}</span>
-          <span className="truncate text-[13px] text-muted">{coming[0] ? `${coming[0].name} · ${fmtDay(t, coming[0].at, now)}` : '–'}</span>
+          <span className="truncate text-[13px] text-muted">{coming[0] ? `${coming[0].name} · ${fmtDay(t, coming[0].at, now)}` : t('today.nothing')}</span>
         </Link>
       </div>
     </>
@@ -195,7 +195,7 @@ function QuickJournal({ cats, defaultCat, prompt, lastTime }: { cats: LocalRecor
   const [catId, setCatId] = useState<string | null>(null);
   const [text, setText] = useState('');
   const cat = cats.find((c) => c.id === (catId ?? defaultCat?.id));
-  const q = cat ? [...cat.data.prompts].sort((a, b) => a.order - b.order)[0] : undefined;
+  const q = cat ? [...cat.data.prompts].sort((a, b) => a.order - b.order).find((x) => !isScale(x)) : undefined;
   const submit = async () => {
     const v = text.trim();
     if (!v) return;

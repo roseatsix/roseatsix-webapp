@@ -253,4 +253,24 @@ describe('phase 2: journal, tasks, year, categories, search', () => {
     expect(marks.length).toBeGreaterThan(10);
     for (const m of marks) if (!m.className.includes('bg-accent')) expect(m.className).not.toMatch(/rounded/);
   });
+
+  it('a prompt set to 1–5 in the category editor is answered on a scale in capture', async () => {
+    await render('/journal/categories/cat-eat');
+    await act(async () => (el.querySelector('button[aria-label="1–5 scale for “How do I feel after eating?”"]') as HTMLElement).click());
+    await act(async () => byText('Done')!.click());
+    await wait();
+    await render('/journal');
+    await act(async () => (el.querySelector('button[aria-label="Quick capture"]') as HTMLElement).click());
+    await wait();
+    await act(async () => byText('Eat')!.closest('button')!.click());
+    await wait();
+    expect(el.textContent).not.toContain('Mood');
+    await act(async () => (el.querySelector('button[aria-label="How do I feel after eating?: 4"]') as HTMLElement).click());
+    await act(async () => (el.querySelector('button[aria-label="Save"]') as HTMLElement).click());
+    await wait();
+    const all = (await repo().list('journalEntries')) as { data: { categoryId: string; promptAnswers: { promptId: string; answer: string }[] } }[];
+    const eat = all.find((e) => e.data.categoryId === 'cat-eat')!;
+    expect(eat.data.promptAnswers).toEqual([{ promptId: 'cat-eat-p2', answer: '4' }]);
+    expect(el.textContent).toContain('4/5');
+  });
 });

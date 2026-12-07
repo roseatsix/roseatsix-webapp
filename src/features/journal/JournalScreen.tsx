@@ -6,10 +6,11 @@ import { useCategories, useEntriesBetween, useNow, useTasks } from '../../app/da
 import { useSettings } from '../../app/settings';
 import { useBuddyMood } from '../../app/useBuddyMood';
 import { Buddy } from '../../components/Buddy';
+import { ChevronIcon, ChevronLeftIcon } from '../../components/Icons';
 import { Segmented } from '../../components/Segmented';
 import { addDays, dayKey, endOfDay, fromDayKey, sameDay, startOfDay, weekDays } from '../../domain/dates';
 import { buildDayLog, type DayLog } from '../../domain/journal';
-import type { JournalCategory, JournalEntry } from '../../domain/types';
+import { isScale, type JournalCategory, type JournalEntry } from '../../domain/types';
 import type { LocalRecord } from '../../db/types';
 import { fmtDate, fmtDur, fmtNumber, fmtPct, fmtTime } from '../../i18n/format';
 import { useIsDesktop } from '../../screens/useIsDesktop';
@@ -64,8 +65,8 @@ export function JournalScreen() {
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1">
                 <h2 className="m-0 text-[18px] font-extrabold">{isToday ? t('journal.dayTitle') : fmtDate(day, { weekday: 'short', day: 'numeric', month: 'short' })}</h2>
-                <button aria-label={t('journal.prevDay')} onClick={() => setDay(addDays(day, -1))} className="flex size-9 items-center justify-center rounded-full text-[18px] text-muted">‹</button>
-                <button aria-label={t('journal.nextDay')} onClick={() => setDay(addDays(day, 1))} className="flex size-9 items-center justify-center rounded-full text-[18px] text-muted">›</button>
+                <button aria-label={t('journal.prevDay')} onClick={() => setDay(addDays(day, -1))} className="flex size-9 items-center justify-center rounded-full text-muted"><ChevronLeftIcon /></button>
+                <button aria-label={t('journal.nextDay')} onClick={() => setDay(addDays(day, 1))} className="flex size-9 items-center justify-center rounded-full text-muted"><ChevronIcon /></button>
               </div>
               <span className="tabular text-[13px] text-muted">{t('journal.dayMeta', { count: log.entries, dur: fmtDur(t, log.loggedMinutes) })}</span>
             </div>
@@ -102,7 +103,7 @@ export function JournalScreen() {
       <WeekStrip day={day} now={now} weekStart={settings.weekStart} onPick={setDay} />
       {log.entries > 0 && <CategoryBar log={log} cats={cats.byId} />}
       {timeline}
-      <Link to="/journal/categories" className="relative flex min-h-11 items-center justify-center text-[14px] font-bold text-accent no-underline">{t('journal.catsPrompts')} ›</Link>
+      <Link to="/journal/categories" className="relative flex min-h-11 items-center justify-center text-[14px] font-bold text-accent no-underline">{t('journal.catsPrompts')}<span className="ml-1.5"><ChevronIcon /></span></Link>
     </>
   );
 }
@@ -158,7 +159,7 @@ function CategoryBar({ log, cats, desktop }: { log: DayLog; cats: Cats; desktop?
     <div className={`flex flex-wrap gap-x-3.5 gap-y-1 text-[12px] text-muted ${desktop ? '' : 'font-bold'}`}>
       {log.byCategory.map((c, i) => (
         <span key={c.categoryId ?? 'none'} className="tabular">
-          <span style={{ color: colourOf(cats, c.categoryId) }}>●</span> {name(c.categoryId)} {fmtDur(t, c.minutes)}{(i === 0 || (desktop && i < log.byCategory.length - 1)) && ` · ${fmtPct(c.share)}`}
+          <span aria-hidden="true" className="mr-1 inline-block size-2 rounded-full align-[1px]" style={{ background: colourOf(cats, c.categoryId) }} />{name(c.categoryId)} {fmtDur(t, c.minutes)}{(i === 0 || (desktop && i < log.byCategory.length - 1)) && ` · ${fmtPct(c.share)}`}
         </span>
       ))}
     </div>
@@ -208,13 +209,18 @@ function Timeline({ log, entries, cats, isToday, desktop, taskTitle, onLog, onOp
         const body = (
           <>
             {e.promptAnswers.map((a) => {
-              const q = prompts.find((p) => p.id === a.promptId)?.question;
-              return <span key={a.promptId} className="text-[15px] leading-[1.4]">{q && <span className="text-muted">{q} </span>}{a.answer}</span>;
+              const pr = prompts.find((p) => p.id === a.promptId);
+              const q = pr?.question;
+              return (
+                <span key={a.promptId} className="text-[15px] leading-[1.4]">
+                  {q && <span className="text-muted">{q} </span>}
+                  {pr && isScale(pr) ? <span className="tabular font-bold">{t('journal.scaleValue', { n: a.answer })}</span> : a.answer}
+                </span>
+              );
             })}
             {e.text && <span className="text-[15px] leading-[1.4] whitespace-pre-wrap">{e.text}</span>}
-            {(tt || e.tags.length > 0 || e.mood) && (
+            {(tt || e.tags.length > 0) && (
               <span className="flex flex-wrap gap-1.5 pt-0.5 text-[12px] font-bold text-muted">
-                {e.mood && <span className="tabular">{t('journal.mood', { n: e.mood })}</span>}
                 {tt && <span className="text-accent">{t('journal.linkedTask', { title: tt })}</span>}
                 {e.tags.map((g) => <span key={g}>#{g}</span>)}
               </span>

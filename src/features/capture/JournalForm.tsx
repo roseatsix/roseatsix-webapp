@@ -8,10 +8,10 @@ import { bareInput, Group, GroupField, GroupRow } from '../../components/Group';
 import { newId, saveEntry } from '../../db/ops';
 import { isDone } from '../../domain/tasks';
 import { parseTags } from '../../domain/tags';
-import type { JournalEntry, Mood } from '../../domain/types';
+import { isScale, type JournalEntry } from '../../domain/types';
 import { fmtDay, fmtTime } from '../../i18n/format';
 import { fromInputs, toDateInput, toTimeInput } from './inputs';
-import { CategoryChips, MoodPicker, PickerPill } from './Pickers';
+import { CategoryChips, PickerPill, ScalePicker } from './Pickers';
 
 export interface JournalPrefill {
   editId?: string;
@@ -21,7 +21,7 @@ export interface JournalPrefill {
   categoryId?: string;
 }
 
-/** Journal capture (design CaptureS): category chips, prompts + notes card, mood / time / task card. */
+/** Journal capture (design CaptureS): category chips, prompts + notes card, time / task card. Scale prompts answer 1–5. */
 export function JournalForm({ prefill, onDone, registerSave }: {
   prefill: JournalPrefill;
   onDone: () => void;
@@ -36,7 +36,6 @@ export function JournalForm({ prefill, onDone, registerSave }: {
   const [catId, setCatId] = useState<string | null>(prefill.categoryId ?? null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [text, setText] = useState(prefill.text ?? '');
-  const [mood, setMood] = useState<Mood | null>(null);
   const [at, setAt] = useState<number | null>(prefill.timestamp ?? null); // null = now
   const [taskId, setTaskId] = useState<string | null>(prefill.taskId ?? null);
   const [tags, setTags] = useState('');
@@ -57,7 +56,6 @@ export function JournalForm({ prefill, onDone, registerSave }: {
         setCatId(e.categoryId);
         setAnswers(Object.fromEntries(e.promptAnswers.map((a) => [a.promptId, a.answer])));
         setText(e.text);
-        setMood(e.mood);
         setAt(e.timestamp);
         setTaskId(e.taskId);
         setTags(e.tags.map((x) => `#${x}`).join(' '));
@@ -89,7 +87,7 @@ export function JournalForm({ prefill, onDone, registerSave }: {
         categoryId: catId,
         text: text.trim(),
         promptAnswers: prompts.filter((p) => (answers[p.id] ?? '').trim()).map((p) => ({ promptId: p.id, answer: answers[p.id].trim() })),
-        mood,
+        mood: base?.mood ?? null,
         taskId,
         tags: parseTags(tags),
         links: base?.links ?? []
@@ -100,7 +98,7 @@ export function JournalForm({ prefill, onDone, registerSave }: {
       onDone();
     };
     registerSave(loaded ? save : null, loaded && hasContent);
-  }, [answers, at, base, catId, hasContent, loaded, mood, onDone, prefill.editId, prompts, registerSave, repo, t, tags, taskId, text, toast]);
+  }, [answers, at, base, catId, hasContent, loaded, onDone, prefill.editId, prompts, registerSave, repo, t, tags, taskId, text, toast]);
 
   const dt = `${toDateInput(ts)}T${toTimeInput(ts)}`;
   return (
@@ -109,7 +107,12 @@ export function JournalForm({ prefill, onDone, registerSave }: {
       <Group>
         {prompts.map((p) => (
           <GroupField key={p.id} label={p.question}>
-            <input className={bareInput} value={answers[p.id] ?? ''} onChange={(e) => setAnswers({ ...answers, [p.id]: e.target.value })} />
+            {isScale(p) ? (
+              <ScalePicker value={answers[p.id] ? Number(answers[p.id]) : null} label={(n) => t('capture.scaleN', { q: p.question, n })}
+                onChange={(n) => setAnswers({ ...answers, [p.id]: n === null ? '' : String(n) })} />
+            ) : (
+              <input className={bareInput} value={answers[p.id] ?? ''} onChange={(e) => setAnswers({ ...answers, [p.id]: e.target.value })} />
+            )}
           </GroupField>
         ))}
         <GroupField label={t('capture.notes')}>
@@ -117,9 +120,6 @@ export function JournalForm({ prefill, onDone, registerSave }: {
         </GroupField>
       </Group>
       <Group>
-        <GroupRow label={t('capture.mood')}>
-          <MoodPicker<Mood> values={[1, 2, 3, 4, 5]} value={mood} onChange={setMood} label={(n) => t('capture.moodN', { n })} />
-        </GroupRow>
         <GroupRow label={t('capture.time')}>
           <PickerPill text={at === null ? t('capture.nowAt', { time: fmtTime(ts) }) : `${fmtDay(t, ts)} · ${fmtTime(ts)}`}>
             <input type="datetime-local" aria-label={t('capture.time')} value={dt} onChange={(e) => {
@@ -130,7 +130,7 @@ export function JournalForm({ prefill, onDone, registerSave }: {
           </PickerPill>
         </GroupRow>
         <GroupRow label={t('capture.linkTask')}>
-          <PickerPill muted text={`${taskId ? tasks.find((x) => x.id === taskId)?.data.title ?? t('common.none') : t('common.none')} ›`}>
+          <PickerPill muted text={taskId ? tasks.find((x) => x.id === taskId)?.data.title ?? t('common.none') : t('common.none')}>
             <select aria-label={t('capture.linkTask')} value={taskId ?? ''} onChange={(e) => setTaskId(e.target.value || null)}>
               <option value="">{t('common.none')}</option>
               {openTasks.map((r) => <option key={r.id} value={r.id}>{r.data.title}</option>)}

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { useCategories } from '../../app/data';
-import { PlusIcon } from '../../components/Icons';
+import { ChevronIcon, PlusIcon } from '../../components/Icons';
 import { PageSky, TopBar } from '../../components/TopBar';
 import { fmtNumber } from '../../i18n/format';
 
@@ -24,7 +24,7 @@ export function CategoriesScreen() {
             <Link key={c.id} to={`/journal/categories/${c.id}`} className="flex min-h-[60px] items-center gap-3 px-4 no-underline">
               <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full text-[16px] font-extrabold text-on" style={{ background: `var(--${c.data.colour})` }}>{c.data.name.charAt(0).toUpperCase()}</span>
               <span className="min-w-0 flex-1 truncate text-[16px] font-semibold">{c.data.name}</span>
-              <span className="tabular text-[15px] text-muted">{fmtNumber(c.data.prompts.length)} ›</span>
+              <span className="tabular flex items-center gap-1.5 text-[15px] text-muted">{fmtNumber(c.data.prompts.length)}<ChevronIcon /></span>
             </Link>
           ))}
         </section>

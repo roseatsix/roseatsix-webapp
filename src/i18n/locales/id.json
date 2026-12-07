@@ -30,8 +30,6 @@
     "editTask": "Ubah tugas",
     "notes": "Catatan",
     "notesPlaceholder": "Hal lain yang terpikir",
-    "mood": "Suasana hati",
-    "moodN": "Suasana hati {{n}}",
     "time": "Waktu",
     "now": "Sekarang",
     "linkTask": "Tautkan tugas",
@@ -63,7 +61,10 @@
     "dueDate": "Tanggal",
     "repeatOn": "Pada",
     "clear": "Hapus",
-    "tagsRow": "Tag"
+    "tagsRow": "Tag",
+    "fewer": "Kurangi",
+    "more": "Tambah",
+    "scaleN": "{{q}}: {{n}}"
   },
   "today": {
     "title": "Hari ini",
@@ -269,7 +270,6 @@
     "nextWeek": "Minggu berikutnya",
     "jumpToday": "Hari ini",
     "uncategorized": "Tanpa kategori",
-    "mood": "Suasana {{n}}",
     "linkedTask": "Tugas: {{title}}",
     "share": "{{pct}}",
     "dayMeta_other": "{{count}} catatan · {{dur}} tercatat",
@@ -277,7 +277,8 @@
     "catsPrompts": "Kategori dan pertanyaan",
     "dayTitle": "Hari",
     "prevDay": "Hari sebelumnya",
-    "nextDay": "Hari berikutnya"
+    "nextDay": "Hari berikutnya",
+    "scaleValue": "{{n}}/5"
   },
   "priority": {
     "0": "Tidak ada",
@@ -417,6 +418,8 @@
     "drag": "Urutkan “{{q}}”",
     "namePlaceholder": "Nama",
     "betweenValue": "{{from}} – {{to}}, {{days}}",
-    "noDays": "tanpa hari"
+    "noDays": "tanpa hari",
+    "scale": "1–5",
+    "scaleToggle": "Skala 1–5 untuk “{{q}}”"
   }
 }

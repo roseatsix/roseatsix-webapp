@@ -74,11 +74,9 @@ export function TaskRow({ rec, now, dense, showDay }: { rec: LocalRecord<Task>; 
       <TaskCheck rec={rec} now={now} />
       <Link to={`/tasks/${rec.id}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 no-underline">
         <span className={`min-w-0 flex-1 truncate font-semibold transition-colors duration-300 ${dense ? 'text-[15px]' : 'text-[16px]'} ${done ? 'text-muted line-through' : ''}`}>
-          {x.priority >= 2 && !done && <span className="mr-1 text-hol">{'!'.repeat(x.priority - 1)}</span>}
           {x.title}
         </span>
         {sp.total > 0 && !done && <span className="tabular shrink-0 text-[12px] font-bold text-muted">{fmtNumber(sp.done)}/{fmtNumber(sp.total)}</span>}
-        {x.repeatRule && <span aria-label={t('tasks.repeats')} className="shrink-0 text-[12px] text-muted">↻</span>}
         <span className={`tabular shrink-0 text-[12px] font-extrabold ${tone}`}>{meta}</span>
       </Link>
     </div>

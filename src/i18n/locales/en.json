@@ -30,8 +30,6 @@
     "editTask": "Edit task",
     "notes": "Notes",
     "notesPlaceholder": "Anything else on your mind",
-    "mood": "Mood",
-    "moodN": "Mood {{n}}",
     "time": "Time",
     "now": "Now",
     "linkTask": "Link a task",
@@ -63,7 +61,10 @@
     "dueDate": "Date",
     "repeatOn": "On",
     "clear": "Clear",
-    "tagsRow": "Tags"
+    "tagsRow": "Tags",
+    "fewer": "Fewer",
+    "more": "More",
+    "scaleN": "{{q}}: {{n}}"
   },
   "today": {
     "title": "Today",
@@ -272,7 +273,6 @@
     "nextWeek": "Next week",
     "jumpToday": "Today",
     "uncategorized": "No category",
-    "mood": "Mood {{n}}",
     "linkedTask": "Task: {{title}}",
     "share": "{{pct}}",
     "dayMeta_one": "{{count}} entry · {{dur}} logged",
@@ -281,7 +281,8 @@
     "catsPrompts": "Categories and prompts",
     "dayTitle": "Day",
     "prevDay": "Previous day",
-    "nextDay": "Next day"
+    "nextDay": "Next day",
+    "scaleValue": "{{n}}/5"
   },
   "priority": {
     "0": "None",
@@ -423,6 +424,8 @@
     "drag": "Reorder “{{q}}”",
     "namePlaceholder": "Name",
     "betweenValue": "{{from}} – {{to}}, {{days}}",
-    "noDays": "no days"
+    "noDays": "no days",
+    "scale": "1–5",
+    "scaleToggle": "1–5 scale for “{{q}}”"
   }
 }

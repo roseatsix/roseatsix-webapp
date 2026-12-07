@@ -6,7 +6,7 @@ import { Link, useParams } from 'react-router';
 import { useAllEntries, useCategories, useNow, useTask } from '../../app/data';
 import { useReady } from '../../app/session';
 import { Group, GroupRow } from '../../components/Group';
-import { CheckIcon } from '../../components/Icons';
+import { CheckIcon, PlusIcon } from '../../components/Icons';
 import { PageSky, TopBar } from '../../components/TopBar';
 import { entriesForTask, reopenTask, toggleSubtask } from '../../db/ops';
 import { dayKey } from '../../domain/dates';
@@ -82,8 +82,8 @@ export function TaskDetail() {
       )}
 
       <Group style={rise(0.12)}>
-        <GroupRow label={t('capture.due')} onClick={edit} muted={x.dueAt === null}
-          value={<span className={overdue ? 'font-semibold text-hol' : ''}>{x.dueAt === null ? `${t('capture.noDue')} ›` : `${fmtDay(t, x.dueAt, now)}${x.allDay ? '' : `, ${fmtTime(x.dueAt)}`}`}</span>} />
+        <GroupRow label={t('capture.due')} onClick={edit} chevron muted={x.dueAt === null}
+          value={<span className={overdue ? 'font-semibold text-hol' : ''}>{x.dueAt === null ? t('capture.noDue') : `${fmtDay(t, x.dueAt, now)}${x.allDay ? '' : `, ${fmtTime(x.dueAt)}`}`}</span>} />
         <GroupRow label={t('tasks.reminder')} value={t('tasks.phase3')} />
         <GroupRow label={t('capture.repeat')} onClick={edit} chevron
           value={x.repeatRule ? t(`repeat.everyN_${x.repeatRule.freq}`, { count: x.repeatRule.interval }) : t('repeat.never')} />
@@ -108,7 +108,7 @@ export function TaskDetail() {
             <span className="flex-1">{e.data.text || e.data.promptAnswers.map((a) => a.answer).join(' · ')}</span>
           </Link>
         ))}
-        <button onClick={() => capture.open({ kind: 'journal', taskId: rec.id })} className="flex min-h-11 items-center text-[15px] font-bold text-accent">+ {t('tasks.logEntry')}</button>
+        <button onClick={() => capture.open({ kind: 'journal', taskId: rec.id })} className="flex min-h-11 items-center gap-2 text-[15px] font-bold text-accent"><PlusIcon size={18} />{t('tasks.logEntry')}</button>
       </section>
     </div>
   );

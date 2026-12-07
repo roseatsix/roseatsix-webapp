@@ -172,8 +172,8 @@ All record content and files are end-to-end encrypted on the device with AES-256
 **Interstitial journal**
 
 - Timeline of today: each entry shows time, category and text; unlogged gaps are visible ("40 min not logged")
-- New entry: text, category, prompt answers, optional mood (1–5), photo, tags, link to a task
-- Categories: user-defined with name, colour and icon; each has its own ordered prompts (e.g. Work → "What did I just finish?", "What's next?")
+- New entry: text, category, prompt answers, photo, tags, link to a task
+- Categories: user-defined with name, colour and icon; each has its own ordered prompts (e.g. Work → "What did I just finish?", "What's next?"); each prompt is answered as text or on a 1–5 scale, set per prompt in Categories and prompts
 - Scheduled prompts per category (e.g. every 2 h, 09:00–17:00, Mon–Fri)
 - Day summary bar: time per category, derived from the gaps between entries
 
@@ -309,8 +309,8 @@ Every entity is stored in Firestore as `users/{uid}/{collection}/{id}` with an e
 
 | Collection | Key fields (inside payload) |
 | --- | --- |
-| journalEntries | timestamp, categoryId, text, promptAnswers[{promptId, answer}], mood, taskId |
-| journalCategories | name, colour, icon, prompts[{id, question, order}], promptSchedule |
+| journalEntries | timestamp, categoryId, text, promptAnswers[{promptId, answer}], taskId |
+| journalCategories | name, colour, icon, prompts[{id, question, order, kind: text or scale}], promptSchedule |
 | tasks | title, notes, dueAt, priority, categoryId, repeatRule, reminderIds[], subtasks[{id, title, done}], doneAt |
 | events | title, startAt, endAt, location, notes |
 | habits | name, frequency, checkins[date] |

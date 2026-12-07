@@ -4,6 +4,7 @@ import { useCategories } from '../../app/data';
 import { useReady } from '../../app/session';
 import { useToast } from '../../app/toast';
 import { bareInput, Group, GroupField, GroupRow } from '../../components/Group';
+import { CloseIcon, MinusIcon, PlusIcon } from '../../components/Icons';
 import { newId } from '../../db/ops';
 import { startOfDay } from '../../domain/dates';
 import { parseTags } from '../../domain/tags';
@@ -119,7 +120,7 @@ export function TaskForm({ prefill, onDone, registerSave }: {
               <input type="date" aria-label={t('capture.dueDate')} value={date} onChange={(e) => setDate(e.target.value)} />
             </PickerPill>
             {date && (
-              <button type="button" aria-label={t('capture.clear')} onClick={() => { setDate(''); setTime(''); setFreq('never'); }} className="flex size-11 items-center justify-center text-[18px] text-muted">×</button>
+              <button type="button" aria-label={t('capture.clear')} onClick={() => { setDate(''); setTime(''); setFreq('never'); }} className="flex size-11 items-center justify-center"><span className="flex size-[30px] items-center justify-center rounded-full bg-fill text-muted"><CloseIcon size={13} /></span></button>
             )}
           </span>
         </GroupRow>
@@ -129,12 +130,12 @@ export function TaskForm({ prefill, onDone, registerSave }: {
               <PickerPill text={time && dueTs !== null ? fmtTime(dueTs) : t('capture.allDay')}>
                 <input type="time" aria-label={t('capture.dueTime')} value={time} onChange={(e) => setTime(e.target.value)} />
               </PickerPill>
-              {time && <button type="button" aria-label={t('capture.allDay')} onClick={() => setTime('')} className="flex size-11 items-center justify-center text-[18px] text-muted">×</button>}
+              {time && <button type="button" aria-label={t('capture.allDay')} onClick={() => setTime('')} className="flex size-11 items-center justify-center"><span className="flex size-[30px] items-center justify-center rounded-full bg-fill text-muted"><CloseIcon size={13} /></span></button>}
             </span>
           </GroupRow>
         )}
         <GroupRow label={t('capture.priority')}>
-          <PickerPill muted text={`${t(`priority.${priority}`)} ›`}>
+          <PickerPill muted text={t(`priority.${priority}`)}>
             <select aria-label={t('capture.priority')} value={priority} onChange={(e) => setPriority(Number(e.target.value) as Priority)}>
               {[0, 1, 2, 3].map((p) => <option key={p} value={p}>{t(`priority.${p}`)}</option>)}
             </select>
@@ -142,7 +143,7 @@ export function TaskForm({ prefill, onDone, registerSave }: {
         </GroupRow>
         {date && (
           <GroupRow label={t('capture.repeat')}>
-            <PickerPill muted text={`${freq === 'never' ? t('repeat.never') : t(`repeat.everyN_${freq}`, { count: every })} ›`}>
+            <PickerPill muted text={freq === 'never' ? t('repeat.never') : t(`repeat.everyN_${freq}`, { count: every })}>
               <select aria-label={t('capture.repeat')} value={freq} onChange={(e) => setFreq(e.target.value as Freq)}>
                 {(['never', 'daily', 'weekly', 'monthly', 'yearly'] as const).map((f) => <option key={f} value={f}>{t(`repeat.${f}`)}</option>)}
               </select>
@@ -152,9 +153,9 @@ export function TaskForm({ prefill, onDone, registerSave }: {
         {date && freq !== 'never' && (
           <GroupRow label={t('capture.interval')}>
             <span className="flex items-center gap-1">
-              <button type="button" aria-label="−" onClick={() => setEvery(Math.max(1, every - 1))} className="flex size-11 items-center justify-center"><span className="flex size-[34px] items-center justify-center rounded-full bg-fill text-[18px] font-bold">−</span></button>
+              <button type="button" aria-label={t('capture.fewer')} onClick={() => setEvery(Math.max(1, every - 1))} className="flex size-11 items-center justify-center"><span className="flex size-[34px] items-center justify-center rounded-full bg-fill"><MinusIcon /></span></button>
               <span className="tabular min-w-6 text-center text-[16px] font-bold">{fmtNumber(every)}</span>
-              <button type="button" aria-label="+" onClick={() => setEvery(Math.min(99, every + 1))} className="flex size-11 items-center justify-center"><span className="flex size-[34px] items-center justify-center rounded-full bg-fill text-[18px] font-bold">+</span></button>
+              <button type="button" aria-label={t('capture.more')} onClick={() => setEvery(Math.min(99, every + 1))} className="flex size-11 items-center justify-center"><span className="flex size-[34px] items-center justify-center rounded-full bg-fill"><PlusIcon size={16} /></span></button>
             </span>
           </GroupRow>
         )}
@@ -179,12 +180,12 @@ export function TaskForm({ prefill, onDone, registerSave }: {
             <span aria-hidden="true" className="size-[22px] shrink-0 rounded-full border-2 border-muted opacity-60" />
             <input className={bareInput} value={s.title} aria-label={t('capture.subtaskPlaceholder')} onChange={(e) => setSubtasks(subtasks.map((x) => (x.id === s.id ? { ...x, title: e.target.value } : x)))} />
             <button type="button" aria-label={t('common.delete')} onClick={() => setSubtasks(subtasks.filter((x) => x.id !== s.id))} className="flex size-11 shrink-0 items-center justify-center">
-              <span className="flex size-[30px] items-center justify-center rounded-full bg-fill text-[16px] font-bold text-muted">−</span>
+              <span className="flex size-[30px] items-center justify-center rounded-full bg-fill text-muted"><MinusIcon size={14} /></span>
             </button>
           </div>
         ))}
         <div className="flex min-h-12 items-center gap-3 pl-4">
-          <span aria-hidden="true" className="shrink-0 text-[20px] font-bold text-accent">+</span>
+          <span aria-hidden="true" className="shrink-0 text-accent"><PlusIcon size={20} /></span>
           <input className={bareInput} value={newSub} onChange={(e) => setNewSub(e.target.value)} placeholder={t('capture.addSubtask')} aria-label={t('capture.addSubtask')}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSub(); } }} onBlur={addSub} />
         </div>

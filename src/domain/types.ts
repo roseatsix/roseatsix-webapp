@@ -15,11 +15,18 @@ export interface Shared {
 export type ColourRole = 'accent' | 'study' | 'health' | 'personal' | 'hol' | 'gcal';
 export const COLOUR_ROLES: ColourRole[] = ['accent', 'study', 'health', 'personal', 'hol', 'gcal'];
 
+/** A category prompt: a free-text answer, or a 1–5 scale (answer stored as "1".."5"). */
+export type PromptKind = 'text' | 'scale';
+
 export interface Prompt {
   id: string;
   question: string;
   order: number;
+  /** Missing on prompts saved before scales existed: treat as 'text'. */
+  kind?: PromptKind;
 }
+
+export const isScale = (p: Pick<Prompt, 'kind'>) => p.kind === 'scale';
 
 /** Saved now, delivered as notifications in phase 3. */
 export interface PromptSchedule {
@@ -46,6 +53,7 @@ export interface JournalEntry extends Shared {
   categoryId: string | null;
   text: string;
   promptAnswers: { promptId: string; answer: string }[];
+  /** Unused since 1–5 scales became a prompt type; kept so older entries still load. */
   mood: Mood | null;
   taskId: string | null;
 }

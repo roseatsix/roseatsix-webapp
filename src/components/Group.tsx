@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { ChevronIcon } from './Icons';
 
 /** iOS-style grouped card: rows separated by hairlines inset 16–18 px (design CaptureS / TaskS / CategoryS). */
 export function Group({ children, className = '', style, shadow }: { children: ReactNode; className?: string; style?: CSSProperties | Record<string, string | number>; shadow?: boolean }) {
@@ -18,8 +19,8 @@ export function GroupRow({ label, value, onClick, chevron, children, muted = tru
     <>
       <span className="text-[16px]">{label}</span>
       {children ?? (
-        <span className={`tabular truncate text-[15px] ${muted ? 'text-muted' : 'font-semibold'}`}>
-          {value}{chevron && ' ›'}
+        <span className={`tabular flex min-w-0 items-center gap-1.5 text-[15px] ${muted ? 'text-muted' : 'font-semibold'}`}>
+          <span className="truncate">{value}</span>{chevron && <span className="shrink-0 text-muted"><ChevronIcon /></span>}
         </span>
       )}
     </>
