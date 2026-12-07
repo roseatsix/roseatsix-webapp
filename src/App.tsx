@@ -8,6 +8,7 @@ import { ToastProvider } from './app/toast';
 import { CaptureProvider } from './features/capture/CaptureProvider';
 import { CategoriesScreen } from './features/categories/CategoriesScreen';
 import { CategoryEditor } from './features/categories/CategoryEditor';
+import { ReminderSync } from './features/reminders/ReminderSync';
 import { JournalScreen } from './features/journal/JournalScreen';
 import { YearScreen } from './features/journal/YearScreen';
 import { SearchProvider } from './features/search/SearchProvider';
@@ -42,6 +43,7 @@ function UnlockedApp() {
       <ToastProvider>
       <CaptureProvider>
       <SearchProvider>
+      <ReminderSync />
       <Shell>
         <Routes>
           <Route path="/" element={<Today />} />

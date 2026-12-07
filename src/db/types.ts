@@ -1,3 +1,4 @@
+import type { JournalReminder } from '../domain/reminders';
 /** Local (decrypted, device-only) record. */
 export interface LocalRecord<T = unknown> {
   id: string;
@@ -46,6 +47,8 @@ export interface SettingsData {
   buddy: 'bee' | 'ladybug' | 'sprout' | 'none';
   /** Hijri month start shifts, e.g. { "1448-09": 1 } */
   hijriAdjust?: Record<string, number>;
+  /** One journal reminder for the whole journal; missing = off. */
+  journalReminder?: JournalReminder;
 }
 
 export interface TestNoteData {

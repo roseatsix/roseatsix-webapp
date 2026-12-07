@@ -39,7 +39,7 @@ One web codebase runs everywhere: as an installed PWA on iPhone, iPad and deskto
 - **Local database:** IndexedDB via Dexie.js. This is the app's working copy; the UI only ever reads and writes here.
 - **Cloud (no-cost, no billing account):** Firebase on the free **Spark** plan: Authentication (Google sign-in), Firestore for encrypted records, Cloud Messaging (FCM) for push, Hosting. **No Cloud Storage and no Cloud Functions** (both need the Blaze plan, which can't be enabled: the owner's Indonesian debit card is refused).
 - **Files:** encrypted files (receipt photos, vault documents, item photos, backups) go to the user's own **Google Drive, hidden app folder** (`appDataFolder`, scope `drive.appdata`), via the Drive REST API from the client. Store the Drive file id in `attachments[]`.
-- **Scheduled reminders:** a **Cloudflare Worker** with a cron trigger (every minute, free plan, no card). It reads due reminders from Firestore (REST API, service-account key kept as a Worker secret) and sends push through the FCM HTTP v1 API. Reminders may arrive up to about one minute late.
+- **Scheduled reminders:** a **Cloudflare Worker** with a cron trigger (every minute, free plan, no card). It reads due reminders from Firestore (REST API, service-account key kept as a Worker secret) and sends push through the FCM HTTP v1 API. Reminders may arrive up to about one minute late. After sending a repeating reminder the Worker moves its plaintext `fireAt` to the next time, so repeats continue while the app is closed.
 - **After v1:** PDF ↔ Word/PPT conversion needs a server; choose a no-card host then (Cloud Run needs billing)
 
 **Hosting**
@@ -73,7 +73,8 @@ All record content and files are end-to-end encrypted on the device with AES-256
 **What stays plaintext (minimum needed)**
 
 - Record `id`, collection, `updatedAt`, `deleted`
-- Reminder fire times only (`fireAt` + an opaque record id), so the Cloudflare Worker can send push. Notification text is generic ("Reminder due") or decrypted on open.
+- Reminder fire times only (`fireAt`, `repeat` + an opaque record id), so the Cloudflare Worker can send push. The push carries the encrypted title; the device's service worker decrypts it with the locally held key and shows it. If it can't, the notification says "Reminder due".
+- Each device's FCM push token (not user content), so the Worker knows where to send.
 
 **Everything else is ciphertext:** titles, amounts, notes, categories, tags, photos, receipts, vault files.
 
@@ -82,7 +83,7 @@ All record content and files are end-to-end encrypted on the device with AES-256
 - Search, filtering and statistics run on the device over the local database.
 - Receipt scanning with a cloud AI model (optional, off by default, labelled) sends that one image out.
 - Encrypted files live in the user's Google Drive app folder; Google sees only ciphertext there too.
-- Google Calendar events are imported read-only and kept apart from encrypted data.
+- Google Calendar events are imported read-only and kept apart from encrypted data: each device keeps its own local copy (refreshed from Settings), never written to Firestore.
 
 **Sharing (bill splits)**
 
@@ -174,7 +175,7 @@ All record content and files are end-to-end encrypted on the device with AES-256
 - Timeline of today: each entry shows time, category and text; unlogged gaps are visible ("40 min not logged")
 - New entry: text, category, prompt answers, photo, tags, link to a task
 - Categories: user-defined with name, colour and icon; each has its own ordered prompts (e.g. Work → "What did I just finish?", "What's next?"); each prompt is answered as text or on a 1–5 scale, set per prompt in Categories and prompts
-- Scheduled prompts per category (e.g. every 2 h, 09:00–17:00, Mon–Fri)
+- One journal reminder schedule for the whole journal, set in Settings (e.g. every 2 h, 09:00–17:00, Mon–Fri); not per category
 - Day summary bar: time per category, derived from the gaps between entries
 
 **Tasks**
@@ -310,7 +311,7 @@ Every entity is stored in Firestore as `users/{uid}/{collection}/{id}` with an e
 | Collection | Key fields (inside payload) |
 | --- | --- |
 | journalEntries | timestamp, categoryId, text, promptAnswers[{promptId, answer}], taskId |
-| journalCategories | name, colour, icon, prompts[{id, question, order, kind: text or scale}], promptSchedule |
+| journalCategories | name, colour, icon, prompts[{id, question, order, kind: text or scale}] |
 | tasks | title, notes, dueAt, priority, categoryId, repeatRule, reminderIds[], subtasks[{id, title, done}], doneAt |
 | events | title, startAt, endAt, location, notes |
 | habits | name, frequency, checkins[date] |
@@ -327,9 +328,10 @@ Every entity is stored in Firestore as `users/{uid}/{collection}/{id}` with an e
 | shoppingList | text, itemId, qty, done |
 | vaultDocs | title, type, number, issuedAt, expiresAt, fileIds[] |
 | reminders | plaintext: `fireAt`, `repeat`, `targetRef` (opaque); payload: title |
-| settings | currency, locale, weekStart, theme, nightTheme, autoNight, buddy (bee/ladybug/sprout/none), modulesEnabled, todayCards |
+| settings | currency, locale, weekStart, theme, nightTheme, autoNight, buddy (bee/ladybug/sprout/none), modulesEnabled, todayCards, journalReminder {every, from, to, days} |
+| devices | plaintext: FCM `token`, `updatedAt` (one doc per device; not user content) |
 
-**Not synced:** search index, decrypted cache, toolkit working files.
+**Not synced:** search index, decrypted cache, toolkit working files, imported Google Calendar events.
 
 ## Build phases
 

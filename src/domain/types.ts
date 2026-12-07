@@ -1,3 +1,4 @@
+import type { TaskRemind } from './reminders';
 // Decrypted payload shapes for phase 2 collections (everything here is encrypted in Firestore).
 
 export interface Link {
@@ -28,7 +29,7 @@ export interface Prompt {
 
 export const isScale = (p: Pick<Prompt, 'kind'>) => p.kind === 'scale';
 
-/** Saved now, delivered as notifications in phase 3. */
+/** Legacy per-category schedule (phase 2). Replaced by one journal reminder in Settings; ignored. */
 export interface PromptSchedule {
   everyMinutes: number | null; // null = off
   from: string; // "09:00"
@@ -41,7 +42,7 @@ export interface JournalCategory {
   colour: ColourRole;
   icon: string; // a letter or emoji
   prompts: Prompt[];
-  promptSchedule: PromptSchedule;
+  promptSchedule?: PromptSchedule;
   order: number;
   archived: boolean;
 }
@@ -80,7 +81,9 @@ export interface Task extends Shared {
   priority: Priority;
   categoryId: string | null;
   repeatRule: RepeatRule | null;
-  reminderIds: string[]; // phase 3
+  reminderIds: string[]; // legacy, unused
+  /** Missing or null = no reminder. */
+  remind?: TaskRemind | null;
   subtasks: Subtask[];
   doneAt: number | null;
 }

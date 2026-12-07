@@ -318,7 +318,6 @@
     "journalLinks": "Tautan jurnal",
     "entries_other": "{{count}} catatan",
     "reminder": "Pengingat",
-    "phase3": "Fase 3",
     "logEntry": "Catat di jurnal",
     "doneToast": "Selesai: {{title}}",
     "noNotes": "Tanpa catatan",
@@ -333,7 +332,13 @@
     "pk2": "Prioritas sedang",
     "pk3": "Prioritas tinggi",
     "add": "Tugas baru",
-    "kicker": "{{done}}/{{total}} hari ini · {{overdue}} terlambat · {{open}} terbuka"
+    "kicker": "{{done}}/{{total}} hari ini · {{overdue}} terlambat · {{open}} terbuka",
+    "remindNone": "Tidak ada",
+    "remindAt": "Saat jatuh tempo",
+    "remindMin": "{{n}} menit sebelumnya",
+    "remindHour": "1 jam sebelumnya",
+    "remindDay": "1 hari sebelumnya",
+    "remindCustom": "Waktu lain"
   },
   "year": {
     "title": "Tahun",
@@ -409,7 +414,6 @@
     "everyH": "Setiap {{n}} jam",
     "between": "Antara",
     "days": "Hari",
-    "reminderNote": "Notifikasi hadir di fase 3",
     "archive": "Arsipkan",
     "unarchive": "Pulihkan",
     "archived": "Diarsipkan",
@@ -423,5 +427,23 @@
     "noDays": "tanpa hari",
     "scale": "1–5",
     "scaleToggle": "Skala 1–5 untuk “{{q}}”"
+  },
+  "reminders": {
+    "fallback": "Pengingat",
+    "due": "Jatuh tempo {{when}}",
+    "journalTitle": "Saatnya mencatat",
+    "journalBody": "Apa yang baru saja selesai?",
+    "title": "Notifikasi",
+    "switch": "Notifikasi di perangkat ini",
+    "needsInstall": "Buka roseatsix dari ikon Layar Utama untuk menyalakannya",
+    "denied": "Diblokir di pengaturan browser",
+    "unsupported": "Browser ini tidak bisa menerima notifikasi",
+    "notConfigured": "Kunci push belum disiapkan",
+    "test": "Kirim pengingat uji",
+    "testSent": "Pengingat uji · tiba dalam 1–2 menit",
+    "testTitle": "Pengingat uji",
+    "testBody": "Notifikasi berfungsi",
+    "journal": "Pengingat jurnal",
+    "failed": "Gagal mengubah notifikasi: {{msg}}"
   }
 }

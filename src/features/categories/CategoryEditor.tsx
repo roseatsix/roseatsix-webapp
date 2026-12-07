@@ -4,26 +4,18 @@ import { useNavigate, useParams } from 'react-router';
 import { useCategories, useEntriesBetween, useNow } from '../../app/data';
 import { useReady } from '../../app/session';
 import { useToast } from '../../app/toast';
-import { bareInput, Group, GroupRow } from '../../components/Group';
+import { bareInput } from '../../components/Group';
 import { DragIcon, MinusIcon, PlusIcon } from '../../components/Icons';
 import { PageSky, TopBar } from '../../components/TopBar';
 import { newId } from '../../db/ops';
 import { buildDayLog } from '../../domain/journal';
 import { COLOUR_ROLES, isScale, type JournalCategory, type Prompt } from '../../domain/types';
-import { fmtDur, fmtNumber, weekdayNames } from '../../i18n/format';
-import { PickerPill } from '../capture/Pickers';
+import { fmtDur, fmtNumber } from '../../i18n/format';
 
 const ROW = 50;
 const rise = (d: number) => ({ animation: `rise .6s cubic-bezier(.2,.8,.2,1) ${d}s both` });
 
 /** "Mon–Fri" for a run of 3+ days, else "Mon, Wed". */
-function daysLabel(days: number[], names: string[], none: string) {
-  const s = [...days].sort();
-  if (s.length === 0) return none;
-  const run = s.length >= 3 && s.every((d, i) => i === 0 || d === s[i - 1] + 1);
-  return run ? `${names[s[0]]}–${names[s[s.length - 1]]}` : s.map((d) => names[d]).join(', ');
-}
-
 /** Journal category editor (design CategoryS). */
 export function CategoryEditor() {
   const { id } = useParams();
@@ -36,13 +28,12 @@ export function CategoryEditor() {
   const now = useNow();
   const [cat, setCat] = useState<JournalCategory | null>(null);
   const [focusId, setFocusId] = useState<string | null>(null);
-  const [editTimes, setEditTimes] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [drag, setDrag] = useState<{ id: string; start: number; dy: number } | null>(null);
 
   useEffect(() => {
     if (cat || !cats.loaded) return;
-    if (isNew) setCat({ name: '', colour: 'accent', icon: '', prompts: [], promptSchedule: { everyMinutes: null, from: '09:00', to: '17:00', days: [1, 2, 3, 4, 5] }, order: cats.list.length, archived: false });
+    if (isNew) setCat({ name: '', colour: 'accent', icon: '', prompts: [], order: cats.list.length, archived: false });
     else if (id && cats.byId.has(id)) setCat(cats.byId.get(id)!.data);
   }, [cat, cats, id, isNew]);
 
@@ -79,8 +70,6 @@ export function CategoryEditor() {
     setPrompts([...prompts, p]);
     setFocusId(p.id);
   };
-  const names = weekdayNames('short');
-  const sched = cat.promptSchedule;
   const name = cat.name.trim();
 
   const save = async () => {
@@ -175,40 +164,6 @@ export function CategoryEditor() {
           <span aria-hidden="true"><PlusIcon size={20} /></span>{t('category.addPrompt')}
         </button>
       </section>
-
-      <Group style={rise(0.19)}>
-        <GroupRow label={t('category.remind')}>
-          <PickerPill muted text={sched.everyMinutes === null ? t('category.off') : t('category.everyH', { n: sched.everyMinutes / 60 })}>
-            <select aria-label={t('category.remind')} value={String(sched.everyMinutes)} onChange={(e) => set({ promptSchedule: { ...sched, everyMinutes: e.target.value === 'null' ? null : Number(e.target.value) } })}>
-              {[null, 60, 120, 180].map((m) => <option key={String(m)} value={String(m)}>{m === null ? t('category.off') : t('category.everyH', { n: m / 60 })}</option>)}
-            </select>
-          </PickerPill>
-        </GroupRow>
-        {sched.everyMinutes !== null && (
-          <GroupRow label={t('category.between')} onClick={() => setEditTimes(!editTimes)}
-            value={t('category.betweenValue', { from: sched.from, to: sched.to, days: daysLabel(sched.days, names, t('category.noDays')) })} chevron />
-        )}
-        {sched.everyMinutes !== null && editTimes && (
-          <div className="flex flex-col gap-2 px-4 py-3">
-            <div className="flex items-center gap-2">
-              <PickerPill text={sched.from}><input type="time" aria-label={t('event.start')} value={sched.from} onChange={(e) => set({ promptSchedule: { ...sched, from: e.target.value } })} /></PickerPill>
-              <span className="text-muted">–</span>
-              <PickerPill text={sched.to}><input type="time" aria-label={t('event.end')} value={sched.to} onChange={(e) => set({ promptSchedule: { ...sched, to: e.target.value } })} /></PickerPill>
-            </div>
-            <div role="group" aria-label={t('category.days')} className="grid grid-cols-7">
-              {weekdayNames('narrow').map((dn, i) => {
-                const on = sched.days.includes(i);
-                return (
-                  <button key={i} aria-pressed={on} onClick={() => set({ promptSchedule: { ...sched, days: on ? sched.days.filter((x) => x !== i) : [...sched.days, i].sort() } })} className="flex h-11 items-center justify-center">
-                    <span className={`flex size-[34px] items-center justify-center rounded-full text-[13px] font-bold ${on ? 'bg-accent text-on' : 'bg-fill'}`}>{dn}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </Group>
-      {sched.everyMinutes !== null && <p className="relative m-0 -mt-1.5 px-4 text-[12px] text-muted">{t('category.reminderNote')}</p>}
 
       {!isNew && (
         <button onClick={() => void archive()} className={`relative min-h-11 self-center rounded-full px-5 text-[15px] font-bold ${cat.archived ? 'text-accent' : 'text-hol'}`}>

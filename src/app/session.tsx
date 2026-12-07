@@ -38,6 +38,8 @@ export interface Vault {
   state: VaultState;
   repo: Repo | null;
   engine: SyncEngine | null;
+  /** The unlocked data key (non-extractable), for features that seal data outside the sync engine. */
+  key: CryptoKey | null;
   /** Store the unlocked key on this device and start syncing. */
   unlocked: (key: CryptoKey) => Promise<void>;
   /** Delete the key and the decrypted local copy from this device. */
@@ -54,15 +56,15 @@ export function useVault(): Vault {
 /** Only inside the unlocked app. */
 export function useReady() {
   const v = useVault();
-  if (!v.repo || !v.engine) throw new Error('vault not ready');
-  return { ...v, repo: v.repo, engine: v.engine };
+  if (!v.repo || !v.engine || !v.key) throw new Error('vault not ready');
+  return { ...v, repo: v.repo, engine: v.engine, key: v.key };
 }
 
 export function VaultProvider({ uid, children }: { uid: string; children: ReactNode }) {
   const db = useMemo(() => new RoseDB(dbNameFor(uid)), [uid]);
   const remote = useMemo(() => new FirestoreRemote(firestore, uid), [uid]);
   const [state, setState] = useState<VaultState>({ kind: 'loading' });
-  const [live, setLive] = useState<{ repo: Repo; engine: SyncEngine } | null>(null);
+  const [live, setLive] = useState<{ repo: Repo; engine: SyncEngine; key: CryptoKey } | null>(null);
   const [attempt, setAttempt] = useState(0);
   const stopRef = useRef<() => void>(() => {});
 
@@ -106,7 +108,7 @@ export function VaultProvider({ uid, children }: { uid: string; children: ReactN
         window.removeEventListener('online', onOnline);
         document.removeEventListener('visibilitychange', onVisible);
       };
-      setLive({ repo, engine });
+      setLive({ repo, engine, key });
       setState({ kind: 'ready' });
     },
     [db, remote, uid]
@@ -141,6 +143,7 @@ export function VaultProvider({ uid, children }: { uid: string; children: ReactN
     state,
     repo: live?.repo ?? null,
     engine: live?.engine ?? null,
+    key: live?.key ?? null,
     unlocked: async (key) => {
       await saveDeviceKey(db, key);
       start(key);

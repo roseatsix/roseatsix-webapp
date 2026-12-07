@@ -1,0 +1,12 @@
+# roseatsix reminder sender: every minute, find due reminders in Firestore and push them via FCM.
+# Secret (never committed): npx wrangler secret put SERVICE_ACCOUNT   (paste the Firebase service-account JSON)
+name = "roseatsix-reminders"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+workers_dev = false
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+FIREBASE_PROJECT_ID = "roseatsix"

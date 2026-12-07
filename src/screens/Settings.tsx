@@ -9,21 +9,25 @@ import { ThemePreview } from '../components/Garden';
 import { SPECIES, type BuddyChoice } from '../theme/mascot';
 import { CheckIcon, SyncIcon } from '../components/Icons';
 import { Card, Pill, Row, ScreenHeader, Stat, Switch } from '../components/ui';
-import { auth, signOut } from '../firebase/init';
+import { auth, firestore, signOut } from '../firebase/init';
+import { disablePush } from '../push/push';
 import { deviceLang, LANGS } from '../i18n';
 import { fmtDateTime, fmtNumber } from '../i18n/format';
 import { THEMES } from '../theme/themes';
+import { NotificationsSection } from '../features/reminders/NotificationsSection';
 
 export function Settings() {
   const { t } = useTranslation();
   const { settings, update } = useSettings();
-  const { engine, remote, removeFromDevice } = useReady();
+  const { engine, remote, removeFromDevice, db, uid } = useReady();
   const status = useSyncStatus(engine);
   const darkThemes = THEMES.filter((th) => th.dark);
   const blocked = status.pending > 0;
 
   const leave = async (signOutToo: boolean) => {
     if (blocked) return;
+    // Stop pushes to this device before its key and local copy are removed.
+    if ((await db.device.get('push'))?.v === true) await disablePush(db, firestore, uid).catch(() => undefined);
     await removeFromDevice();
     if (signOutToo) await signOut();
   };
@@ -90,6 +94,8 @@ export function Settings() {
           </select>
         </Row>
       </Card>
+
+      <NotificationsSection />
 
       <h2 className="m-0 mt-2 px-1 text-[20px] font-extrabold">{t('settings.sync')}</h2>
       <Card large className="flex flex-col gap-4 p-4">

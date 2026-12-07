@@ -12,6 +12,8 @@ import type { Priority, RepeatRule, Subtask, Task } from '../../domain/types';
 import { fmtDay, fmtNumber, fmtTime, weekdayNames } from '../../i18n/format';
 import { fromInputs, toDateInput, toTimeInput } from './inputs';
 import { CategoryChips, PickerPill } from './Pickers';
+import { REMIND_BEFORE } from '../../domain/reminders';
+import { beforeLabel } from '../reminders/remindLabel';
 
 export interface TaskPrefill {
   editId?: string;
@@ -45,6 +47,10 @@ export function TaskForm({ prefill, onDone, registerSave }: {
   const [newSub, setNewSub] = useState('');
   const [notes, setNotes] = useState('');
   const [tags, setTags] = useState('');
+  // Reminder: 'none', 'b<minutes before>' or 'custom' (+ customAt as date and time inputs).
+  const [remind, setRemind] = useState('none');
+  const [customDate, setCustomDate] = useState('');
+  const [customTime, setCustomTime] = useState('09:00');
 
   useEffect(() => {
     if (!prefill.editId) return;
@@ -65,6 +71,11 @@ export function TaskForm({ prefill, onDone, registerSave }: {
         setSubtasks(x.subtasks);
         setNotes(x.notes);
         setTags(x.tags.map((g) => `#${g}`).join(' '));
+        if (x.remind && 'at' in x.remind) {
+          setRemind('custom');
+          setCustomDate(toDateInput(x.remind.at));
+          setCustomTime(toTimeInput(x.remind.at));
+        } else if (x.remind) setRemind(`b${x.remind.before}`);
       }
       setLoaded(true);
     });
@@ -77,6 +88,8 @@ export function TaskForm({ prefill, onDone, registerSave }: {
       const repeatRule: RepeatRule | null = freq === 'never' || !date ? null : { freq, interval: Math.max(1, every), ...(freq === 'weekly' && weekdays.length ? { weekdays } : {}) };
       const task: Task = {
         reminderIds: base?.reminderIds ?? [],
+        remind: remind === 'custom' ? (customDate ? { at: fromInputs(customDate, customTime || '09:00') } : null)
+          : remind.startsWith('b') && dueAt !== null ? { before: Number(remind.slice(1)) } : null,
         links: base?.links ?? [],
         doneAt: base?.doneAt ?? null,
         title: title.trim(),
@@ -95,7 +108,7 @@ export function TaskForm({ prefill, onDone, registerSave }: {
       onDone(id);
     };
     registerSave(loaded ? save : null, loaded && title.trim().length > 0);
-  }, [base, catId, date, every, freq, loaded, newSub, notes, onDone, prefill.editId, priority, registerSave, repo, subtasks, t, tags, time, title, toast, weekdays]);
+  }, [base, catId, date, every, freq, loaded, newSub, notes, onDone, prefill.editId, priority, registerSave, repo, subtasks, t, tags, time, title, toast, weekdays, remind, customDate, customTime]);
 
   const days = weekdayNames('narrow');
   const addSub = () => {
@@ -171,7 +184,31 @@ export function TaskForm({ prefill, onDone, registerSave }: {
             })}
           </div>
         )}
-        <GroupRow label={t('tasks.reminder')} value={t('tasks.phase3')} />
+        <GroupRow label={t('tasks.reminder')}>
+          <PickerPill muted={remind === 'none'} text={remind === 'custom' ? t('tasks.remindCustom') : remind.startsWith('b') && date ? beforeLabel(t, Number(remind.slice(1))) : t('tasks.remindNone')}>
+            <select aria-label={t('tasks.reminder')} value={remind.startsWith('b') && !date ? 'none' : remind}
+              onChange={(e) => {
+                setRemind(e.target.value);
+                if (e.target.value === 'custom' && !customDate) setCustomDate(date || toDateInput(Date.now()));
+              }}>
+              <option value="none">{t('tasks.remindNone')}</option>
+              {date && REMIND_BEFORE.map((n) => <option key={n} value={`b${n}`}>{beforeLabel(t, n)}</option>)}
+              <option value="custom">{t('tasks.remindCustom')}</option>
+            </select>
+          </PickerPill>
+        </GroupRow>
+        {remind === 'custom' && (
+          <GroupRow label={t('tasks.remindCustom')}>
+            <span className="flex items-center gap-1.5">
+              <PickerPill text={customDate ? fmtDay(t, fromInputs(customDate), Date.now()) : '—'}>
+                <input type="date" aria-label={t('capture.due')} value={customDate} onChange={(e) => setCustomDate(e.target.value)} />
+              </PickerPill>
+              <PickerPill text={customTime}>
+                <input type="time" aria-label={t('capture.time')} value={customTime} onChange={(e) => setCustomTime(e.target.value)} />
+              </PickerPill>
+            </span>
+          </GroupRow>
+        )}
       </Group>
       <Group>
         <div className="px-4 pt-3 pb-1 text-[15px] font-extrabold">{t('capture.subtasks')}</div>

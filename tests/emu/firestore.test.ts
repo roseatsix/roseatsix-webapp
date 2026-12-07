@@ -77,6 +77,35 @@ describe('security rules', () => {
   });
 });
 
+describe('reminder and device rules', () => {
+  const rem = (p: Record<string, unknown> = {}) => ({ fireAt: 1765000000000, repeat: null, payload: { iv: 'AAAAAAAAAAAAAAAA', ct: 'abcd' }, updatedAt: serverTimestamp(), ...p });
+
+  it('reminders: owner only, plaintext limited to fireAt and repeat, hard delete allowed', async () => {
+    const a = fsFor('alice');
+    const ref = doc(a, 'users/alice/reminders/t-1');
+    await assertSucceeds(setDoc(ref, rem()));
+    await assertSucceeds(setDoc(ref, rem({ repeat: 'j1|120|09:00|17:00|12345|Asia/Jakarta' })));
+    await assertFails(setDoc(ref, rem({ title: 'Pay electricity' })));
+    await assertFails(setDoc(ref, rem({ fireAt: 'soon' })));
+    await assertFails(setDoc(ref, rem({ repeat: 7 })));
+    await assertFails(setDoc(ref, rem({ updatedAt: Timestamp.now() })));
+    await assertFails(setDoc(ref, rem({ payload: { iv: 'AAAAAAAAAAAAAAAA', ct: 'x', t: 'leak' } })));
+    await assertFails(setDoc(doc(fsFor('bob'), 'users/alice/reminders/t-2'), rem()));
+    await assertFails(getDoc(doc(fsFor('bob'), 'users/alice/reminders/t-1')));
+    await assertSucceeds(deleteDoc(ref));
+  });
+
+  it('devices: owner only, token and server time only', async () => {
+    const a = fsFor('alice');
+    const ref = doc(a, 'users/alice/devices/d1');
+    await assertSucceeds(setDoc(ref, { token: 'fcm-token', updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(ref, { token: 'fcm-token', updatedAt: serverTimestamp(), name: 'iPhone' }));
+    await assertFails(setDoc(ref, { token: '', updatedAt: serverTimestamp() }));
+    await assertFails(getDoc(doc(fsFor('bob'), 'users/alice/devices/d1')));
+    await assertSucceeds(deleteDoc(ref));
+  });
+});
+
 describe('sync over the Firestore emulator', () => {
   it('two devices sync through Firestore and the stored documents are ciphertext only', async () => {
     const fs = fsFor('alice');

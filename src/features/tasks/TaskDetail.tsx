@@ -15,6 +15,7 @@ import { fmtDay, fmtNumber, fmtPct, fmtTime } from '../../i18n/format';
 import { useCapture } from '../capture/CaptureProvider';
 import { DoneBloom } from './Bloom';
 import { useCompleteTask } from './TaskRow';
+import { remindLabel } from '../reminders/remindLabel';
 
 const rise = (d: number) => ({ animation: `rise .6s cubic-bezier(.2,.8,.2,1) ${d}s both` });
 const cardCls = 'rounded-[26px] border border-border bg-card';
@@ -84,7 +85,7 @@ export function TaskDetail() {
       <Group style={rise(0.12)}>
         <GroupRow label={t('capture.due')} onClick={edit} chevron muted={x.dueAt === null}
           value={<span className={overdue ? 'font-semibold text-hol' : ''}>{x.dueAt === null ? t('capture.noDue') : `${fmtDay(t, x.dueAt, now)}${x.allDay ? '' : `, ${fmtTime(x.dueAt)}`}`}</span>} />
-        <GroupRow label={t('tasks.reminder')} value={t('tasks.phase3')} />
+        <GroupRow label={t('tasks.reminder')} onClick={edit} chevron muted={!x.remind} value={remindLabel(t, x.remind, now)} />
         <GroupRow label={t('capture.repeat')} onClick={edit} chevron
           value={x.repeatRule ? t(`repeat.everyN_${x.repeatRule.freq}`, { count: x.repeatRule.interval }) : t('repeat.never')} />
       </Group>

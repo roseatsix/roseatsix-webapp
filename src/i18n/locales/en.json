@@ -323,7 +323,6 @@
     "entries_one": "{{count}} entry",
     "entries_other": "{{count}} entries",
     "reminder": "Reminder",
-    "phase3": "Phase 3",
     "logEntry": "Log in journal",
     "doneToast": "Done: {{title}}",
     "noNotes": "No notes",
@@ -338,7 +337,13 @@
     "pk2": "Medium priority",
     "pk3": "High priority",
     "add": "New task",
-    "kicker": "{{done}}/{{total}} today · {{overdue}} overdue · {{open}} open"
+    "kicker": "{{done}}/{{total}} today · {{overdue}} overdue · {{open}} open",
+    "remindNone": "None",
+    "remindAt": "At due time",
+    "remindMin": "{{n}} min before",
+    "remindHour": "1 hour before",
+    "remindDay": "1 day before",
+    "remindCustom": "Custom time"
   },
   "year": {
     "title": "Year",
@@ -415,7 +420,6 @@
     "everyH": "Every {{n}} h",
     "between": "Between",
     "days": "Days",
-    "reminderNote": "Notifications arrive in phase 3",
     "archive": "Archive",
     "unarchive": "Restore",
     "archived": "Archived",
@@ -429,5 +433,23 @@
     "noDays": "no days",
     "scale": "1–5",
     "scaleToggle": "1–5 scale for “{{q}}”"
+  },
+  "reminders": {
+    "fallback": "Reminder due",
+    "due": "Due {{when}}",
+    "journalTitle": "Time to log",
+    "journalBody": "What did you just finish?",
+    "title": "Notifications",
+    "switch": "Notifications on this device",
+    "needsInstall": "Open roseatsix from the Home Screen icon to turn these on",
+    "denied": "Blocked in this browser’s settings",
+    "unsupported": "This browser can’t receive notifications",
+    "notConfigured": "Push key not set up yet",
+    "test": "Send test reminder",
+    "testSent": "Test reminder · arrives in 1–2 min",
+    "testTitle": "Test reminder",
+    "testBody": "Notifications work",
+    "journal": "Journal reminder",
+    "failed": "Couldn’t change notifications: {{msg}}"
   }
 }

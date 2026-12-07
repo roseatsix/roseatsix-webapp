@@ -288,4 +288,45 @@ describe('phase 2: journal, tasks, year, categories, search', () => {
     expect(el.textContent).toContain('Edit event');
     expect((el.querySelector('input[placeholder="Event title"]') as HTMLInputElement).value).toBe('Dinner with Sari');
   });
+
+  it('sets a task reminder in capture and shows it on the task page', async () => {
+    const pick = (sel: HTMLSelectElement, v: string) => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(sel, v);
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    await render('/');
+    await act(async () => (el.querySelector('button[aria-label="Quick capture"]') as HTMLElement).click());
+    await wait();
+    await act(async () => byText('Task')!.click());
+    await wait();
+    setInput(el.querySelector('input[placeholder="What needs doing?"]')!, 'Pay electricity');
+    setInput(el.querySelector('input[type="date"]')!, '2030-01-02');
+    await wait();
+    await act(async () => pick(el.querySelector('select[aria-label="Reminder"]')!, 'b15'));
+    await wait();
+    expect(el.textContent).toContain('15 min before');
+    await act(async () => (el.querySelector('button[aria-label="Save"]') as HTMLElement).click());
+    await wait();
+    const all = (await repo().list('tasks')) as { id: string; data: { title: string; remind?: unknown } }[];
+    const task = all.find((x) => x.data.title === 'Pay electricity')!;
+    expect(task.data.remind).toEqual({ before: 15 });
+    await render(`/tasks/${task.id}`);
+    expect(el.textContent).toContain('15 min before');
+  });
+
+  it('has one journal reminder in Settings, none per category', async () => {
+    await render('/journal/categories/cat-eat');
+    expect(el.textContent).not.toContain('Remind');
+    await render('/settings');
+    expect(el.textContent).toContain('Notifications on this device');
+    const sel = el.querySelector('select[aria-label="Journal reminder"]') as HTMLSelectElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(sel, '120');
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await wait();
+    const st = (await repo().list('settings')) as { data: { journalReminder?: { every: number; days: number[] } } }[];
+    expect(st[0].data.journalReminder).toMatchObject({ every: 120, from: '09:00', to: '17:00', days: [1, 2, 3, 4, 5] });
+    expect(el.textContent).toContain('Every 2 h');
+  });
 });

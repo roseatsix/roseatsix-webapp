@@ -1,5 +1,5 @@
 
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useCategories, useEntriesBetween, useNow, useTasks } from '../../app/data';
@@ -29,6 +29,16 @@ export function JournalScreen() {
   const desktop = useIsDesktop();
   const { settings } = useSettings();
   const capture = useCapture();
+  // Opened from the journal reminder notification: go straight to logging.
+  const logNow = params.get('log') === '1';
+  useEffect(() => {
+    if (!logNow) return;
+    setParams((p) => {
+      p.delete('log');
+      return p;
+    }, { replace: true });
+    capture.open({ kind: 'journal' });
+  }, [logNow, capture, setParams]);
   const mood = useBuddyMood();
   const cats = useCategories();
   const tasks = useTasks();

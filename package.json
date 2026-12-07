@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "npm run tokens && tsc -b && vite build",
+    "build": "npm run tokens && tsc -b && tsc -p tsconfig.sw.json --noEmit && vite build",
     "preview": "vite preview",
     "tokens": "node scripts/build-tokens.mjs",
     "test": "vitest run",

@@ -49,6 +49,33 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Reminder schedule for the Cloudflare Worker: plaintext fire time and repeat rule only;
+    // title, body and link are sealed in payload. Hard deletes are fine: reminders are derived data.
+    match /users/{uid}/reminders/{rid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && rid.size() <= 80
+        && request.resource.data.keys().hasOnly(['fireAt', 'repeat', 'payload', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['fireAt', 'repeat', 'payload', 'updatedAt'])
+        && request.resource.data.fireAt is int
+        && (request.resource.data.repeat == null
+            || (request.resource.data.repeat is string && request.resource.data.repeat.size() <= 120))
+        && request.resource.data.updatedAt == request.time
+        && validPayload(request.resource.data.payload)
+        && request.resource.data.payload.ct.size() <= 3000;
+    }
+
+    // One FCM push token per device (not user content).
+    match /users/{uid}/devices/{did} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && did.size() <= 64
+        && request.resource.data.keys().hasOnly(['token', 'updatedAt'])
+        && request.resource.data.token is string
+        && request.resource.data.token.size() > 0 && request.resource.data.token.size() <= 4096
+        && request.resource.data.updatedAt == request.time;
+    }
+
     match /users/{uid}/{coll}/{id} {
       allow read: if isOwner(uid) && synced(coll);
       allow create: if isOwner(uid) && synced(coll) && validRecord(id, 0, null);

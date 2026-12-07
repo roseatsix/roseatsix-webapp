@@ -15,7 +15,7 @@ Personal daily-driver app (journal + tasks, finance, home inventory, document to
 
 ## Rules
 
-- **Never store plaintext user content in Firestore or Google Drive.** Everything except `id`, `createdAt`, `updatedAt`, `deleted`, `version` and reminder `fireAt`/`repeat`/`targetRef` goes inside the encrypted `payload` (AES-256-GCM, Web Crypto).
+- **Never store plaintext user content in Firestore or Google Drive.** Everything except `id`, `createdAt`, `updatedAt`, `deleted`, `version` and reminder `fireAt`/`repeat`/`targetRef` goes inside the encrypted `payload` (AES-256-GCM, Web Crypto). Device FCM tokens (`devices` docs) are readable too; they are not user content. Google Calendar imports stay on the device (Dexie only).
 - Write tests for the crypto and sync code before features that depend on them.
 - No hard-coded UI strings: every label goes through i18n. Dates, numbers and money use `Intl` with the current locale (currency default IDR).
 - Offline-first: every screen must work with no network.

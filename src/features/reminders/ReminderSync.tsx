@@ -1,0 +1,81 @@
+import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useReady } from '../../app/session';
+import { useSettings } from '../../app/settings';
+import { desiredReminders } from '../../domain/reminders';
+import type { Task } from '../../domain/types';
+import { firestore } from '../../firebase/init';
+import { fmtDay, fmtTime } from '../../i18n/format';
+import { refreshPush } from '../../push/push';
+import { FirestoreReminderStore } from '../../sync/firestoreReminders';
+import { reconcileReminders } from './reconcile';
+
+/**
+ * Keeps users/{uid}/reminders in step with tasks and the journal reminder setting. Runs after the
+ * first successful sync (so it never works from a half-loaded copy) and a moment after each change.
+ */
+export function ReminderSync() {
+  const { t } = useTranslation();
+  const { repo, engine, key, uid, db } = useReady();
+  const { settings } = useSettings();
+  const latest = useRef({ t, journal: settings.journalReminder });
+  latest.current = { t, journal: settings.journalReminder };
+
+  useEffect(() => {
+    const store = new FirestoreReminderStore(firestore, uid);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let busy = false;
+    let again = false;
+    const run = async () => {
+      if (busy) return void (again = true);
+      if (!navigator.onLine || engine.getStatus().lastSyncAt === null) return;
+      busy = true;
+      try {
+        const now = Date.now();
+        const { t, journal } = latest.current;
+        const tasks = (await repo.list<Task>('tasks')).map((r) => ({ id: r.id, task: r.data }));
+        const desired = desiredReminders({
+          tasks, journal, now,
+          tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+          text: {
+            taskBody: (task) => (task.dueAt === null ? '' : t('reminders.due', { when: task.allDay ? fmtDay(t, task.dueAt, now) : `${fmtDay(t, task.dueAt, now)} · ${fmtTime(task.dueAt)}` })),
+            journalTitle: t('reminders.journalTitle'),
+            journalBody: t('reminders.journalBody')
+          }
+        });
+        await reconcileReminders(store, key, uid, desired, now);
+      } catch (e) {
+        console.warn('roseatsix: reminders not updated', e);
+      } finally {
+        busy = false;
+        if (again) {
+          again = false;
+          soon();
+        }
+      }
+    };
+    const soon = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => void run(), 1500);
+    };
+    let synced = engine.getStatus().lastSyncAt !== null;
+    const offSync = engine.subscribe((s) => {
+      if (!synced && s.lastSyncAt !== null) {
+        synced = true;
+        soon();
+        void refreshPush(db, firestore, uid).catch(() => undefined);
+      }
+    });
+    const offChange = repo.onChange(soon);
+    window.addEventListener('online', soon);
+    soon();
+    return () => {
+      clearTimeout(timer);
+      offSync();
+      offChange();
+      window.removeEventListener('online', soon);
+    };
+  }, [db, engine, key, repo, uid]);
+
+  return null;
+}
