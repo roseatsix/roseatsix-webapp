@@ -51,7 +51,19 @@
     "addSubtask": "Add subtask",
     "subtaskPlaceholder": "Subtask",
     "saved": "Saved",
-    "needText": "Write something first"
+    "needText": "Write something first",
+    "newExpense": "New expense",
+    "scanBarcode": "Scan barcode",
+    "scanReceipt": "Scan receipt",
+    "hintExpense": "Amount keypad first, then a category",
+    "hintScan": "Camera opens; a known item adds one more",
+    "hintReceipt": "Photo, then check the items it read",
+    "nowAt": "Now · {{time}}",
+    "interval": "Interval",
+    "dueDate": "Date",
+    "repeatOn": "On",
+    "clear": "Clear",
+    "tagsRow": "Tags"
   },
   "today": {
     "title": "Today",
@@ -81,7 +93,25 @@
     "notLogged": "not logged",
     "events": "events",
     "tasksDue": "tasks due",
-    "openJournal": "Journal"
+    "openJournal": "Journal",
+    "left": "{{count}} left",
+    "journalLast": "Journal · last {{time}}",
+    "journalLastEntry": "Journal · last entry {{time}}",
+    "loggedToday": "Logged today",
+    "loggedSub_one": "{{count}} entry · {{dur}} not logged",
+    "loggedSub_other": "{{count}} entries · {{dur}} not logged",
+    "comingUp7": "Coming up · 7 d",
+    "comingUp14": "Coming up · 14 days",
+    "typeEnter": "Type and press Enter",
+    "searchEverything": "Search everything",
+    "kindEvent": "Event",
+    "kindTask": "Task",
+    "kindHoliday": "Holiday",
+    "todayLog": "Today's log",
+    "openJournalLink": "Open journal",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items",
+    "nothing": "0 items"
   },
   "placeholder": {
     "phase": "Build phase {{n}}"
@@ -244,7 +274,14 @@
     "uncategorized": "No category",
     "mood": "Mood {{n}}",
     "linkedTask": "Task: {{title}}",
-    "share": "{{pct}}"
+    "share": "{{pct}}",
+    "dayMeta_one": "{{count}} entry · {{dur}} logged",
+    "dayMeta_other": "{{count}} entries · {{dur}} logged",
+    "logNow": "Log now",
+    "catsPrompts": "Categories and prompts",
+    "dayTitle": "Day",
+    "prevDay": "Previous day",
+    "nextDay": "Next day"
   },
   "priority": {
     "0": "None",
@@ -293,7 +330,12 @@
     "noCategory": "No category",
     "repeats": "Repeats",
     "links": "Links",
-    "doneAt": "Done {{when}}"
+    "doneAt": "Done {{when}}",
+    "pk1": "Low priority",
+    "pk2": "Medium priority",
+    "pk3": "High priority",
+    "add": "New task",
+    "kicker": "{{done}}/{{total}} today · {{overdue}} overdue · {{open}} open"
   },
   "year": {
     "title": "Year",
@@ -312,7 +354,11 @@
     "openDay": "Open journal day",
     "noEvents": "0 events",
     "cuti": "Collective leave",
-    "noHolidayData": "No holiday data for {{year}}"
+    "noHolidayData": "No holiday data for {{year}}",
+    "ah": "{{years}} AH",
+    "legendEvents": "Events",
+    "legendHolidays": "Holidays",
+    "legendHijri": "Hijri"
   },
   "event": {
     "new": "New event",
@@ -373,6 +419,10 @@
     "statsMonth": "{{entries}} entries · {{dur}} logged this month",
     "statEntries": "Entries this month",
     "statTime": "Logged this month",
-    "confirmArchive": "Tap again to archive"
+    "confirmArchive": "Tap again to archive",
+    "drag": "Reorder “{{q}}”",
+    "namePlaceholder": "Name",
+    "betweenValue": "{{from}} – {{to}}, {{days}}",
+    "noDays": "no days"
   }
 }

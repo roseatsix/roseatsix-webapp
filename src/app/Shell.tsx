@@ -1,9 +1,9 @@
 import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { NavLink, useNavigate } from 'react-router';
+import { NavLink } from 'react-router';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Bloom } from '../components/Garden';
-import { HomeIcon, JournalIcon, MoneyIcon, PlusIcon, SettingsIcon, TaskIcon, TodayIcon, ToolsIcon } from '../components/Icons';
+import { HomeIcon, JournalIcon, MoneyIcon, PlusIcon, SettingsIcon, TodayIcon, ToolsIcon } from '../components/Icons';
 import { Pill } from '../components/ui';
 import { useCapture } from '../features/capture/CaptureProvider';
 import { useSettings } from './settings';
@@ -15,8 +15,6 @@ const TABS = [
   { to: '/home', key: 'nav.home', Icon: HomeIcon },
   { to: '/tools', key: 'nav.tools', Icon: ToolsIcon }
 ] as const;
-// Desktop sidebar adds Tasks after Today.
-const SIDEBAR = [TABS[0], { to: '/tasks', key: 'nav.tasks', Icon: TaskIcon }, ...TABS.slice(1)] as const;
 
 function UpdateBanner() {
   const { t } = useTranslation();
@@ -39,7 +37,6 @@ export function Shell({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const { theme } = useSettings();
   const capture = useCapture();
-  const navigate = useNavigate();
   const openCapture = () => capture.open({ kind: 'journal' });
 
   useEffect(() => {
@@ -50,13 +47,14 @@ export function Shell({ children }: { children: ReactNode }) {
         e.preventDefault();
         capture.open({ kind: 'journal' });
       } else if (k === 'j') {
+        // Log now (design desktop Journal)
         e.preventDefault();
-        navigate('/journal');
+        capture.open({ kind: 'journal' });
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [capture, navigate]);
+  }, [capture]);
 
   return (
     <div className="flex min-h-dvh">
@@ -73,7 +71,7 @@ export function Shell({ children }: { children: ReactNode }) {
           {t('nav.new')} <span className="text-[13px] font-semibold opacity-75">{navigator.platform.startsWith('Mac') ? '⌘N' : 'Ctrl N'}</span>
         </button>
         <nav aria-label={t('nav.main')} className="flex flex-col gap-1">
-          {SIDEBAR.map(({ to, key, Icon }) => (
+          {TABS.map(({ to, key, Icon }) => (
             <NavLink key={to} to={to} end={to === '/'}
               className={({ isActive }) => `flex h-11 items-center gap-3 rounded-full px-3.5 text-[15px] no-underline ${isActive ? 'bg-tint font-extrabold text-accent' : 'font-semibold text-text'}`}>
               <Icon size={20} />

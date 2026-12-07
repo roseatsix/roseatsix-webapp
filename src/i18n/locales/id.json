@@ -51,7 +51,19 @@
     "addSubtask": "Tambah subtugas",
     "subtaskPlaceholder": "Subtugas",
     "saved": "Tersimpan",
-    "needText": "Tulis sesuatu dulu"
+    "needText": "Tulis sesuatu dulu",
+    "newExpense": "Pengeluaran baru",
+    "scanBarcode": "Pindai barcode",
+    "scanReceipt": "Pindai struk",
+    "hintExpense": "Ketik jumlah dulu, lalu pilih kategori",
+    "hintScan": "Kamera terbuka; barang yang dikenal bertambah satu",
+    "hintReceipt": "Foto, lalu periksa barang yang terbaca",
+    "nowAt": "Sekarang · {{time}}",
+    "interval": "Interval",
+    "dueDate": "Tanggal",
+    "repeatOn": "Pada",
+    "clear": "Hapus",
+    "tagsRow": "Tag"
   },
   "today": {
     "title": "Hari ini",
@@ -81,7 +93,23 @@
     "notLogged": "tidak tercatat",
     "events": "acara",
     "tasksDue": "tugas jatuh tempo",
-    "openJournal": "Jurnal"
+    "openJournal": "Jurnal",
+    "left": "{{count}} tersisa",
+    "journalLast": "Jurnal · terakhir {{time}}",
+    "journalLastEntry": "Jurnal · catatan terakhir {{time}}",
+    "loggedToday": "Tercatat hari ini",
+    "loggedSub_other": "{{count}} catatan · {{dur}} tidak tercatat",
+    "comingUp7": "Mendatang · 7 hr",
+    "comingUp14": "Mendatang · 14 hari",
+    "typeEnter": "Ketik lalu tekan Enter",
+    "searchEverything": "Cari semuanya",
+    "kindEvent": "Acara",
+    "kindTask": "Tugas",
+    "kindHoliday": "Libur",
+    "todayLog": "Log hari ini",
+    "openJournalLink": "Buka jurnal",
+    "items_other": "{{count}} item",
+    "nothing": "0 item"
   },
   "placeholder": {
     "phase": "Fase pembangunan {{n}}"
@@ -243,7 +271,13 @@
     "uncategorized": "Tanpa kategori",
     "mood": "Suasana {{n}}",
     "linkedTask": "Tugas: {{title}}",
-    "share": "{{pct}}"
+    "share": "{{pct}}",
+    "dayMeta_other": "{{count}} catatan · {{dur}} tercatat",
+    "logNow": "Catat sekarang",
+    "catsPrompts": "Kategori dan pertanyaan",
+    "dayTitle": "Hari",
+    "prevDay": "Hari sebelumnya",
+    "nextDay": "Hari berikutnya"
   },
   "priority": {
     "0": "Tidak ada",
@@ -291,7 +325,12 @@
     "noCategory": "Tanpa kategori",
     "repeats": "Berulang",
     "links": "Tautan",
-    "doneAt": "Selesai {{when}}"
+    "doneAt": "Selesai {{when}}",
+    "pk1": "Prioritas rendah",
+    "pk2": "Prioritas sedang",
+    "pk3": "Prioritas tinggi",
+    "add": "Tugas baru",
+    "kicker": "{{done}}/{{total}} hari ini · {{overdue}} terlambat · {{open}} terbuka"
   },
   "year": {
     "title": "Tahun",
@@ -310,7 +349,11 @@
     "openDay": "Buka jurnal hari ini",
     "noEvents": "0 acara",
     "cuti": "Cuti bersama",
-    "noHolidayData": "Belum ada data libur {{year}}"
+    "noHolidayData": "Belum ada data libur {{year}}",
+    "ah": "{{years}} H",
+    "legendEvents": "Acara",
+    "legendHolidays": "Libur",
+    "legendHijri": "Hijriah"
   },
   "event": {
     "new": "Acara baru",
@@ -370,6 +413,10 @@
     "statsMonth": "{{entries}} catatan · {{dur}} tercatat bulan ini",
     "statEntries": "Catatan bulan ini",
     "statTime": "Tercatat bulan ini",
-    "confirmArchive": "Ketuk lagi untuk mengarsipkan"
+    "confirmArchive": "Ketuk lagi untuk mengarsipkan",
+    "drag": "Urutkan “{{q}}”",
+    "namePlaceholder": "Nama",
+    "betweenValue": "{{from}} – {{to}}, {{days}}",
+    "noDays": "tanpa hari"
   }
 }

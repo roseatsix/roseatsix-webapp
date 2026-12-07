@@ -4,16 +4,16 @@ import { Link } from 'react-router';
 import { buddyReact } from '../../app/buddyBus';
 import { useReady } from '../../app/session';
 import { useToast } from '../../app/toast';
-import { CheckIcon } from '../../components/Icons';
 import { completeTask, reopenTask } from '../../db/ops';
 import { isOverdue, subtaskProgress } from '../../domain/tasks';
-import type { JournalCategory, Task } from '../../domain/types';
+import { sameDay } from '../../domain/dates';
+import type { Task } from '../../domain/types';
 import type { LocalRecord } from '../../db/types';
 import { fmtDay, fmtNumber, fmtTime } from '../../i18n/format';
 import { useCapture } from '../capture/CaptureProvider';
-import { CompletionBloom } from './Bloom';
+import { DoneBloom } from './Bloom';
 
-/** Check off a task with the bloom pop, a buddy cheer and an undo / log-it toast. */
+/** Complete a task: buddy cheers, toast offers to log it in the journal. */
 export function useCompleteTask() {
   const { t } = useTranslation();
   const { repo } = useReady();
@@ -27,63 +27,59 @@ export function useCompleteTask() {
   };
 }
 
-export function TaskCheck({ rec, onDone }: { rec: LocalRecord<Task>; onDone?: () => void }) {
+/** Round check (design Spark): ring → theme bloom with a petal burst. Overdue rings are accent. */
+export function TaskCheck({ rec, now, size = 30 }: { rec: LocalRecord<Task>; now: number; size?: number }) {
   const { t } = useTranslation();
   const { repo } = useReady();
   const complete = useCompleteTask();
   const [popping, setPopping] = useState(false);
   const done = rec.data.doneAt !== null;
-  const toggle = async () => {
-    if (done) return reopenTask(repo, rec.id);
+  const overdue = isOverdue(rec.data, now);
+  const toggle = () => {
+    if (done) return void reopenTask(repo, rec.id);
     setPopping(true);
-    // Let the bloom play before the row moves (repeating tasks roll forward, others leave the view).
-    setTimeout(() => {
-      void complete(rec.id, rec.data.title).then(() => setPopping(false));
-      onDone?.();
-    }, 550);
+    // Let the bloom play before the record changes (a repeating task rolls on to its next date).
+    setTimeout(() => void complete(rec.id, rec.data.title).finally(() => setPopping(false)), 600);
   };
-  const on = done || popping;
   return (
-    <button type="button" onClick={() => void toggle()} aria-pressed={done}
+    <button type="button" onClick={toggle} aria-pressed={done}
       aria-label={t(done ? 'tasks.markUndone' : 'tasks.markDone', { title: rec.data.title })}
-      className="relative flex size-11 shrink-0 items-center justify-center">
-      <span className={`flex size-[26px] items-center justify-center rounded-full border-2 transition-colors duration-300 ${on ? 'border-accent bg-accent text-on' : 'border-muted'}`}>
-        {on && !popping && <CheckIcon />}
+      className="relative -m-[7px] flex size-11 shrink-0 items-center justify-center">
+      <span className="flex items-center justify-center" style={{ width: size, height: size }}>
+        {done || popping ? <DoneBloom burst={popping} /> : (
+          <span className={`size-6 rounded-full border-[2.5px] ${overdue ? 'border-accent' : 'border-muted opacity-55'}`} />
+        )}
       </span>
-      {popping && <CompletionBloom />}
     </button>
   );
 }
 
-export function TaskRow({ rec, cat, now, showDay = true }: { rec: LocalRecord<Task>; cat?: LocalRecord<JournalCategory>; now: number; showDay?: boolean }) {
+/** One task line: check, title, meta on the right (design Spark / desktop Main). */
+export function TaskRow({ rec, now, dense, showDay }: { rec: LocalRecord<Task>; now: number; dense?: boolean; showDay?: boolean }) {
   const { t } = useTranslation();
   const x = rec.data;
+  const done = x.doneAt !== null;
   const overdue = isOverdue(x, now);
   const sp = subtaskProgress(x);
-  const done = x.doneAt !== null;
+  let meta = '';
+  let tone = 'text-muted';
+  if (done) { meta = t('common.done'); tone = 'text-health'; }
+  else if (overdue) { meta = t('tasks.overdue'); tone = 'text-hol'; }
+  else if (x.dueAt !== null) {
+    const dayPart = showDay || !sameDay(x.dueAt, now) ? fmtDay(t, x.dueAt, now) : '';
+    meta = [dayPart, x.allDay ? '' : fmtTime(x.dueAt)].filter(Boolean).join(' · ');
+  }
   return (
-    <div className="flex min-h-[60px] items-center gap-1 border-b border-line pr-3 pl-1 last:border-b-0">
-      <TaskCheck rec={rec} />
-      <Link to={`/tasks/${rec.id}`} className="flex min-h-11 min-w-0 flex-1 flex-col justify-center py-2 no-underline">
-        <span className={`truncate text-[16px] font-semibold ${done ? 'text-muted line-through' : ''}`}>
-          {x.priority > 0 && <span className="mr-1 font-extrabold text-hol">{'!'.repeat(x.priority)}</span>}
+    <div className={`flex items-center gap-3 px-[18px] ${dense ? 'min-h-11' : 'min-h-12'}`}>
+      <TaskCheck rec={rec} now={now} />
+      <Link to={`/tasks/${rec.id}`} className="flex min-h-11 min-w-0 flex-1 items-center gap-2 no-underline">
+        <span className={`min-w-0 flex-1 truncate font-semibold transition-colors duration-300 ${dense ? 'text-[15px]' : 'text-[16px]'} ${done ? 'text-muted line-through' : ''}`}>
+          {x.priority >= 2 && !done && <span className="mr-1 text-hol">{'!'.repeat(x.priority - 1)}</span>}
           {x.title}
         </span>
-        <span className="tabular flex flex-wrap items-center gap-x-2 text-[13px] text-muted">
-          {cat && (
-            <span className="flex items-center gap-1 font-bold" style={{ color: `var(--${cat.data.colour})` }}>
-              <span aria-hidden="true" className="size-2 rounded-full" style={{ background: `var(--${cat.data.colour})` }} />{cat.data.name}
-            </span>
-          )}
-          {done && x.doneAt && <span>{t('tasks.doneAt', { when: fmtDay(t, x.doneAt, now) })}</span>}
-          {!done && x.dueAt !== null && (
-            <span className={overdue ? 'font-bold text-hol' : ''}>
-              {showDay || overdue ? fmtDay(t, x.dueAt, now) : ''}{!x.allDay && `${showDay || overdue ? ' · ' : ''}${fmtTime(x.dueAt)}`}
-            </span>
-          )}
-          {x.repeatRule && <span aria-label={t('tasks.repeats')}>↻</span>}
-          {sp.total > 0 && <span>{fmtNumber(sp.done)}/{fmtNumber(sp.total)}</span>}
-        </span>
+        {sp.total > 0 && !done && <span className="tabular shrink-0 text-[12px] font-bold text-muted">{fmtNumber(sp.done)}/{fmtNumber(sp.total)}</span>}
+        {x.repeatRule && <span aria-label={t('tasks.repeats')} className="shrink-0 text-[12px] text-muted">↻</span>}
+        <span className={`tabular shrink-0 text-[12px] font-extrabold ${tone}`}>{meta}</span>
       </Link>
     </div>
   );

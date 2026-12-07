@@ -3,13 +3,15 @@ import { useTranslation } from 'react-i18next';
 import { useCategories } from '../../app/data';
 import { useReady } from '../../app/session';
 import { useToast } from '../../app/toast';
-import { Segmented } from '../../components/Segmented';
+import { bareInput, Group, GroupField, GroupRow } from '../../components/Group';
+import { Switch } from '../../components/ui';
 import { newId } from '../../db/ops';
 import { startOfDay } from '../../domain/dates';
 import { parseTags } from '../../domain/tags';
 import type { CalEvent } from '../../domain/types';
-import { CategoryChips } from './CategoryChips';
-import { fromInputs, inputCls, labelCls, toDateInput, toTimeInput } from './inputs';
+import { fmtDay, fmtTime } from '../../i18n/format';
+import { fromInputs, toDateInput, toTimeInput } from './inputs';
+import { CategoryChips, PickerPill } from './Pickers';
 
 export interface EventPrefill {
   editId?: string;
@@ -61,38 +63,53 @@ export function EventForm({ prefill, onDone, registerSave }: {
     const save = async () => {
       const startAt = allDay ? startOfDay(fromInputs(date)) : fromInputs(date, start);
       const endAt = allDay ? null : Math.max(startAt, fromInputs(date, end));
-      const ev: CalEvent = { ...(base ?? { links: [] }), title: title.trim(), startAt, endAt, allDay, location: location.trim(), notes, categoryId: catId, tags: parseTags(tags) } as CalEvent;
+      const ev: CalEvent = { links: base?.links ?? [], title: title.trim(), startAt, endAt, allDay, location: location.trim(), notes, categoryId: catId, tags: parseTags(tags) };
       await repo.put<CalEvent>('events', prefill.editId ?? newId(), ev);
       toast({ text: t('capture.saved') }, 2000);
       onDone();
     };
-    registerSave(loaded ? save : null, loaded && title.trim().length > 0);
+    registerSave(loaded ? save : null, loaded && title.trim().length > 0 && !!date);
   }, [allDay, base, catId, date, end, loaded, location, notes, onDone, prefill.editId, registerSave, repo, start, t, tags, title, toast]);
 
   return (
-    <div className="flex flex-col gap-4">
-      <input autoFocus={!prefill.editId} className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('event.titlePlaceholder')} aria-label={t('capture.titleLabel')} />
-      <label className="flex flex-col gap-1.5">
-        <span className={labelCls}>{t('event.date')}</span>
-        <input type="date" className={inputCls} value={date} onChange={(e) => setDate(e.target.value)} />
-      </label>
-      <Segmented label={t('capture.allDay')} value={allDay ? 'all' : 'timed'} onChange={(v) => setAllDay(v === 'all')}
-        options={[{ value: 'all', label: t('capture.allDay') }, { value: 'timed', label: `${t('event.start')} – ${t('event.end')}` }]} />
-      {!allDay && (
-        <div className="grid grid-cols-2 gap-3">
-          <label className="flex flex-col gap-1.5"><span className={labelCls}>{t('event.start')}</span>
-            <input type="time" className={inputCls} value={start} onChange={(e) => setStart(e.target.value)} /></label>
-          <label className="flex flex-col gap-1.5"><span className={labelCls}>{t('event.end')}</span>
-            <input type="time" className={inputCls} value={end} onChange={(e) => setEnd(e.target.value)} /></label>
-        </div>
-      )}
+    <div className="flex flex-col gap-3.5">
+      <Group>
+        <GroupField label={t('capture.titleLabel')}>
+          <input autoFocus={!prefill.editId} className={bareInput} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t('event.titlePlaceholder')} />
+        </GroupField>
+        <GroupField label={t('event.location')}>
+          <input className={bareInput} value={location} onChange={(e) => setLocation(e.target.value)} />
+        </GroupField>
+      </Group>
       <CategoryChips cats={cats.active} value={catId} onChange={setCatId} noneLabel={t('journal.uncategorized')} label={t('capture.category')} />
-      <label className="flex flex-col gap-1.5"><span className={labelCls}>{t('event.location')}</span>
-        <input className={inputCls} value={location} onChange={(e) => setLocation(e.target.value)} /></label>
-      <label className="flex flex-col gap-1.5"><span className={labelCls}>{t('event.notes')}</span>
-        <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} className="w-full rounded-[18px] border border-border bg-card p-4 text-[16px] outline-none focus:border-accent" /></label>
-      <label className="flex flex-col gap-1.5"><span className={labelCls}>{t('capture.tags')}</span>
-        <input className={inputCls} value={tags} onChange={(e) => setTags(e.target.value)} placeholder={t('capture.tagsPlaceholder')} autoCapitalize="none" /></label>
+      <Group>
+        <GroupRow label={t('event.date')}>
+          <PickerPill text={date ? fmtDay(t, fromInputs(date)) : '–'}>
+            <input type="date" aria-label={t('event.date')} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+          </PickerPill>
+        </GroupRow>
+        <GroupRow label={t('capture.allDay')}>
+          <Switch on={allDay} onChange={setAllDay} label={t('capture.allDay')} />
+        </GroupRow>
+        {!allDay && (
+          <>
+            <GroupRow label={t('event.start')}>
+              <PickerPill text={fmtTime(fromInputs(date, start))}><input type="time" aria-label={t('event.start')} value={start} onChange={(e) => setStart(e.target.value)} /></PickerPill>
+            </GroupRow>
+            <GroupRow label={t('event.end')}>
+              <PickerPill text={fmtTime(fromInputs(date, end))}><input type="time" aria-label={t('event.end')} value={end} onChange={(e) => setEnd(e.target.value)} /></PickerPill>
+            </GroupRow>
+          </>
+        )}
+      </Group>
+      <Group>
+        <GroupField label={t('event.notes')}>
+          <textarea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} className={`${bareInput} resize-none`} />
+        </GroupField>
+        <GroupRow label={t('capture.tagsRow')}>
+          <input className={`${bareInput} max-w-[60%] text-right`} value={tags} onChange={(e) => setTags(e.target.value)} placeholder={t('capture.tagsPlaceholder')} autoCapitalize="none" aria-label={t('capture.tags')} />
+        </GroupRow>
+      </Group>
     </div>
   );
 }

@@ -22,3 +22,6 @@ export const ReceiptIcon = ({ size = 22 }: P) => (<svg {...base(size)}><path d="
 export const SyncIcon = ({ size = 20 }: P) => (<svg {...base(size)}><path d="M20 11a8 8 0 00-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0014.3 4.9L20 16M20 20v-4h-4" /></svg>);
 export const TrashIcon = ({ size = 20 }: P) => (<svg {...base(size)}><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>);
 export const LockIcon = ({ size = 20 }: P) => (<svg {...base(size)}><rect x="5" y="11" width="14" height="9" rx="3" /><path d="M8 11V8a4 4 0 018 0v3" /></svg>);
+export const CloseIcon = ({ size = 16 }: P) => (<svg {...base(size)} strokeWidth={2.6}><path d="M6 6l12 12M18 6L6 18" /></svg>);
+export const DragIcon = ({ size = 16 }: P) => (<svg {...base(size)} strokeWidth={2.4}><path d="M5 8h14M5 12h14M5 16h14" /></svg>);
+export const SearchIcon = ({ size = 18 }: P) => (<svg {...base(size)} strokeWidth={2.2}><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>);

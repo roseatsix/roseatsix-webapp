@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { useAllEntries, useCategories, useEvents, useTasks } from '../../app/data';
-import { Sheet, SheetHeader } from '../../components/Sheet';
+import { Sheet, SheetBody, SheetHeader } from '../../components/Sheet';
 import { dayKey, endOfDay } from '../../domain/dates';
 import { SearchIndex, type SearchDoc, type SearchModule } from '../../domain/search';
 import { allTags } from '../../domain/tags';
@@ -95,9 +95,9 @@ function SearchSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet onClose={onClose} label={t('search.title')} wide>
       <SheetHeader title={t('search.title')} cancel={t('common.close')} onCancel={onClose} />
-      <div className="flex flex-col gap-3 overflow-y-auto px-4 pb-[max(24px,env(safe-area-inset-bottom))]">
+      <SheetBody>
         <input type="search" autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search.placeholder')} aria-label={t('search.title')} className={inputCls} />
-        <div role="group" aria-label={t('search.modules')} className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+        <div role="group" aria-label={t('search.modules')} className="-mx-4 flex shrink-0 gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
           <button aria-pressed={mods.length === 0} onClick={() => setMods([])} className={chip(mods.length === 0)}>{t('common.all')}</button>
           {MODULES.map((m) => (
             <button key={m} aria-pressed={mods.includes(m)} onClick={() => setMods(mods.includes(m) ? mods.filter((x) => x !== m) : [...mods, m])} className={chip(mods.includes(m))}>
@@ -127,7 +127,7 @@ function SearchSheet({ onClose }: { onClose: () => void }) {
             </li>
           ))}
         </ul>
-      </div>
+      </SheetBody>
     </Sheet>
   );
 }

@@ -164,7 +164,7 @@ describe('phase 2: journal, tasks, year, categories, search', () => {
     expect(byText('What did I just finish?')).toBeTruthy(); // Work prompt (first category)
     setInput(el.querySelector('textarea')!, 'Wrote the year view');
     await wait();
-    await act(async () => byText('Save')!.click());
+    await act(async () => (el.querySelector('button[aria-label="Save"]') as HTMLElement).click());
     await wait();
     const entries = (await repo().list('journalEntries')) as { data: { text: string; categoryId: string } }[];
     expect(entries.map((e) => e.data)).toEqual([expect.objectContaining({ text: 'Wrote the year view', categoryId: 'cat-work' })]);
@@ -177,12 +177,13 @@ describe('phase 2: journal, tasks, year, categories, search', () => {
     await repo().put('tasks', id, { title: 'Pay electricity', notes: '', dueAt: Date.now(), allDay: true, priority: 2, categoryId: 'cat-personal', repeatRule: null, reminderIds: [], subtasks: [], doneAt: null, tags: [], links: [] });
     await render('/');
     expect(el.querySelector('a[href="/tasks/task-1"]')?.textContent).toContain('Pay electricity');
-    expect(el.textContent).toContain('0/1 done');
+    expect(el.textContent).toContain('1 left');
     await act(async () => (el.querySelector('button[aria-label^="Mark “Pay electricity” done"]') as HTMLElement).click());
     await act(() => new Promise((r) => setTimeout(r, 700)));
     const rec = (await repo().get('tasks', id)) as { data: { doneAt: number | null } };
     expect(rec.data.doneAt).not.toBeNull();
-    expect(el.textContent).toContain('1/1 done');
+    expect(el.textContent).toContain('0 left');
+    expect(el.textContent).toContain('Done');
     expect(el.textContent).toContain('Done: Pay electricity');
   });
 
@@ -204,10 +205,11 @@ describe('phase 2: journal, tasks, year, categories, search', () => {
 
   it('edits a category: adds a prompt and saves', async () => {
     await render('/journal/categories/cat-eat');
-    const add = el.querySelector('input[placeholder="New question"]') as HTMLInputElement;
-    setInput(add, 'Where did I eat?');
-    await act(async () => (el.querySelector('button[aria-label="Add prompt"]') as HTMLElement).click());
-    await act(async () => byText('Save')!.click());
+    await act(async () => [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Add prompt'))!.click());
+    const inputs = el.querySelectorAll('input[placeholder="New question"]');
+    setInput(inputs[inputs.length - 1] as HTMLInputElement, 'Where did I eat?');
+    await wait();
+    await act(async () => byText('Done')!.click());
     await wait();
     const c = (await repo().get('journalCategories', 'cat-eat')) as { data: { prompts: { question: string; order: number }[] } };
     expect(c.data.prompts.map((p) => p.question)).toEqual(['What did I eat?', 'How do I feel after eating?', 'Where did I eat?']);
@@ -221,5 +223,34 @@ describe('phase 2: journal, tasks, year, categories, search', () => {
     await wait();
     expect(el.textContent).toContain('1 result');
     expect(el.textContent).toContain('Pay electricity');
+  });
+
+  it('adds a new task from quick capture', async () => {
+    await render('/');
+    await act(async () => (el.querySelector('button[aria-label="Quick capture"]') as HTMLElement).click());
+    await wait();
+    await act(async () => byText('Task')!.click());
+    await wait();
+    setInput(el.querySelector('input[placeholder="What needs doing?"]')!, 'Buy stamps');
+    await wait();
+    const save = el.querySelector('button[aria-label="Save"]') as HTMLButtonElement;
+    expect(save.disabled).toBe(false);
+    await act(async () => save.click());
+    await wait();
+    const all = (await repo().list('tasks')) as { data: { title: string } }[];
+    expect(all.map((x) => x.data.title)).toContain('Buy stamps');
+  });
+
+  it('desktop sidebar has only the five design items (no Tasks)', async () => {
+    await render('/');
+    const aside = el.querySelector('aside nav')!;
+    expect([...aside.querySelectorAll('a')].map((a) => a.textContent)).toEqual(['Today', 'Journal', 'Money', 'Home', 'Tools']);
+  });
+
+  it('marks Hijri month starts with a straight underline, not a rounded one', async () => {
+    await render('/journal/year');
+    const marks = [...el.querySelectorAll('span.border-health')];
+    expect(marks.length).toBeGreaterThan(10);
+    for (const m of marks) if (!m.className.includes('bg-accent')) expect(m.className).not.toMatch(/rounded/);
   });
 });

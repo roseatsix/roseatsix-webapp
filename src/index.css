@@ -86,3 +86,9 @@
   .md h1, .md h2, .md h3 { font-size: 1.05em; margin: 0.8em 0 0.3em; }
   .md input[type='checkbox'] { accent-color: var(--accent); }
 }
+
+/* Grouped rows: hairline divider inset 16 px (design CaptureS / TaskS / CategoryS) */
+@layer components {
+  .group-rows > * + * { position: relative; }
+  .group-rows > * + *::before { content: ''; position: absolute; left: 16px; right: 0; top: 0; height: 0.5px; background: var(--line); pointer-events: none; }
+}

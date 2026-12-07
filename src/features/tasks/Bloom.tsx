@@ -2,20 +2,18 @@ import type React from 'react';
 import { useSettings } from '../../app/settings';
 import { Bloom } from '../../components/Garden';
 
-/** Completion pop: the theme's flower pops in and petals burst outward (design TaskS). */
-export function CompletionBloom({ size = 30 }: { size?: number }) {
+const DIRS = [[14, -16], [18, 2], [10, 16], [-10, 16], [-18, 2], [-14, -16]];
+
+/** The theme's mini bloom that replaces a ticked circle (design Spark), with an optional petal burst. */
+export function DoneBloom({ size = 26, burst }: { size?: number; burst?: boolean }) {
   const { theme } = useSettings();
-  const petals = Array.from({ length: 8 }, (_, i) => {
-    const a = (i / 8) * Math.PI * 2;
-    return { dx: `${Math.cos(a) * 34}px`, dy: `${Math.sin(a) * 34}px` };
-  });
   return (
-    <span aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center">
-      {petals.map((p, i) => (
-        <span key={i} className="absolute size-2 rounded-full bg-accent"
-          style={{ '--dx': p.dx, '--dy': p.dy, animation: 'burst 0.7s cubic-bezier(.2,.8,.2,1) both' } as React.CSSProperties} />
+    <span aria-hidden="true" className="relative flex items-center justify-center" style={{ width: size, height: size }}>
+      <span style={{ animation: burst ? 'pop 0.5s cubic-bezier(.3,1.6,.5,1) both' : undefined, display: 'flex' }}><Bloom theme={theme} size={size} /></span>
+      {burst && DIRS.map(([dx, dy], k) => (
+        <span key={k} className="absolute top-1/2 left-1/2 -mt-[3px] -ml-[3px] size-1.5 rounded-[3px]"
+          style={{ background: `var(--${k % 2 ? 'p1' : 'p2'})`, '--dx': `${dx}px`, '--dy': `${dy}px`, animation: 'burst 0.7s ease-out forwards' } as React.CSSProperties} />
       ))}
-      <span style={{ animation: 'pop 0.6s cubic-bezier(.2,.8,.2,1) both' }}><Bloom theme={theme} size={size} /></span>
     </span>
   );
 }

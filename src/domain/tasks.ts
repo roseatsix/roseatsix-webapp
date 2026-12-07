@@ -67,3 +67,9 @@ export function subtaskProgress(t: Task): { done: number; total: number; share: 
   const done = t.subtasks.filter((s) => s.done).length;
   return { done, total, share: total ? done / total : 0 };
 }
+
+/** Tasks completed today, latest first (shown under today's open tasks, design Spark). */
+export function doneTodayTasks(rows: TaskRow[], now: number): TaskRow[] {
+  const s = startOfDay(now), e = endOfDay(now);
+  return rows.filter((r) => r.task.doneAt !== null && r.task.doneAt >= s && r.task.doneAt < e).sort((a, b) => (b.task.doneAt ?? 0) - (a.task.doneAt ?? 0));
+}

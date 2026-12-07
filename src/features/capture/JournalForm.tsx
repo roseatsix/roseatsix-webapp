@@ -4,21 +4,24 @@ import { buddyReact } from '../../app/buddyBus';
 import { useCategories, useTasks } from '../../app/data';
 import { useReady } from '../../app/session';
 import { useToast } from '../../app/toast';
+import { bareInput, Group, GroupField, GroupRow } from '../../components/Group';
 import { newId, saveEntry } from '../../db/ops';
 import { isDone } from '../../domain/tasks';
 import { parseTags } from '../../domain/tags';
 import type { JournalEntry, Mood } from '../../domain/types';
-import { CategoryChips } from './CategoryChips';
-import { fromInputs, inputCls, labelCls, toDateInput, toTimeInput } from './inputs';
+import { fmtDay, fmtTime } from '../../i18n/format';
+import { fromInputs, toDateInput, toTimeInput } from './inputs';
+import { CategoryChips, MoodPicker, PickerPill } from './Pickers';
 
 export interface JournalPrefill {
   editId?: string;
   timestamp?: number;
   taskId?: string;
   text?: string;
+  categoryId?: string;
 }
 
-/** The journal capture form (design CaptureS). Calls onDone after saving. */
+/** Journal capture (design CaptureS): category chips, prompts + notes card, mood / time / task card. */
 export function JournalForm({ prefill, onDone, registerSave }: {
   prefill: JournalPrefill;
   onDone: () => void;
@@ -30,18 +33,21 @@ export function JournalForm({ prefill, onDone, registerSave }: {
   const cats = useCategories();
   const tasks = useTasks();
   const [loaded, setLoaded] = useState(!prefill.editId);
-  const [catId, setCatId] = useState<string | null>(null);
+  const [catId, setCatId] = useState<string | null>(prefill.categoryId ?? null);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [text, setText] = useState(prefill.text ?? '');
   const [mood, setMood] = useState<Mood | null>(null);
-  const [date, setDate] = useState(toDateInput(prefill.timestamp ?? Date.now()));
-  const [time, setTime] = useState(toTimeInput(prefill.timestamp ?? Date.now()));
-  const [timeTouched, setTimeTouched] = useState(prefill.timestamp !== undefined);
+  const [at, setAt] = useState<number | null>(prefill.timestamp ?? null); // null = now
   const [taskId, setTaskId] = useState<string | null>(prefill.taskId ?? null);
   const [tags, setTags] = useState('');
   const [base, setBase] = useState<JournalEntry | null>(null);
+  const [clock, setClock] = useState(Date.now());
 
-  // Edit: load the entry once.
+  useEffect(() => {
+    const id = setInterval(() => setClock(Date.now()), 20_000);
+    return () => clearInterval(id);
+  }, []);
+
   useEffect(() => {
     if (!prefill.editId) return;
     void repo.get<JournalEntry>('journalEntries', prefill.editId).then((r) => {
@@ -52,9 +58,7 @@ export function JournalForm({ prefill, onDone, registerSave }: {
         setAnswers(Object.fromEntries(e.promptAnswers.map((a) => [a.promptId, a.answer])));
         setText(e.text);
         setMood(e.mood);
-        setDate(toDateInput(e.timestamp));
-        setTime(toTimeInput(e.timestamp));
-        setTimeTouched(true);
+        setAt(e.timestamp);
         setTaskId(e.taskId);
         setTags(e.tags.map((x) => `#${x}`).join(' '));
       }
@@ -62,7 +66,7 @@ export function JournalForm({ prefill, onDone, registerSave }: {
     });
   }, [prefill.editId, repo]);
 
-  // New entry: default to the category of the most recent entry, else the first one.
+  // New entry: the category of the latest entry, else the first one.
   useEffect(() => {
     if (prefill.editId || catId !== null || !cats.loaded) return;
     void repo.db.journalEntries.orderBy('data.timestamp').reverse().limit(5).toArray().then((rows) => {
@@ -76,13 +80,12 @@ export function JournalForm({ prefill, onDone, registerSave }: {
   const prompts = useMemo(() => [...(cat?.data.prompts ?? [])].sort((a, b) => a.order - b.order), [cat]);
   const openTasks = tasks.filter((r) => !isDone(r.data) || r.id === taskId).sort((a, b) => a.data.title.localeCompare(b.data.title));
   const hasContent = text.trim().length > 0 || prompts.some((p) => (answers[p.id] ?? '').trim());
+  const ts = at ?? clock;
 
   useEffect(() => {
     const save = async () => {
-      const ts = timeTouched ? fromInputs(date, time) : prefill.editId ? fromInputs(date, time) : Date.now();
       const entry: JournalEntry = {
-        ...(base ?? { links: [] }),
-        timestamp: ts,
+        timestamp: at ?? Date.now(),
         categoryId: catId,
         text: text.trim(),
         promptAnswers: prompts.filter((p) => (answers[p.id] ?? '').trim()).map((p) => ({ promptId: p.id, answer: answers[p.id].trim() })),
@@ -97,52 +100,47 @@ export function JournalForm({ prefill, onDone, registerSave }: {
       onDone();
     };
     registerSave(loaded ? save : null, loaded && hasContent);
-  }, [answers, base, catId, date, hasContent, loaded, mood, onDone, prefill.editId, prompts, registerSave, repo, t, tags, taskId, text, time, timeTouched, toast]);
+  }, [answers, at, base, catId, hasContent, loaded, mood, onDone, prefill.editId, prompts, registerSave, repo, t, tags, taskId, text, toast]);
 
+  const dt = `${toDateInput(ts)}T${toTimeInput(ts)}`;
   return (
-    <div className="flex flex-col gap-4">
-      <CategoryChips cats={cats.active} value={catId} onChange={setCatId} noneLabel={t('journal.uncategorized')} label={t('capture.category')} />
-      {prompts.map((p) => (
-        <label key={p.id} className="flex flex-col gap-1.5">
-          <span className={labelCls}>{p.question}</span>
-          <input className={inputCls} value={answers[p.id] ?? ''} onChange={(e) => setAnswers({ ...answers, [p.id]: e.target.value })} />
-        </label>
-      ))}
-      <label className="flex flex-col gap-1.5">
-        <span className={labelCls}>{t('capture.notes')}</span>
-        <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('capture.notesPlaceholder')}
-          className="w-full rounded-[18px] border border-border bg-card p-4 text-[16px] outline-none focus:border-accent" />
-      </label>
-      <div className="flex flex-col gap-1.5">
-        <span className={labelCls}>{t('capture.mood')}</span>
-        <div className="grid grid-cols-5 gap-2">
-          {([1, 2, 3, 4, 5] as Mood[]).map((m) => (
-            <button key={m} type="button" aria-pressed={mood === m} aria-label={t('capture.moodN', { n: m })} onClick={() => setMood(mood === m ? null : m)}
-              className={`tabular min-h-11 rounded-full text-[16px] font-bold ${mood === m ? 'bg-accent text-on' : 'border border-border bg-card'}`}>{m}</button>
-          ))}
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="flex flex-col gap-1.5">
-          <span className={labelCls}>{t('capture.date')}</span>
-          <input type="date" className={inputCls} value={date} onChange={(e) => { setDate(e.target.value); setTimeTouched(true); }} />
-        </label>
-        <label className="flex flex-col gap-1.5">
-          <span className={labelCls}>{t('capture.time')}{!timeTouched && ` · ${t('capture.now')}`}</span>
-          <input type="time" className={inputCls} value={time} onChange={(e) => { setTime(e.target.value); setTimeTouched(true); }} />
-        </label>
-      </div>
-      <label className="flex flex-col gap-1.5">
-        <span className={labelCls}>{t('capture.linkTask')}</span>
-        <select className={inputCls} value={taskId ?? ''} onChange={(e) => setTaskId(e.target.value || null)}>
-          <option value="">{t('common.none')}</option>
-          {openTasks.map((r) => <option key={r.id} value={r.id}>{r.data.title}</option>)}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1.5">
-        <span className={labelCls}>{t('capture.tags')}</span>
-        <input className={inputCls} value={tags} onChange={(e) => setTags(e.target.value)} placeholder={t('capture.tagsPlaceholder')} autoCapitalize="none" />
-      </label>
+    <div className="flex flex-col gap-3.5">
+      <CategoryChips cats={cats.active} value={catId} onChange={setCatId} noneLabel={cats.active.length ? undefined : t('journal.uncategorized')} label={t('capture.category')} />
+      <Group>
+        {prompts.map((p) => (
+          <GroupField key={p.id} label={p.question}>
+            <input className={bareInput} value={answers[p.id] ?? ''} onChange={(e) => setAnswers({ ...answers, [p.id]: e.target.value })} />
+          </GroupField>
+        ))}
+        <GroupField label={t('capture.notes')}>
+          <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('capture.notesPlaceholder')} className={`${bareInput} resize-none`} />
+        </GroupField>
+      </Group>
+      <Group>
+        <GroupRow label={t('capture.mood')}>
+          <MoodPicker<Mood> values={[1, 2, 3, 4, 5]} value={mood} onChange={setMood} label={(n) => t('capture.moodN', { n })} />
+        </GroupRow>
+        <GroupRow label={t('capture.time')}>
+          <PickerPill text={at === null ? t('capture.nowAt', { time: fmtTime(ts) }) : `${fmtDay(t, ts)} · ${fmtTime(ts)}`}>
+            <input type="datetime-local" aria-label={t('capture.time')} value={dt} onChange={(e) => {
+              if (!e.target.value) return setAt(null);
+              const [d, tm] = e.target.value.split('T');
+              setAt(fromInputs(d, tm));
+            }} />
+          </PickerPill>
+        </GroupRow>
+        <GroupRow label={t('capture.linkTask')}>
+          <PickerPill muted text={`${taskId ? tasks.find((x) => x.id === taskId)?.data.title ?? t('common.none') : t('common.none')} ›`}>
+            <select aria-label={t('capture.linkTask')} value={taskId ?? ''} onChange={(e) => setTaskId(e.target.value || null)}>
+              <option value="">{t('common.none')}</option>
+              {openTasks.map((r) => <option key={r.id} value={r.id}>{r.data.title}</option>)}
+            </select>
+          </PickerPill>
+        </GroupRow>
+        <GroupRow label={t('capture.tagsRow')}>
+          <input className={`${bareInput} max-w-[60%] text-right`} value={tags} onChange={(e) => setTags(e.target.value)} placeholder={t('capture.tagsPlaceholder')} autoCapitalize="none" aria-label={t('capture.tags')} />
+        </GroupRow>
+      </Group>
     </div>
   );
 }
