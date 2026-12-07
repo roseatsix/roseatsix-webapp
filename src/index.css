@@ -20,6 +20,9 @@
   --color-tint: var(--tint);
   --color-hol: var(--hol);
   --color-health: var(--health);
+  --color-study: var(--study);
+  --color-personal: var(--personal);
+  --color-gcal: var(--gcal);
   --color-line: var(--line);
   --color-bar: var(--bar);
   --color-shadow: var(--shadow);

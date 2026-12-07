@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable, type Table } from 'dexie';
+import type { GEvent } from '../features/gcal/google';
 import type { ConflictEntry, LocalRecord, OutboxEntry, SyncState } from './types';
 
 export interface DeviceKV {
@@ -19,6 +20,8 @@ export class RoseDB extends Dexie {
   syncState!: EntityTable<SyncState, 'collection'>;
   conflicts!: EntityTable<ConflictEntry, 'key'>;
   device!: EntityTable<DeviceKV, 'k'>;
+  /** Imported Google Calendar events: this device only, never synced or sent to Firestore. */
+  gcal!: EntityTable<GEvent, 'id'>;
 
   constructor(name: string) {
     super(name);
@@ -39,6 +42,7 @@ export class RoseDB extends Dexie {
     });
     // Phase 3: habits.
     this.version(3).stores({ habits: 'id' });
+    this.version(4).stores({ gcal: 'id, startAt' });
   }
 
   records(collection: string): Table<LocalRecord, string> {

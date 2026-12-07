@@ -14,6 +14,7 @@ import { disablePush } from '../push/push';
 import { deviceLang, LANGS } from '../i18n';
 import { fmtDateTime, fmtNumber } from '../i18n/format';
 import { THEMES } from '../theme/themes';
+import { GcalSection } from '../features/gcal/GcalSection';
 import { NotificationsSection } from '../features/reminders/NotificationsSection';
 
 export function Settings() {
@@ -96,6 +97,7 @@ export function Settings() {
       </Card>
 
       <NotificationsSection />
+      <GcalSection />
 
       <h2 className="m-0 mt-2 px-1 text-[20px] font-extrabold">{t('settings.sync')}</h2>
       <Card large className="flex flex-col gap-4 p-4">

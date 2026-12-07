@@ -476,5 +476,20 @@
     "empty": "No habits yet",
     "kicker": "{{done}}/{{total}} today",
     "checked": "done"
+  },
+  "gcal": {
+    "title": "Google Calendar",
+    "none": "Not imported",
+    "status": "{{count}} events · {{when}}",
+    "import": "Import",
+    "refresh": "Refresh",
+    "remove": "Remove imported events",
+    "note": "Read-only · stays on this device",
+    "failed": "Couldn’t import: {{msg}}",
+    "authFailed": "Google didn’t allow calendar access",
+    "imported_one": "{{count}} event imported",
+    "imported_other": "{{count}} events imported",
+    "open": "Open in Google Calendar",
+    "legend": "Google"
   }
 }

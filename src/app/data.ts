@@ -42,6 +42,12 @@ export function useTask(id: string | undefined) {
   return row && !row.deleted ? (row as Rec<Task>) : row === undefined ? undefined : null;
 }
 
+/** Imported Google Calendar events (device-only). */
+export function useGoogleEvents() {
+  const { repo } = useReady();
+  return useLiveQuery(() => repo.db.gcal.toArray(), [repo]) ?? [];
+}
+
 /** Active habits in their order. */
 export function useHabits() {
   const { repo } = useReady();

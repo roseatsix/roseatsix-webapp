@@ -376,4 +376,17 @@ describe('phase 2: journal, tasks, year, categories, search', () => {
     await render('/habits');
     expect(el.textContent).toContain('1 day streak');
   });
+
+  it('shows imported Google events (device-only) as grey dots and rows in the month view', async () => {
+    await repo().db.gcal.put({ id: 'primary:1', calendar: 'primary', title: 'Team sync', startAt: new Date(2027, 0, 5, 10).getTime(), endAt: null, allDay: false, location: 'Zoom', link: 'https://calendar.google.com/e' });
+    await render('/journal/month?m=2027-01&day=2027-01-05');
+    expect(el.textContent).toContain('Team sync');
+    expect(el.querySelector('button[aria-pressed][aria-label="Google"], button[aria-pressed]')).not.toBeNull();
+    expect([...el.querySelectorAll('button[aria-pressed]')].some((b) => b.textContent === 'Google')).toBe(true);
+    expect((el.querySelector('a[href="https://calendar.google.com/e"]') as HTMLAnchorElement).rel).toContain('noopener');
+    // Not a synced collection: nothing queued for Firestore.
+    expect((await repo().db.outbox.toArray()).some((o) => o.collection === ('gcal' as never))).toBe(false);
+    await render('/settings');
+    expect(el.textContent).toContain('Google Calendar');
+  });
 });

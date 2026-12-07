@@ -2,7 +2,7 @@ import type React from 'react';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { useCategories, useEvents, useNow, useTasks } from '../../app/data';
+import { useCategories, useEvents, useGoogleEvents, useNow, useTasks } from '../../app/data';
 import { useSettings } from '../../app/settings';
 import { ChevronIcon, BackIcon, PlusIcon } from '../../components/Icons';
 import { hijriLabel, hijriMonthStarts, holidaysIn, toHijri } from '../../domain/calendar';
@@ -10,9 +10,9 @@ import { dayKey, daysInMonth, fromDayKey } from '../../domain/dates';
 import { fmtDate, fmtNumber, fmtTime } from '../../i18n/format';
 import { useCapture } from '../capture/CaptureProvider';
 import { TaskRow } from '../tasks/TaskRow';
-import { chevron, LegendChips, SWATCH } from './YearView';
+import { chevron, GoogleRow, groupGoogle, LegendChips, SWATCH } from './YearView';
 
-type Layer = 'events' | 'tasks' | 'holidays' | 'hijri';
+type Layer = 'events' | 'google' | 'tasks' | 'holidays' | 'hijri';
 
 const monthKey = (y: number, m: number) => `${y}-${String(m + 1).padStart(2, '0')}`;
 
@@ -31,7 +31,8 @@ export function MonthView() {
   const cats = useCategories();
   const [params, setParams] = useSearchParams();
   const lang = i18n.language === 'id' ? 'id' : 'en';
-  const [layers, setLayers] = useState<Record<Layer, boolean>>({ events: true, tasks: true, holidays: true, hijri: true });
+  const [layers, setLayers] = useState<Record<Layer, boolean>>({ events: true, google: true, tasks: true, holidays: true, hijri: true });
+  const google = useGoogleEvents();
   const touch = useRef<{ x: number; y: number } | null>(null);
 
   const todayKey = dayKey(now);
@@ -70,6 +71,7 @@ export function MonthView() {
     for (const list of m.values()) list.sort((a, b) => Number(a.data.doneAt !== null) - Number(b.data.doneAt !== null) || a.data.dueAt! - b.data.dueAt!);
     return m;
   }, [tasks, prefix]);
+  const gByDay = useMemo(() => groupGoogle(google, prefix), [google, prefix]);
   const colourOf = (catId: string | null, fallback = 'var(--accent)') => (catId && cats.byId.get(catId) ? `var(--${cats.byId.get(catId)!.data.colour})` : fallback);
 
   const first = new Date(year, month, 1).getTime();
@@ -100,6 +102,7 @@ export function MonthView() {
   const legend = (
     <LegendChips wrap layers={layers} setLayers={setLayers} items={[
       { key: 'events', swatch: SWATCH.events, label: t('year.legendEvents') },
+      ...(google.length ? [{ key: 'google' as const, swatch: SWATCH.google, label: t('gcal.legend') }] : []),
       { key: 'tasks', swatch: SWATCH.tasks, label: t('year.legendTasks') },
       { key: 'holidays', swatch: SWATCH.holidays, label: t('year.legendHolidays') },
       { key: 'hijri', swatch: SWATCH.hijri, label: t('year.legendHijri') }
@@ -122,6 +125,7 @@ export function MonthView() {
           const hs = layers.hijri && hijri.has(k);
           const dots = [
             ...(layers.events ? (evByDay.get(k) ?? []).map((e) => colourOf(e.data.categoryId)) : []),
+            ...(layers.google ? (gByDay.get(k) ?? []).map(() => 'var(--gcal)') : []),
             ...(layers.tasks ? (tasksByDay.get(k) ?? []).filter((r) => r.data.doneAt === null).map(() => 'var(--study)') : [])
           ];
           const isToday = k === todayKey;
@@ -147,6 +151,7 @@ export function MonthView() {
   const dayHol = layers.holidays ? holidays.get(picked) ?? [] : [];
   const dayEv = evByDay.get(picked) ?? [];
   const dayTasks = tasksByDay.get(picked) ?? [];
+  const dayG = layers.google ? gByDay.get(picked) ?? [] : [];
   const hs = hijri.get(picked);
   const h = toHijri(d);
   const list = (
@@ -155,7 +160,7 @@ export function MonthView() {
         <h2 className="m-0 text-[17px] font-extrabold">{fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
         <span className={`tabular text-[13px] font-bold ${hs ? 'text-health' : 'text-muted'}`}>{fmtNumber(h.d)} {hijriLabel(d, lang, false)}</span>
       </div>
-      {dayHol.length + dayEv.length + dayTasks.length === 0 ? (
+      {dayHol.length + dayEv.length + dayG.length + dayTasks.length === 0 ? (
         <p className="m-0 px-1 text-[14px] text-muted">{t('year.nothingDay')}</p>
       ) : (
         <div className="group-rows overflow-hidden rounded-[26px] border border-border bg-card shadow-[0_6px_18px_var(--shadow)]">
@@ -177,6 +182,7 @@ export function MonthView() {
               <span className="shrink-0 text-muted"><ChevronIcon /></span>
             </button>
           ))}
+          {dayG.map((g) => <GoogleRow key={g.id} g={g} />)}
           {dayTasks.map((r) => <TaskRow key={r.id} rec={r} now={now} />)}
         </div>
       )}

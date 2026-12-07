@@ -468,5 +468,19 @@
     "empty": "Belum ada kebiasaan",
     "kicker": "{{done}}/{{total}} hari ini",
     "checked": "selesai"
+  },
+  "gcal": {
+    "title": "Google Calendar",
+    "none": "Belum diimpor",
+    "status": "{{count}} acara · {{when}}",
+    "import": "Impor",
+    "refresh": "Perbarui",
+    "remove": "Hapus acara yang diimpor",
+    "note": "Hanya baca · tetap di perangkat ini",
+    "failed": "Gagal mengimpor: {{msg}}",
+    "authFailed": "Google tidak mengizinkan akses kalender",
+    "imported_other": "{{count}} acara diimpor",
+    "open": "Buka di Google Calendar",
+    "legend": "Google"
   }
 }
