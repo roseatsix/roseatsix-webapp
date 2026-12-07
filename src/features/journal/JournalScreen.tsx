@@ -70,7 +70,7 @@ export function JournalScreen() {
               </div>
               <span className="tabular text-[13px] text-muted">{t('journal.dayMeta', { count: log.entries, dur: fmtDur(t, log.loggedMinutes) })}</span>
             </div>
-            {log.entries > 0 && <CategoryBar log={log} cats={cats.byId} desktop />}
+            {log.byCategory.length > 0 && <CategoryBar log={log} cats={cats.byId} desktop />}
             {timeline}
           </section>
           <YearView desktop onOpenDay={setDay} />
@@ -101,7 +101,7 @@ export function JournalScreen() {
           ]} />
       </header>
       <WeekStrip day={day} now={now} weekStart={settings.weekStart} onPick={setDay} />
-      {log.entries > 0 && <CategoryBar log={log} cats={cats.byId} />}
+      {log.byCategory.length > 0 && <CategoryBar log={log} cats={cats.byId} />}
       {timeline}
       <Link to="/journal/categories" className="relative flex min-h-11 items-center justify-center text-[14px] font-bold text-accent no-underline">{t('journal.catsPrompts')}<span className="ml-1.5"><ChevronIcon /></span></Link>
     </>

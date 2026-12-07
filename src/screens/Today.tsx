@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { buddyReact } from '../app/buddyBus';
-import { useCategories, useEntriesBetween, useEvents, useNow, useTasks } from '../app/data';
+import { useCategories, useEntriesBetween, useNow, useTasks } from '../app/data';
 import { useReady } from '../app/session';
 import { useSettings } from '../app/settings';
 import { useToast } from '../app/toast';
@@ -12,13 +12,13 @@ import { Buddy } from '../components/Buddy';
 import { DriftingPetals, Garden } from '../components/Garden';
 import { ChevronIcon, PenIcon, SearchIcon, SettingsIcon } from '../components/Icons';
 import { newId, saveEntry } from '../db/ops';
-import { holidaysIn } from '../domain/calendar';
-import { addDays, endOfDay, startOfDay } from '../domain/dates';
+import { endOfDay, startOfDay } from '../domain/dates';
 import { buildDayLog } from '../domain/journal';
-import { doneTodayTasks, todayProgress, todayTasks, upcomingTasks } from '../domain/tasks';
+import { doneTodayTasks, todayProgress, todayTasks } from '../domain/tasks';
 import { isScale, type JournalCategory } from '../domain/types';
 import type { LocalRecord } from '../db/types';
 import { useCapture } from '../features/capture/CaptureProvider';
+import { ComingUpSheet, useComingUp, useOpenComing } from '../features/upcoming/ComingUp';
 import { useSearch } from '../features/search/SearchProvider';
 import { TaskRow } from '../features/tasks/TaskRow';
 import { fmtDate, fmtDay, fmtDur, fmtNumber, fmtTime } from '../i18n/format';
@@ -38,7 +38,6 @@ export function Today() {
   const search = useSearch();
   const cats = useCategories();
   const tasks = useTasks();
-  const events = useEvents();
   const entries = useEntriesBetween(day, endOfDay(day));
 
   const rows = useMemo(() => tasks.map((r) => ({ id: r.id, task: r.data })), [tasks]);
@@ -49,7 +48,9 @@ export function Today() {
   const last = entries.at(-1);
   const lastCat = (last?.data.categoryId ? cats.byId.get(last.data.categoryId) : undefined) ?? cats.active[0];
   const prompt = lastCat ? [...lastCat.data.prompts].sort((a, b) => a.order - b.order).find((x) => !isScale(x))?.question : undefined;
-  const coming = useComingUp(now, desktop ? 14 : 7, events, rows);
+  const coming = useComingUp(desktop ? 14 : 7);
+  const openComing = useOpenComing();
+  const [comingOpen, setComingOpen] = useState(false);
 
   const taskList = (dense: boolean) => (
     <>
@@ -105,17 +106,21 @@ export function Today() {
             {taskList(true)}
           </section>
           <section className={`${card} py-2 shadow-[0_6px_18px_var(--shadow)]`}>
-            <div className="px-[18px] pt-2 pb-1"><h2 className="m-0 text-[17px] font-extrabold">{t('today.comingUp14')}</h2></div>
+            <div className="flex items-baseline justify-between px-[18px] pt-2 pb-1">
+              <h2 className="m-0 text-[17px] font-extrabold">{t('today.comingUp14')}</h2>
+              <button onClick={() => setComingOpen(true)} className="text-[13px] font-bold text-accent">{t('common.all')}</button>
+            </div>
             {coming.length === 0 && <p className="tabular m-0 px-[18px] py-2 text-[14px] text-muted">{t('today.nothing')}</p>}
             {coming.slice(0, 8).map((u) => (
-              <div key={u.key} className="flex min-h-[42px] items-center gap-3 px-[18px] text-[14px]">
+              <button key={u.key} onClick={() => openComing(u)} disabled={u.type === 'holiday'} className="flex min-h-[42px] w-full items-center gap-3 px-[18px] text-left text-[14px] disabled:cursor-default">
                 <span className="shrink-0 rounded-[10px] px-2 py-0.5 text-[11px] font-extrabold" style={{ color: u.colour, background: 'var(--fill)' }}>{u.kind}</span>
                 <span className="min-w-0 flex-1 truncate">{u.name}</span>
                 <span className="tabular shrink-0 text-[13px] font-bold text-muted">{fmtDay(t, u.at, now)}</span>
-              </div>
+              </button>
             ))}
           </section>
         </div>
+        {comingOpen && <ComingUpSheet onClose={() => setComingOpen(false)} />}
       </>
     );
   }
@@ -177,12 +182,13 @@ export function Today() {
           <span className="tabular text-[21px] font-extrabold">{fmtDur(t, log.loggedMinutes)}</span>
           <span className="tabular truncate text-[13px] text-muted">{t('today.loggedSub', { count: log.entries, dur: fmtDur(t, log.unloggedMinutes) })}</span>
         </Link>
-        <Link to="/journal/year" className="flex flex-col gap-0.5 rounded-[26px] border border-border bg-card px-4 py-3.5 no-underline shadow-[0_8px_20px_var(--shadow)]">
+        <button onClick={() => setComingOpen(true)} className="flex min-w-0 flex-col gap-0.5 rounded-[26px] border border-border bg-card px-4 py-3.5 text-left shadow-[0_8px_20px_var(--shadow)]">
           <span className="text-[12px] font-extrabold text-muted">{t('today.comingUp7')}</span>
           <span className="tabular text-[21px] font-extrabold">{t('today.items', { count: coming.length })}</span>
           <span className="truncate text-[13px] text-muted">{coming[0] ? `${coming[0].name} · ${fmtDay(t, coming[0].at, now)}` : t('today.nothing')}</span>
-        </Link>
+        </button>
       </div>
+      {comingOpen && <ComingUpSheet onClose={() => setComingOpen(false)} />}
     </>
   );
 }
@@ -229,25 +235,3 @@ function QuickJournal({ cats, defaultCat, prompt, lastTime }: { cats: LocalRecor
     </section>
   );
 }
-
-interface Coming { key: string; kind: string; name: string; at: number; colour: string }
-
-/** Events, dated tasks and holidays in the next `days` days, soonest first. */
-function useComingUp(now: number, days: number, events: ReturnType<typeof useEvents>, rows: { id: string; task: import('../domain/types').Task }[]): Coming[] {
-  const { t, i18n } = useTranslation();
-  return useMemo(() => {
-    const from = startOfDay(now), to = endOfDay(addDays(from, days - 1));
-    const out: Coming[] = [];
-    for (const e of events) if (e.data.startAt >= from && e.data.startAt <= to) out.push({ key: `e${e.id}`, kind: t('today.kindEvent'), name: e.data.title, at: e.data.startAt, colour: 'var(--accent)' });
-    for (const r of upcomingTasks(rows, now)) if (r.task.dueAt !== null && r.task.dueAt <= to) out.push({ key: `t${r.id}`, kind: t('today.kindTask'), name: r.task.title, at: r.task.dueAt, colour: 'var(--study)' });
-    const lang = i18n.language === 'id' ? 'id' : 'en';
-    for (const y of new Set([new Date(from).getFullYear(), new Date(to).getFullYear()])) {
-      for (const [k, list] of holidaysIn(y)) {
-        const at = new Date(`${k}T00:00`).getTime();
-        if (at >= from && at <= to) list.forEach((h, i) => out.push({ key: `h${k}${i}`, kind: t('today.kindHoliday'), name: h.name[lang], at, colour: 'var(--hol)' }));
-      }
-    }
-    return out.sort((a, b) => a.at - b.at);
-  }, [now, days, events, rows, t, i18n.language]);
-}
-

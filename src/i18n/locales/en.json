@@ -112,7 +112,9 @@
     "openJournalLink": "Open journal",
     "items_one": "{{count}} item",
     "items_other": "{{count}} items",
-    "nothing": "0 items"
+    "nothing": "0 items",
+    "comingUp30": "Coming up · 30 days",
+    "openYear": "Year view"
   },
   "placeholder": {
     "phase": "Build phase {{n}}"

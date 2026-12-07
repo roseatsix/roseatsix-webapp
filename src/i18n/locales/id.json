@@ -110,7 +110,9 @@
     "todayLog": "Log hari ini",
     "openJournalLink": "Buka jurnal",
     "items_other": "{{count}} item",
-    "nothing": "0 item"
+    "nothing": "0 item",
+    "comingUp30": "Mendatang · 30 hari",
+    "openYear": "Tampilan tahun"
   },
   "placeholder": {
     "phase": "Fase pembangunan {{n}}"

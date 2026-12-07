@@ -170,6 +170,8 @@ describe('phase 2: journal, tasks, year, categories, search', () => {
     expect(entries.map((e) => e.data)).toEqual([expect.objectContaining({ text: 'Wrote the year view', categoryId: 'cat-work' })]);
     expect(el.textContent).toContain('Wrote the year view');
     expect(el.textContent).toContain('1 entry');
+    // The first entry of a day has no logged time yet: no empty category-time card.
+    expect(el.querySelector('[style*="grow"]')).toBeNull();
   });
 
   it('shows a task due today on Today and completes it with the bloom', async () => {
@@ -272,5 +274,18 @@ describe('phase 2: journal, tasks, year, categories, search', () => {
     const eat = all.find((e) => e.data.categoryId === 'cat-eat')!;
     expect(eat.data.promptAnswers).toEqual([{ promptId: 'cat-eat-p2', answer: '4' }]);
     expect(el.textContent).toContain('4/5');
+  });
+
+  it('opens an upcoming event in its dialog from the Today coming-up list', async () => {
+    const at = new Date(); at.setHours(23, 0, 0, 0);
+    await repo().put('events', 'ev-1', { title: 'Dinner with Sari', startAt: at.getTime(), endAt: null, allDay: false, location: '', notes: '', categoryId: null, tags: [], links: [] });
+    await render('/');
+    await act(async () => [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Coming up · 7 d'))!.click());
+    await wait();
+    expect(el.textContent).toContain('Coming up · 30 days');
+    await act(async () => [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Dinner with Sari') && b.textContent.includes('Event'))!.click());
+    await wait();
+    expect(el.textContent).toContain('Edit event');
+    expect((el.querySelector('input[placeholder="Event title"]') as HTMLInputElement).value).toBe('Dinner with Sari');
   });
 });
