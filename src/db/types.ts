@@ -34,7 +34,7 @@ export interface Payload<T = unknown> {
 }
 
 /** Synced collections. Also add each one to the Dexie schema and firestore.rules `synced()`. */
-export const SYNCED_COLLECTIONS = ['settings', 'testNotes', 'journalCategories', 'journalEntries', 'tasks', 'events'] as const;
+export const SYNCED_COLLECTIONS = ['settings', 'testNotes', 'journalCategories', 'journalEntries', 'tasks', 'events', 'habits'] as const;
 export type CollectionName = (typeof SYNCED_COLLECTIONS)[number];
 
 export interface SettingsData {

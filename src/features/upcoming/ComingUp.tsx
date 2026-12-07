@@ -111,7 +111,7 @@ export function ComingUpSheet({ onClose }: { onClose: () => void }) {
         ))}
         <div className="grid grid-cols-2 gap-2">
           <button onClick={() => { onClose(); capture.open({ kind: 'event' }); }} className="min-h-11 rounded-full bg-accent px-4 text-[15px] font-bold text-on">{t('year.addEvent')}</button>
-          <button onClick={() => { onClose(); navigate('/journal/year'); }} className="min-h-11 rounded-full bg-fill px-4 text-[15px] font-bold">{t('today.openYear')}</button>
+          <button onClick={() => { onClose(); navigate('/journal/month'); }} className="min-h-11 rounded-full bg-fill px-4 text-[15px] font-bold">{t('year.monthView')}</button>
         </div>
       </SheetBody>
     </Sheet>

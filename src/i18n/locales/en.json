@@ -113,8 +113,7 @@
     "items_one": "{{count}} item",
     "items_other": "{{count}} items",
     "nothing": "0 items",
-    "comingUp30": "Coming up · 30 days",
-    "openYear": "Year view"
+    "comingUp30": "Coming up · 30 days"
   },
   "placeholder": {
     "phase": "Build phase {{n}}"
@@ -366,7 +365,12 @@
     "ah": "{{years}} AH",
     "legendEvents": "Events",
     "legendHolidays": "Holidays",
-    "legendHijri": "Hijri"
+    "legendHijri": "Hijri",
+    "legendTasks": "Tasks",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "nothingDay": "Nothing on this day",
+    "monthView": "Month view"
   },
   "event": {
     "new": "New event",
@@ -451,5 +455,26 @@
     "testBody": "Notifications work",
     "journal": "Journal reminder",
     "failed": "Couldn’t change notifications: {{msg}}"
+  },
+  "habits": {
+    "title": "Habits",
+    "add": "Add habit",
+    "addFirst": "Add a habit",
+    "name": "Habit name",
+    "placeholder": "e.g. Drink water",
+    "daily": "Daily",
+    "weekly": "Weekly",
+    "frequency": "How often",
+    "streakDays_one": "{{count}} day streak",
+    "streakDays_other": "{{count}} day streak",
+    "streakWeeks_one": "{{count}} week streak",
+    "streakWeeks_other": "{{count}} week streak",
+    "last7": "Last 7 days",
+    "remove": "Remove {{name}}",
+    "confirmRemove": "Tap again to remove",
+    "done": "{{name}}: done",
+    "empty": "No habits yet",
+    "kicker": "{{done}}/{{total}} today",
+    "checked": "done"
   }
 }

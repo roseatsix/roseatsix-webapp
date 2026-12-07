@@ -42,6 +42,8 @@ async function render(path: string) {
   const { SearchProvider } = await import('../features/search/SearchProvider');
   const { JournalScreen } = await import('../features/journal/JournalScreen');
   const { YearScreen } = await import('../features/journal/YearScreen');
+  const { MonthView } = await import('../features/journal/MonthView');
+  const { HabitsScreen } = await import('../features/habits/HabitsScreen');
   const { CategoriesScreen } = await import('../features/categories/CategoriesScreen');
   const { CategoryEditor } = await import('../features/categories/CategoryEditor');
   const { TasksScreen } = await import('../features/tasks/TasksScreen');
@@ -60,6 +62,8 @@ async function render(path: string) {
               <Route path="/" element={<Today />} />
               <Route path="/journal" element={<JournalScreen />} />
               <Route path="/journal/year" element={<YearScreen />} />
+              <Route path="/journal/month" element={<MonthView />} />
+              <Route path="/habits" element={<HabitsScreen />} />
               <Route path="/journal/categories" element={<CategoriesScreen />} />
               <Route path="/journal/categories/:id" element={<CategoryEditor />} />
               <Route path="/tasks" element={<TasksScreen />} />
@@ -328,5 +332,48 @@ describe('phase 2: journal, tasks, year, categories, search', () => {
     const st = (await repo().list('settings')) as { data: { journalReminder?: { every: number; days: number[] } } }[];
     expect(st[0].data.journalReminder).toMatchObject({ every: 120, from: '09:00', to: '17:00', days: [1, 2, 3, 4, 5] });
     expect(el.textContent).toContain('Every 2 h');
+  });
+
+  it('month view lists the picked day: holiday, event and task; the event opens its dialog', async () => {
+    const at = new Date(2027, 0, 1, 19, 0).getTime();
+    await repo().put('events', 'ev-m', { title: 'Fireworks', startAt: at, endAt: null, allDay: false, location: 'Monas', notes: '', categoryId: null, tags: [], links: [] });
+    await repo().put('tasks', 'tk-m', { title: 'Buy confetti', notes: '', dueAt: new Date(2027, 0, 1).getTime(), allDay: true, priority: 0, categoryId: null, repeatRule: null, reminderIds: [], subtasks: [], doneAt: null, tags: [], links: [] });
+    await render('/journal/month?m=2027-01&day=2027-01-01');
+    expect(el.textContent).toContain('January 2027');
+    expect(el.textContent).toContain('Fireworks');
+    expect(el.textContent).toContain('Buy confetti');
+    // 1 January is a holiday (red, listed).
+    expect(el.querySelector('.text-hol')).not.toBeNull();
+    await act(async () => (el.querySelector('button[aria-label="Next month"]') as HTMLElement).click());
+    await wait();
+    expect(el.textContent).toContain('February 2027');
+    expect(el.textContent).not.toContain('Fireworks');
+    await act(async () => (el.querySelector('button[aria-label="Previous month"]') as HTMLElement).click());
+    await wait();
+    await act(async () => [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Fireworks'))!.click());
+    await wait();
+    expect(el.textContent).toContain('Edit event');
+  });
+
+  it('adds a habit, checks it from Today and counts the streak', async () => {
+    await render('/habits');
+    setInput(el.querySelector('input[placeholder="e.g. Drink water"]')!, 'Water');
+    await wait();
+    await act(async () => [...el.querySelectorAll('button')].find((b) => b.textContent === 'Add habit')!.click());
+    await wait();
+    const hs = (await repo().list('habits')) as { id: string; data: { name: string; frequency: string; checkins: string[] } }[];
+    expect(hs.map((h) => [h.data.name, h.data.frequency])).toEqual([['Water', 'daily']]);
+    expect(el.textContent).toContain('0 day streak');
+
+    await render('/');
+    const pill = [...el.querySelectorAll('button[aria-pressed]')].find((b) => b.textContent === 'Water') as HTMLButtonElement;
+    expect(pill.getAttribute('aria-pressed')).toBe('false');
+    await act(async () => pill.click());
+    await wait();
+    const after = (await repo().get('habits', hs[0].id)) as { data: { checkins: string[] } };
+    expect(after.data.checkins).toHaveLength(1);
+    expect(el.textContent).toContain('1/1');
+    await render('/habits');
+    expect(el.textContent).toContain('1 day streak');
   });
 });

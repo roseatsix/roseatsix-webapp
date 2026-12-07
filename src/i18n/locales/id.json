@@ -111,8 +111,7 @@
     "openJournalLink": "Buka jurnal",
     "items_other": "{{count}} item",
     "nothing": "0 item",
-    "comingUp30": "Mendatang · 30 hari",
-    "openYear": "Tampilan tahun"
+    "comingUp30": "Mendatang · 30 hari"
   },
   "placeholder": {
     "phase": "Fase pembangunan {{n}}"
@@ -361,7 +360,12 @@
     "ah": "{{years}} H",
     "legendEvents": "Acara",
     "legendHolidays": "Libur",
-    "legendHijri": "Hijriah"
+    "legendHijri": "Hijriah",
+    "legendTasks": "Tugas",
+    "prevMonth": "Bulan sebelumnya",
+    "nextMonth": "Bulan berikutnya",
+    "nothingDay": "Tidak ada apa-apa di hari ini",
+    "monthView": "Tampilan bulan"
   },
   "event": {
     "new": "Acara baru",
@@ -445,5 +449,24 @@
     "testBody": "Notifikasi berfungsi",
     "journal": "Pengingat jurnal",
     "failed": "Gagal mengubah notifikasi: {{msg}}"
+  },
+  "habits": {
+    "title": "Kebiasaan",
+    "add": "Tambah kebiasaan",
+    "addFirst": "Tambah kebiasaan",
+    "name": "Nama kebiasaan",
+    "placeholder": "mis. Minum air",
+    "daily": "Harian",
+    "weekly": "Mingguan",
+    "frequency": "Seberapa sering",
+    "streakDays_other": "{{count}} hari beruntun",
+    "streakWeeks_other": "{{count}} minggu beruntun",
+    "last7": "7 hari terakhir",
+    "remove": "Hapus {{name}}",
+    "confirmRemove": "Ketuk lagi untuk menghapus",
+    "done": "{{name}}: selesai",
+    "empty": "Belum ada kebiasaan",
+    "kicker": "{{done}}/{{total}} hari ini",
+    "checked": "selesai"
   }
 }

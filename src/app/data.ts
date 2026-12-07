@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
+import type { Habit } from '../domain/habits';
 import type { CalEvent, JournalCategory, JournalEntry, Task } from '../domain/types';
 import type { LocalRecord } from '../db/types';
 import { useReady } from './session';
@@ -39,6 +40,13 @@ export function useTask(id: string | undefined) {
   const { repo } = useReady();
   const row = useLiveQuery(() => (id ? repo.db.tasks.get(id) : undefined), [repo, id]);
   return row && !row.deleted ? (row as Rec<Task>) : row === undefined ? undefined : null;
+}
+
+/** Active habits in their order. */
+export function useHabits() {
+  const { repo } = useReady();
+  const rows = useLiveQuery(() => repo.db.habits.toArray(), [repo]);
+  return useMemo(() => live<Habit>(rows).filter((r) => !r.data.archived).sort((a, b) => a.data.order - b.data.order), [rows]);
 }
 
 export function useEvents() {

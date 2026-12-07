@@ -18,6 +18,7 @@ import { doneTodayTasks, todayProgress, todayTasks } from '../domain/tasks';
 import { isScale, type JournalCategory } from '../domain/types';
 import type { LocalRecord } from '../db/types';
 import { useCapture } from '../features/capture/CaptureProvider';
+import { HabitsCard } from '../features/habits/HabitsCard';
 import { ComingUpSheet, useComingUp, useOpenComing } from '../features/upcoming/ComingUp';
 import { useSearch } from '../features/search/SearchProvider';
 import { TaskRow } from '../features/tasks/TaskRow';
@@ -98,13 +99,16 @@ export function Today() {
               })}
             </section>
           </div>
-          <section className={`${card} py-2 shadow-[0_6px_18px_var(--shadow)]`}>
-            <div className="flex items-baseline justify-between px-[18px] pt-2 pb-1">
-              <h2 className="m-0 text-[17px] font-extrabold">{t('today.tasks')}</h2>
-              <span className="tabular text-[13px] text-muted">{t('today.tasksMeta', { n: fmtNumber(p.total), overdue: fmtNumber(p.overdue) })}</span>
-            </div>
-            {taskList(true)}
-          </section>
+          <div className="flex flex-col gap-[18px]">
+            <section className={`${card} py-2 shadow-[0_6px_18px_var(--shadow)]`}>
+              <div className="flex items-baseline justify-between px-[18px] pt-2 pb-1">
+                <h2 className="m-0 text-[17px] font-extrabold">{t('today.tasks')}</h2>
+                <span className="tabular text-[13px] text-muted">{t('today.tasksMeta', { n: fmtNumber(p.total), overdue: fmtNumber(p.overdue) })}</span>
+              </div>
+              {taskList(true)}
+            </section>
+            <HabitsCard desktop />
+          </div>
           <section className={`${card} py-2 shadow-[0_6px_18px_var(--shadow)]`}>
             <div className="flex items-baseline justify-between px-[18px] pt-2 pb-1">
               <h2 className="m-0 text-[17px] font-extrabold">{t('today.comingUp14')}</h2>
@@ -175,6 +179,8 @@ export function Today() {
         </div>
         {taskList(false)}
       </section>
+
+      <HabitsCard style={rise(0.2)} />
 
       <div className="relative grid grid-cols-2 gap-3" style={rise(0.24)}>
         <Link to="/journal" className="flex flex-col gap-0.5 rounded-[26px] border border-border bg-card px-4 py-3.5 no-underline shadow-[0_8px_20px_var(--shadow)]">

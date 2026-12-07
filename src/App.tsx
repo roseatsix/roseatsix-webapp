@@ -9,6 +9,8 @@ import { CaptureProvider } from './features/capture/CaptureProvider';
 import { CategoriesScreen } from './features/categories/CategoriesScreen';
 import { CategoryEditor } from './features/categories/CategoryEditor';
 import { ReminderSync } from './features/reminders/ReminderSync';
+import { MonthView } from './features/journal/MonthView';
+import { HabitsScreen } from './features/habits/HabitsScreen';
 import { JournalScreen } from './features/journal/JournalScreen';
 import { YearScreen } from './features/journal/YearScreen';
 import { SearchProvider } from './features/search/SearchProvider';
@@ -49,9 +51,11 @@ function UnlockedApp() {
           <Route path="/" element={<Today />} />
           <Route path="/journal" element={<JournalScreen />} />
           <Route path="/journal/year" element={<YearScreen />} />
+          <Route path="/journal/month" element={<MonthView />} />
           <Route path="/journal/categories" element={<CategoriesScreen />} />
           <Route path="/journal/categories/:id" element={<CategoryEditor />} />
           <Route path="/tasks" element={<TasksScreen />} />
+          <Route path="/habits" element={<HabitsScreen />} />
           <Route path="/tasks/:id" element={<TaskDetail />} />
           <Route path="/money" element={<Placeholder titleKey="nav.money" phase={4} />} />
           <Route path="/home" element={<Placeholder titleKey="nav.home" phase={5} />} />

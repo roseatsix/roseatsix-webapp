@@ -14,7 +14,7 @@ import { useCapture } from '../capture/CaptureProvider';
 
 type Layer = 'events' | 'holidays' | 'hijri';
 
-const chevron = (d: 'l' | 'r') => (
+export const chevron = (d: 'l' | 'r') => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d={d === 'l' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'} />
   </svg>
@@ -36,20 +36,40 @@ function YearNav({ year, setYear, small }: { year: number; setYear: (y: number) 
   );
 }
 
-function Legend({ layers, setLayers, wrap }: { layers: Record<Layer, boolean>; setLayers: (l: Record<Layer, boolean>) => void; wrap?: boolean }) {
+/** Legend chips that toggle a calendar layer (year and month views). */
+export function LegendChips<L extends string>({ items, layers, setLayers, wrap }: {
+  items: { key: L; swatch: string; label: string }[];
+  layers: Record<L, boolean>; setLayers: (l: Record<L, boolean>) => void; wrap?: boolean;
+}) {
   const { t } = useTranslation();
-  const sw: Record<Layer, string> = { events: 'size-[9px] rounded-[5px] bg-accent', holidays: 'size-[9px] rounded-[3px] bg-hol', hijri: 'h-[2.5px] w-3 rounded-[2px] bg-health' };
-  const label: Record<Layer, string> = { events: t('year.legendEvents'), holidays: t('year.legendHolidays'), hijri: t('year.legendHijri') };
   return (
     <div role="group" aria-label={t('year.legend')} className={`flex gap-[5px] ${wrap ? 'flex-wrap' : 'justify-center'}`}>
-      {(['events', 'holidays', 'hijri'] as Layer[]).map((l) => (
-        <button key={l} aria-pressed={layers[l]} onClick={() => setLayers({ ...layers, [l]: !layers[l] })}
-          className={`flex h-[30px] items-center gap-1.5 rounded-[15px] px-2.5 text-[12px] font-medium ${layers[l] ? 'border border-border bg-card text-text shadow-[0_1px_3px_var(--line)]' : 'border border-transparent text-muted line-through'}`}>
-          <span aria-hidden="true" className={`inline-block ${sw[l]}`} style={{ opacity: layers[l] ? 1 : 0.35 }} />
-          {label[l]}
+      {items.map(({ key, swatch, label }) => (
+        <button key={key} aria-pressed={layers[key]} onClick={() => setLayers({ ...layers, [key]: !layers[key] })}
+          className={`flex h-[30px] items-center gap-1.5 rounded-[15px] px-2.5 text-[12px] font-medium ${layers[key] ? 'border border-border bg-card text-text shadow-[0_1px_3px_var(--line)]' : 'border border-transparent text-muted line-through'}`}>
+          <span aria-hidden="true" className={`inline-block ${swatch}`} style={{ opacity: layers[key] ? 1 : 0.35 }} />
+          {label}
         </button>
       ))}
     </div>
+  );
+}
+
+export const SWATCH = {
+  events: 'size-[9px] rounded-[5px] bg-accent',
+  tasks: 'size-[9px] rounded-[5px] bg-study',
+  holidays: 'size-[9px] rounded-[3px] bg-hol',
+  hijri: 'h-[2.5px] w-3 rounded-[2px] bg-health'
+};
+
+function Legend({ layers, setLayers, wrap }: { layers: Record<Layer, boolean>; setLayers: (l: Record<Layer, boolean>) => void; wrap?: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <LegendChips wrap={wrap} layers={layers} setLayers={setLayers} items={[
+      { key: 'events', swatch: SWATCH.events, label: t('year.legendEvents') },
+      { key: 'holidays', swatch: SWATCH.holidays, label: t('year.legendHolidays') },
+      { key: 'hijri', swatch: SWATCH.hijri, label: t('year.legendHijri') }
+    ]} />
   );
 }
 
@@ -104,7 +124,8 @@ export function YearView({ desktop, onOpenDay }: { desktop?: boolean; onOpenDay:
         return (
           <section key={`${year}-${m}`} aria-label={fmtDate(new Date(year, m, 1), { month: 'long', year: 'numeric' })} className="flex min-w-0 flex-col gap-0.5"
             style={{ animation: `rise .5s cubic-bezier(.2,.8,.2,1) ${0.05 + m * 0.035}s both` }}>
-            <span className={`pl-0.5 text-[13px] font-bold ${current ? 'text-accent' : 'text-text'}`}>{fmtDate(new Date(year, m, 1), { month: 'short' })}</span>
+            <Link to={`/journal/month?m=${year}-${String(m + 1).padStart(2, '0')}`} aria-label={`${t('year.monthView')}: ${fmtDate(new Date(year, m, 1), { month: 'long', year: 'numeric' })}`}
+              className={`-my-1.5 self-start py-1.5 pr-3 pl-0.5 text-[13px] font-bold no-underline ${current ? 'text-accent' : 'text-text'}`}>{fmtDate(new Date(year, m, 1), { month: 'short' })}</Link>
             <div className="grid grid-cols-7 gap-y-0.5">
               {Array.from({ length: lead }, (_, i) => <span key={`l${i}`} />)}
               {Array.from({ length: n }, (_, i) => {
@@ -169,7 +190,7 @@ export function YearView({ desktop, onOpenDay }: { desktop?: boolean; onOpenDay:
   );
 }
 
-function DaySheet({ dayK, onClose, lang, holidays, events, hijriStart, adj, setAdj, colourOf, onOpenDay }: {
+export function DaySheet({ dayK, onClose, lang, holidays, events, hijriStart, adj, setAdj, colourOf, onOpenDay }: {
   dayK: string; onClose: () => void; lang: 'en' | 'id';
   holidays: { name: { en: string; id: string }; kind: string }[];
   events: ReturnType<typeof useEvents>;

@@ -103,10 +103,10 @@ export function JournalScreen() {
           </div>
         </div>
         <Segmented surface="card" size="sm" label={t('journal.view')} value="day" className="w-[150px] shrink-0"
-          onChange={(v) => v === 'year' && navigate('/journal/year')}
+          onChange={(v) => v !== 'day' && navigate(`/journal/${v}`)}
           options={[
             { value: 'day', label: t('journal.day') },
-            { value: 'month', label: t('journal.month'), disabled: true },
+            { value: 'month', label: t('journal.month') },
             { value: 'year', label: t('journal.year') }
           ]} />
       </header>
