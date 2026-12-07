@@ -10,3 +10,7 @@ crons = ["* * * * *"]
 
 [vars]
 FIREBASE_PROJECT_ID = "roseatsix"
+
+# Keep run logs (dashboard: Workers & Pages → roseatsix-reminders → Logs).
+[observability]
+enabled = true

@@ -8,7 +8,7 @@ export default {
   scheduled(_event: unknown, env: Env, ctx: Ctx) {
     ctx.waitUntil(
       runOnce(env, (u, i) => fetch(u, i), Date.now()).then(
-        (r) => r.due && console.log(JSON.stringify(r)),
+        (r) => console.log(JSON.stringify(r)), // counts only: no ids, titles or tokens
         (e) => console.error(String(e))
       )
     );
