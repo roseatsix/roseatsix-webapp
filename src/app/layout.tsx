@@ -16,7 +16,6 @@ import { useSettings } from './settings';
  * - SubPage: sky gradient, small top bar with back, sheet from the top (phone); split view on desktop.
  */
 
-const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
 /** Collapse progress p = scrollY / distance (0–1) as --p on <html>. */
 function useCollapse(distance: number) {
@@ -73,7 +72,7 @@ function SearchField() {
 export function Kbd({ k, onAccent }: { k: string; onAccent?: boolean }) {
   return (
     <span className={`inline-flex items-center gap-[3px] rounded-lg px-2 py-1 text-[12px] font-bold ${onAccent ? 'bg-[color-mix(in_srgb,var(--onacc)_22%,transparent)]' : 'bg-[color-mix(in_srgb,var(--ink)_8%,transparent)]'}`}>
-      {isMac ? <Command size={12} /> : 'Ctrl'}
+      <Command size={12} />
       {k}
     </span>
   );

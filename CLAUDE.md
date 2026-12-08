@@ -40,7 +40,7 @@ These can't be broken.
 - Tasks open from the "Tasks" link on Today. There is no Tasks tab.
 - App name: Poppy the Cat (page title, manifest, wordmark). The repo, Firebase project and roseatsix.web.app keep the old slug.
 - Themes: Rose (default), Poppy (multicolour, see `design/CHANGES.md`), Sakura, Lavender, Sunflower, Melati, Lotus, Moonflower (dark), Wisteria (dark). Each has its own garden SVG in `design/gardens/`, split into swaying parts as described in `design/gardens/sway.json`. No sway when the user prefers reduced motion.
-- Journal: default categories Work, Travel, Eat, Personal, Health (editable). Inputs such as Rating 1–5 are chosen per category. One journal reminder schedule applies to all categories.
+- Journal: default categories Work, Travel, Eat, Personal, Health (editable). Each prompt has an answer type: Short text (default), Rating 1–5, Number, Yes/No, Choice or Duration; there is no separate inputs list. One journal reminder schedule applies to all categories.
 - App lock: lock screen with Face ID / fingerprint (a platform passkey on the device, a UI gate) or the passphrase, recovery key as fallback; auto-lock after a set time hidden. The keyring is cached on the device so the lock works offline.
 - Gestures: swipe left/right between page views and, at the ends, between bottom tabs; pull down at the top to sync; drag sheets down to close; zoom disabled. See `design/CHANGES.md`.
 - Workbench (a view of the Tools tab): convert recipes and fill-in templates, each with its own history table. See `SPEC.md` and `design/CHANGES.md`.

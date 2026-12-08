@@ -27,24 +27,32 @@ const ROLE_HEX: Record<ColourRole, string> = {
 /** Category colour choices (J04): the five defaults plus extras. */
 export const CATEGORY_PALETTE = ['#3F7FE0', '#0E9AA7', '#E0752F', '#E0527A', '#2FA37A', '#8A63E0', '#C99A06', '#7A7F88'];
 
+/** Answer types of a prompt: short text (the default) or one of the inputs. */
+export type InputType = 'rating' | 'number' | 'yesno' | 'choice' | 'duration' | 'text';
+export const INPUT_TYPES: InputType[] = ['text', 'rating', 'number', 'yesno', 'choice', 'duration'];
+
 export interface Prompt {
   id: string;
   question: string;
   order: number;
-  /** Legacy: 'scale' prompts became Rating inputs (same id). */
+  /** How it is answered; missing = short text (answer in promptAnswers). Other types keep their value in entry `values`. */
+  type?: InputType;
+  /** Number: unit shown after the value (steps, L, km). */
+  unit?: string;
+  /** Choice: the options to pick one from. */
+  options?: string[];
+  /** Legacy: 'scale' prompts are Rating prompts (same id). */
   kind?: 'text' | 'scale';
 }
 
-/** Input types (J05). Only Rating exists so far; the others are greyed until built. */
-export type InputType = 'rating' | 'number' | 'yesno' | 'choice' | 'duration' | 'text';
-export const INPUT_TYPES: InputType[] = ['rating', 'number', 'yesno', 'choice', 'duration', 'text'];
-export const BUILT_INPUTS: InputType[] = INPUT_TYPES;
+export const isTextPrompt = (p: Prompt) => !p.type || p.type === 'text';
 
+/** A prompt answered with an input (also the legacy separate inputs of a category). */
 export interface InputDef {
   id: string;
   type: InputType;
   label: string;
-  /** Switched off in the category editor: kept, not asked. */
+  /** Legacy: switched off in the category editor, not asked. */
   off?: boolean;
   /** Number: unit shown after the value (steps, L, km). */
   unit?: string;
@@ -70,6 +78,7 @@ export interface JournalCategory {
   /** Lucide icon name; legacy records hold a letter. */
   icon: string;
   prompts: Prompt[];
+  /** Legacy: inputs listed apart from prompts; read as prompts after them. */
   inputs?: InputDef[];
   promptSchedule?: PromptSchedule;
   order: number;
@@ -80,13 +89,23 @@ export interface JournalCategory {
 export const CATEGORY_ICONS = ['briefcase', 'plane', 'utensils', 'user', 'heart-pulse', 'book-open', 'house', 'wallet', 'sun', 'wrench', 'camera', 'zap'];
 const DEFAULT_ICON: Record<string, string> = { 'cat-work': 'briefcase', 'cat-travel': 'plane', 'cat-eat': 'utensils', 'cat-personal': 'user', 'cat-health': 'heart-pulse' };
 
-/** A category in the current shape: hex colour, icon name, text prompts, inputs (scale prompts → rating inputs). */
+/**
+ * A category in the current shape: hex colour, icon name, typed prompts in order (legacy scale prompts are
+ * Rating prompts; legacy separate inputs that were on come after the prompts). `inputs` = the prompts answered
+ * with an input, derived, so entry values can be read by prompt id.
+ */
 export function normCategory(id: string, c: JournalCategory): JournalCategory & { inputs: InputDef[] } {
   const colour = c.colour.startsWith('#') ? c.colour : (ROLE_HEX[c.colour as ColourRole] ?? '#7A7F88');
   const icon = CATEGORY_ICONS.includes(c.icon) || /^[a-z][a-z0-9-]+$/.test(c.icon) ? c.icon : (DEFAULT_ICON[id] ?? 'tag');
-  const scale = c.prompts.filter((p) => p.kind === 'scale');
-  const prompts = c.prompts.filter((p) => p.kind !== 'scale').sort((a, b) => a.order - b.order).map(({ id, question, order }) => ({ id, question, order }));
-  const inputs = [...(c.inputs ?? []), ...scale.filter((p) => !c.inputs?.some((i) => i.id === p.id)).map((p): InputDef => ({ id: p.id, type: 'rating', label: p.question }))];
+  const own: Prompt[] = [...c.prompts].sort((a, b) => a.order - b.order).map(({ kind, type, ...p }) => {
+    const t: InputType | undefined = kind === 'scale' ? 'rating' : type && type !== 'text' ? type : undefined;
+    return { ...p, ...(t ? { type: t } : {}) };
+  });
+  const legacy: Prompt[] = (c.inputs ?? [])
+    .filter((i) => !i.off && !own.some((p) => p.id === i.id))
+    .map((i) => ({ id: i.id, question: i.label, order: 0, ...(i.type !== 'text' ? { type: i.type } : {}), ...(i.unit ? { unit: i.unit } : {}), ...(i.options ? { options: i.options } : {}) }));
+  const prompts = [...own, ...legacy].map((p, order) => ({ ...p, order }));
+  const inputs = prompts.filter((p) => !isTextPrompt(p)).map((p): InputDef => ({ id: p.id, type: p.type!, label: p.question, unit: p.unit, options: p.options }));
   return { ...c, colour, icon, prompts, inputs };
 }
 

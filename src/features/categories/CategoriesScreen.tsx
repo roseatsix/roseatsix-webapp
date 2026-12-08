@@ -10,9 +10,9 @@ import { useToast } from '../../app/toast';
 import { iconByName } from '../../components/iconNames';
 import { ReorderList } from '../../components/Reorder';
 import { ConfirmDialog, Sheet, SheetHeader } from '../../components/Sheet';
-import { Button, FieldCard, fieldInput, Group, IconButton, Row, SectionTitle, Switch, type Icon } from '../../components/ui';
+import { Button, FieldCard, fieldInput, Group, IconButton, SectionTitle, type Icon } from '../../components/ui';
 import { newId } from '../../db/ops';
-import { BUILT_INPUTS, CATEGORY_ICONS, CATEGORY_PALETTE, INPUT_TYPES, type InputDef, type InputType, type JournalCategory } from '../../domain/types';
+import { CATEGORY_ICONS, CATEGORY_PALETTE, INPUT_TYPES, type InputDef, type InputType, type JournalCategory, type Prompt } from '../../domain/types';
 import { fmtNumber } from '../../i18n/format';
 
 const INPUT_ICON: Record<InputType, Icon> = { rating: Star, number: Hash, yesno: ToggleLeft, choice: ListChecks, duration: Timer, text: Type };
@@ -41,7 +41,7 @@ export function CategoriesScreen() {
         <CatTile c={c.data} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[16px] font-semibold">{c.data.name}</span>
-          <span className="tnum mt-px block text-[13px] text-mut">{t('category.counts', { p: fmtNumber(c.data.prompts.length), i: fmtNumber(c.data.inputs.length) })}</span>
+          <span className="tnum mt-px block text-[13px] text-mut">{t('category.promptsN', { count: c.data.prompts.length, n: fmtNumber(c.data.prompts.length) })}</span>
         </span>
       </Link>
       {grip}
@@ -63,9 +63,10 @@ export function CategoriesScreen() {
   );
 }
 
+
 type Draft = JournalCategory & { inputs: InputDef[] };
 
-/** J04: name, colour, icon, prompts (reorder, remove, add), inputs (on/off, add). `/journal/categories/:id` or `/new`. */
+/** J04: name, colour, icon, prompts (each with its answer type; reorder, edit, add). `/journal/categories/:id` or `/new`. */
 export function CategoryEdit() {
   const { t } = useTranslation();
   const { id } = useParams();
@@ -75,9 +76,7 @@ export function CategoryEdit() {
   const toast = useToast();
   const cats = useCategories();
   const [c, setC] = useState<Draft | null>(null);
-  const [adding, setAdding] = useState<'prompt' | 'input' | null>(null);
-  const [editing, setEditing] = useState<{ input: InputDef; isNew: boolean } | null>(null);
-  const [text, setText] = useState('');
+  const [editing, setEditing] = useState<{ prompt: Prompt; isNew: boolean } | null>(null);
   const [confirm, setConfirm] = useState(false);
 
   useEffect(() => {
@@ -94,21 +93,13 @@ export function CategoryEdit() {
 
   const save = async () => {
     if (!c.name.trim()) return;
-    const { promptSchedule: _drop, ...rest } = c;
-    void _drop;
+    // Legacy separate inputs are already read as prompts: saving keeps only the prompts.
+    const { promptSchedule: _s, inputs: _i, ...rest } = c;
+    void _s;
+    void _i;
     await repo.put<JournalCategory>('journalCategories', isNew ? newId() : id!, { ...rest, name: c.name.trim(), prompts: c.prompts.map((p, i) => ({ ...p, order: i })) });
     toast({ text: t('capture.saved') });
     navigate('/journal/categories', { replace: true });
-  };
-  const addPrompt = () => {
-    if (!text.trim()) return;
-    set({ prompts: [...c.prompts, { id: newId(), question: text.trim(), order: c.prompts.length }] });
-    setText('');
-    setAdding(null);
-  };
-  const addInput = (type: InputType) => {
-    setAdding(null);
-    setEditing({ input: { id: newId(), type, label: t(`inputs.${type}`) }, isNew: true });
   };
 
   return (
@@ -144,61 +135,36 @@ export function CategoryEdit() {
         })}
       </div>
 
-      <SectionTitle title={t('category.prompts')} action={<AddLink onClick={() => setAdding('prompt')} />} />
+      <SectionTitle title={t('category.prompts')} action={<AddLink onClick={() => setEditing({ prompt: { id: newId(), question: '', order: c.prompts.length }, isNew: true })} />} />
       {c.prompts.length > 0 && (
         <Group>
           <ReorderList items={c.prompts} keyOf={(p) => p.id} onChange={(prompts) => set({ prompts })}>
-            {(p, grip) => (
-              <div className="flex min-h-[58px] items-center gap-3.5 border-0 border-b border-solid border-ln">
-                {grip}
-                <input value={p.question} aria-label={t('category.prompt')} onChange={(e) => set({ prompts: c.prompts.map((x) => (x.id === p.id ? { ...x, question: e.target.value } : x)) })}
-                  className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[16px] font-semibold text-ink outline-none" />
-                <IconButton icon={X} size={20} label={t('common.remove')} className="-mr-3 text-mut" onClick={() => set({ prompts: c.prompts.filter((x) => x.id !== p.id) })} />
-              </div>
-            )}
+            {(p, grip) => {
+              const I = INPUT_ICON[p.type ?? 'text'];
+              return (
+                <div className="flex items-center gap-2 border-0 border-b border-solid border-ln">
+                  <button type="button" onClick={() => setEditing({ prompt: p, isNew: false })} className="flex min-h-16 min-w-0 flex-1 items-center gap-3.5 border-0 bg-transparent p-0 text-left text-ink">
+                    <span className="flex w-[26px] shrink-0 justify-center text-acc"><I size={22} /></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[16px] font-semibold">{p.question}</span>
+                      <span className="mt-px block truncate text-[13px] text-mut">{promptSub(t, p)}</span>
+                    </span>
+                  </button>
+                  {grip}
+                </div>
+              );
+            }}
           </ReorderList>
         </Group>
       )}
 
-      <SectionTitle title={t('category.inputs')} action={<AddLink onClick={() => setAdding('input')} />} />
-      {c.inputs.length > 0 && (
-        <Group>
-          {c.inputs.map((i) => (
-            <div key={i.id} className="flex items-center gap-2 border-0 border-b border-solid border-ln last:border-b-0">
-              <button type="button" onClick={() => setEditing({ input: i, isNew: false })} className="flex min-h-16 min-w-0 flex-1 items-center gap-3.5 border-0 bg-transparent p-0 text-left text-ink">
-                {(() => { const I = INPUT_ICON[i.type]; return <span className="flex w-[26px] shrink-0 justify-center text-acc"><I size={22} /></span>; })()}
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[16px] font-semibold">{i.label}</span>
-                  <span className="mt-px block truncate text-[13px] text-mut">{inputSub(t, i)}</span>
-                </span>
-              </button>
-              <Switch on={!i.off} label={i.label} onChange={(on) => set({ inputs: c.inputs.map((x) => (x.id === i.id ? { ...x, off: !on || undefined } : x)) })} />
-            </div>
-          ))}
-        </Group>
-      )}
-
-      {adding === 'prompt' && (
-        <Sheet onClose={() => setAdding(null)} label={t('category.addPrompt')}>
-          <SheetHeader title={t('category.addPrompt')} onClose={() => setAdding(null)} />
-          <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addPrompt()} autoFocus placeholder={t('category.promptPlaceholder')}
-            aria-label={t('category.prompt')} className="h-[60px] w-full rounded-[22px] border-0 bg-bg px-[18px] text-[18px] font-semibold text-ink outline-none" />
-          <Button size="lg" full icon={Plus} disabled={!text.trim()} onClick={addPrompt}>{t('common.add')}</Button>
-        </Sheet>
-      )}
-      {adding === 'input' && (
-        <Sheet onClose={() => setAdding(null)} label={t('category.addInput')}>
-          <SheetHeader title={t('category.addInput')} onClose={() => setAdding(null)} />
-          <InputTypeList onPick={addInput} />
-        </Sheet>
-      )}
       {editing && (
-        <InputSheet input={editing.input} isNew={editing.isNew} onClose={() => setEditing(null)}
-          onSave={(def) => {
-            set({ inputs: editing.isNew ? [...c.inputs, def] : c.inputs.map((x) => (x.id === def.id ? def : x)) });
+        <PromptSheet prompt={editing.prompt} isNew={editing.isNew} onClose={() => setEditing(null)}
+          onSave={(p) => {
+            set({ prompts: editing.isNew ? [...c.prompts, p] : c.prompts.map((x) => (x.id === p.id ? p : x)) });
             setEditing(null);
           }}
-          onRemove={editing.isNew ? undefined : () => { set({ inputs: c.inputs.filter((x) => x.id !== editing.input.id) }); setEditing(null); }} />
+          onRemove={editing.isNew ? undefined : () => { set({ prompts: c.prompts.filter((x) => x.id !== editing.prompt.id) }); setEditing(null); }} />
       )}
       {confirm && (
         <ConfirmDialog title={t(c.archived ? 'category.restoreQ' : 'category.archiveQ')} detail={c.name} confirm={t(c.archived ? 'category.restore' : 'category.archive')} tone={c.archived ? 'primary' : 'danger'} icon={c.archived ? ArchiveRestore : Archive}
@@ -218,42 +184,68 @@ function AddLink({ onClick }: { onClick: () => void }) {
   );
 }
 
-/** "1 to 5", "Unit: steps", "3 options". */
-function inputSub(t: TFunction, i: InputDef): string {
-  if (i.type === 'number' && i.unit) return t('inputs.unitIs', { unit: i.unit });
-  if (i.type === 'choice') return t('inputs.optionsN', { count: i.options?.length ?? 0 });
-  return t(`inputs.${i.type}Sub`);
+/** "Short text", "Rating", "Number · km", "Choice · 3 options". */
+function promptSub(t: TFunction, p: Prompt): string {
+  const type = p.type ?? 'text';
+  if (type === 'number' && p.unit) return `${t('inputs.number')} · ${p.unit}`;
+  if (type === 'choice') return `${t('inputs.choice')} · ${t('inputs.optionsN', { count: p.options?.length ?? 0 })}`;
+  return t(`inputs.${type}`);
 }
 
-/** Label, and the unit (number) or options (choice) of one input; Remove for an existing one. */
-function InputSheet({ input, isNew, onSave, onRemove, onClose }: { input: InputDef; isNew: boolean; onSave: (i: InputDef) => void; onRemove?: () => void; onClose: () => void }) {
+/** One prompt: the question, its answer type, and the unit (number) or options (choice); Remove for an existing one. */
+function PromptSheet({ prompt, isNew, onSave, onRemove, onClose }: { prompt: Prompt; isNew: boolean; onSave: (p: Prompt) => void; onRemove?: () => void; onClose: () => void }) {
   const { t } = useTranslation();
-  const [label, setLabel] = useState(input.label);
-  const [unit, setUnit] = useState(input.unit ?? '');
-  const [options, setOptions] = useState<string[]>(input.options ?? []);
+  const [question, setQuestion] = useState(prompt.question);
+  const [type, setType] = useState<InputType>(prompt.type ?? 'text');
+  const [unit, setUnit] = useState(prompt.unit ?? '');
+  const [options, setOptions] = useState<string[]>(prompt.options ?? []);
   const [opt, setOpt] = useState('');
   const addOpt = () => {
     const v = opt.trim();
     if (v && !options.includes(v)) setOptions([...options, v]);
     setOpt('');
   };
-  const ok = label.trim() && (input.type !== 'choice' || options.length > 0);
+  const ok = question.trim() && (type !== 'choice' || options.length > 0);
   const field = 'h-14 w-full rounded-full border-0 bg-bg px-5 text-[17px] font-semibold text-ink outline-none';
+  const done = () => {
+    const { type: _t, unit: _u, options: _o, ...base } = prompt;
+    void _t; void _u; void _o;
+    onSave({
+      ...base,
+      question: question.trim(),
+      ...(type !== 'text' ? { type } : {}),
+      ...(type === 'number' && unit.trim() ? { unit: unit.trim() } : {}),
+      ...(type === 'choice' ? { options } : {})
+    });
+  };
   return (
-    <Sheet onClose={onClose} label={t(`inputs.${input.type}`)}>
-      <SheetHeader title={t(`inputs.${input.type}`)} onClose={onClose} />
-      <input value={label} onChange={(e) => setLabel(e.target.value)} autoFocus={isNew} placeholder={t('inputs.label')} aria-label={t('inputs.label')} className={field} />
-      {input.type === 'number' && (
+    <Sheet onClose={onClose} label={t(isNew ? 'category.addPrompt' : 'category.prompt')}>
+      <SheetHeader title={t(isNew ? 'category.addPrompt' : 'category.prompt')} onClose={onClose} />
+      <input value={question} onChange={(e) => setQuestion(e.target.value)} autoFocus={isNew} placeholder={t('category.promptPlaceholder')} aria-label={t('category.prompt')} className={field} />
+      <div className="text-[13px] font-bold text-mut">{t('category.answer')}</div>
+      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t('category.answer')}>
+        {INPUT_TYPES.map((x) => {
+          const I = INPUT_ICON[x];
+          return (
+            <button key={x} type="button" role="radio" aria-checked={type === x} onClick={() => setType(x)}
+              className={`opt ${type === x ? 'on' : ''} flex min-h-12 items-center gap-2.5 rounded-2xl border-0 px-3.5 text-left text-[15px] font-bold`}>
+              <I size={20} className="shrink-0" />
+              <span className="truncate">{t(`inputs.${x}`)}</span>
+            </button>
+          );
+        })}
+      </div>
+      {type === 'number' && (
         <input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder={t('inputs.unitPlaceholder')} aria-label={t('inputs.unit')} className={field} />
       )}
-      {input.type === 'choice' && (
+      {type === 'choice' && (
         <>
           {options.length > 0 && (
             <section className="rounded-[22px] bg-bg px-[18px] py-1">
               {options.map((o) => (
                 <div key={o} className="flex min-h-[52px] items-center gap-2 border-0 border-b border-solid border-ln last:border-b-0">
                   <span className="min-w-0 flex-1 truncate text-[16px] font-semibold">{o}</span>
-                  <IconButton icon={X} size={20} label={`${t('common.remove')} ${o}`} className="-mr-3 text-mut" onClick={() => setOptions(options.filter((x) => x !== o))} />
+                  <IconButton icon={X} size={20} label={`${t('common.remove')} ${o}`} className="-mr-3 text-mut" onClick={() => setOptions(options.filter((y) => y !== o))} />
                 </div>
               ))}
             </section>
@@ -266,46 +258,8 @@ function InputSheet({ input, isNew, onSave, onRemove, onClose }: { input: InputD
       )}
       <div className="flex gap-2.5">
         {onRemove && <Button variant="danger" icon={X} onClick={onRemove}>{t('common.remove')}</Button>}
-        <Button size="lg" className="flex-1" icon={Check} disabled={!ok}
-          onClick={() => onSave({ ...input, label: label.trim(), ...(input.type === 'number' ? { unit: unit.trim() || undefined } : {}), ...(input.type === 'choice' ? { options } : {}) })}>
-          {t(isNew ? 'common.add' : 'common.done')}
-        </Button>
+        <Button size="lg" className="flex-1" icon={Check} disabled={!ok} onClick={done}>{t(isNew ? 'common.add' : 'common.done')}</Button>
       </div>
     </Sheet>
-  );
-}
-
-/** J05 list: the input types. */
-function InputTypeList({ onPick }: { onPick: (t: InputType) => void }) {
-  const { t } = useTranslation();
-  return (
-    <div className="flex flex-col">
-      {INPUT_TYPES.map((type) => (
-        <Row key={type} icon={INPUT_ICON[type]} title={t(`inputs.${type}`)} sub={t(`inputs.${type}Sub`)} chevron disabled={!BUILT_INPUTS.includes(type)} onClick={() => onPick(type)} />
-      ))}
-    </div>
-  );
-}
-
-/** J05 as a page (from quick capture "Input"): adds the input to the category, then goes back. */
-export function AddInputPage() {
-  const { t } = useTranslation();
-  const { id } = useParams();
-  const navigate = useNavigate();
-  const { repo } = useReady();
-  const cats = useCategories();
-  const cat = id ? cats.byId.get(id) : undefined;
-  const [draft, setDraft] = useState<InputDef | null>(null);
-  const add = async (def: InputDef) => {
-    if (!cat) return;
-    await repo.put<JournalCategory>('journalCategories', cat.id, { ...cat.data, inputs: [...cat.data.inputs, def] });
-    navigate(-1);
-  };
-  const pick = (type: InputType) => setDraft({ id: newId(), type, label: t(`inputs.${type}`) });
-  return (
-    <SubPage title={t('category.addInput')} back={id ? `/journal/categories/${id}` : '/journal/categories'}>
-      <Group><InputTypeList onPick={pick} /></Group>
-      {draft && <InputSheet input={draft} isNew onClose={() => setDraft(null)} onSave={(def) => void add(def)} />}
-    </SubPage>
   );
 }

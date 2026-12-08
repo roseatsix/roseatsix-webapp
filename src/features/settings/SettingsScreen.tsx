@@ -3,9 +3,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Bell, BellRing, Blocks, BookOpen, CalendarSync, Currency, Download, Fullscreen, KeyRound, LayoutTemplate, Lock, LogOut, Moon, Package, RefreshCw,
-  Settings2, SlidersHorizontal, Smartphone, Tags, Timer, Trash2, Upload, Wallet, Wrench, FileLock
+  Settings2, Smartphone, Tags, Timer, Trash2, Upload, Wallet, Wrench, FileLock
 } from 'lucide-react';
-import { useCategories } from '../../app/data';
 import { TabPage, SubPage } from '../../app/layout';
 import { useSettings, CARD_MODULE, LATER_CARDS, LATER_MODULES, moduleOn, todayCardsOf } from '../../app/settings';
 import { useReady } from '../../app/session';
@@ -39,11 +38,9 @@ export function SettingsScreen() {
   const status = useSyncStatus(engine);
   const { prefs, lock } = useLock();
   const push = usePushState();
-  const cats = useCategories();
   const gcal = useLiveQuery(async () => ((await db.device.get('gcal'))?.v as GcalStatus | undefined) ?? null, [db]);
   const [sheet, setSheet] = useState<'night' | 'leave' | 'signout' | null>(null);
   const jr = settings.journalReminder;
-  const firstCat = cats.active[0];
   const blocked = status.pending > 0;
 
   const leave = async (signOutToo: boolean) => {
@@ -77,7 +74,6 @@ export function SettingsScreen() {
       <SectionTitle title={t('nav.journal')} />
       <Group>
         <Row icon={Tags} title={t('category.title')} chevron to="/journal/categories" />
-        <Row icon={SlidersHorizontal} title={t('inputs.title')} chevron disabled={!firstCat} to={firstCat ? `/journal/categories/${firstCat.id}/inputs` : undefined} />
         <Row icon={Bell} title={t('reminders.title')} value={isJournalReminderOn(jr) ? everyLabel(t, jr!.every) : t('common.off')} chevron to="/settings/reminders" />
       </Group>
       <SectionTitle title={t('settings.alerts')} />

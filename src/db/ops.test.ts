@@ -18,7 +18,8 @@ describe('default categories', () => {
     expect(await seedDefaultCategories(repo, 'id')).toBe(true);
     const cats = (await repo.list<JournalCategory>('journalCategories')).sort((a, b) => a.data.order - b.data.order);
     expect(cats.map((c) => c.data.name)).toEqual(['Kerja', 'Perjalanan', 'Makan', 'Pribadi', 'Kesehatan']);
-    expect(cats.every((c) => c.data.prompts.length === 2)).toBe(true);
+    // Two short-text prompts each; Kerja, Makan and Kesehatan add a Rating prompt.
+    expect(cats.map((c) => c.data.prompts.map((p) => p.type ?? 'text').join(','))).toEqual(['text,text,rating', 'text,text', 'text,text,rating', 'text,text', 'text,text,rating']);
     expect(await seedDefaultCategories(repo, 'en')).toBe(false);
   });
 

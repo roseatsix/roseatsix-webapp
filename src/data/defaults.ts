@@ -23,9 +23,9 @@ export function defaultCategories(lang: Lang): { id: string; data: JournalCatego
         icon,
         prompts: [
           { id: `${d.id}-p1`, question: q1, order: 0 },
-          { id: `${d.id}-p2`, question: q2, order: 1 }
+          { id: `${d.id}-p2`, question: q2, order: 1 },
+          ...(d.rating ? [{ id: `${d.id}-rating`, question: lang === 'id' ? 'Berapa nilainya?' : 'How would I rate it?', order: 2, type: 'rating' as const }] : [])
         ],
-        inputs: d.rating ? [{ id: `${d.id}-rating`, type: 'rating', label: lang === 'id' ? 'Nilai' : 'Rating' }] : [],
         order: i,
         archived: false
       }

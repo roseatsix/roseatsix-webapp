@@ -147,7 +147,7 @@ All record content and files are end-to-end encrypted on the device with AES-256
 
 - Currency (default IDR, others allowed per transaction), date format, week start (default Sunday), language
 - Theme: picker of small garden previews. Flower themes Rose, Poppy (multicolour), Sakura, Lavender, Sunflower, Melati, Lotus, Moonflower (dark) and Wisteria (dark); optional automatic switch to a chosen night theme in dark mode
-- Journal: categories (name, colour, icon, prompts, inputs), inputs, and the journal reminder schedule
+- Journal: categories (name, colour, icon, prompts with their answer type) and the journal reminder schedule
 - Security: unlock method, passphrase, recovery key, auto-lock, lock now
 - Data: sync status (last sync, pending changes, Sync now), backup, export, import
 - App: General (currency, date format, week start, language), Today cards, Modules, Tags
@@ -209,10 +209,10 @@ The full visual spec is `design/README.md`; exact values are in `design/tokens.j
 **Interstitial journal**
 
 - Timeline of today: each entry shows time, category (colour dot) and text, plus its input values (for example a rating); unlogged gaps are visible ("40 min not logged"). Filter chips by category.
-- New entry: category, prompt answers, text, the inputs of that category, tags, link to a task, photo (photos arrive in phase 4, after Google Drive storage exists)
+- New entry: category, the answers to that category's prompts (each in its answer type), text, tags, link to a task, photo (photos arrive in phase 4, after Google Drive storage exists)
 - **Categories:** the defaults are Work, Travel, Eat, Personal and Health. They can be renamed, recoloured, reordered, deleted, and new ones added, each with a name, colour and icon.
 - **Prompts:** each category has its own ordered prompts (e.g. Work → "What did I just finish?", "What's next?")
-- **Inputs:** each category chooses which inputs appear in the log form. The first input type is **Rating (1–5)**; it is an optional input, not a fixed mood field. Other types: Number (with an optional unit), Yes/No, Choice (the category's own options), Duration (hours and minutes) and Short text. Each input has a label; tap it in the category editor to rename it, set its unit or options, or remove it.
+- **Prompts and answer types:** each prompt of a category is answered in one type: Short text (the default), **Rating (1–5)** (optional, not a fixed mood field), Number (with an optional unit), Yes/No, Choice (the prompt's own options) or Duration (hours and minutes). There is no separate list of inputs. Tap a prompt in the category editor to change its question, answer type, unit or options, or remove it. The quick log sheet shows the first short-text prompt and every prompt with another answer type.
 - **Reminders:** one journal reminder schedule applies to all categories (see Reminders). There is no per-category schedule.
 - Day summary bar: time per category, derived from the gaps between entries
 - Entry detail: edit, delete (with confirm and undo), tags, linked task
@@ -386,7 +386,7 @@ Every entity is stored in Firestore as `users/{uid}/{collection}/{id}` with an e
 | Collection | Key fields (inside payload) |
 | --- | --- |
 | journalEntries | timestamp, categoryId, text, promptAnswers[{promptId, answer}], values{inputId: value}, taskId |
-| journalCategories | name, colour, icon, order, prompts[{id, question, order}], inputs[{id, type, label, unit?, options?}] |
+| journalCategories | name, colour, icon, order, prompts[{id, question, order, type?, unit?, options?}] (legacy inputs[] are read as prompts) |
 | tasks | title, notes, dueAt, priority, categoryId, repeatRule, reminderIds[], subtasks[{id, title, done}], doneAt |
 | events | title, startAt, endAt, location, notes |
 | habits | name, frequency, checkins[date] |
@@ -415,7 +415,7 @@ Every entity is stored in Firestore as `users/{uid}/{collection}/{id}` with an e
 Give Claude Code one phase at a time.
 
 1. **Foundation:** Vite + React + TypeScript + PWA, Firebase project on the Spark plan (no Storage, no Functions), Google sign-in, encryption layer (key setup, unlock, recovery key), Dexie, sync engine, app shell (collapsing garden header, glass top bar, tab bar on phone, sidebar on desktop), setup, lock and settings screens, themes, i18n (EN + ID). *Done when:* a test record syncs encrypted between iPhone and laptop, Firestore shows only ciphertext, and theme + language switch works.
-2. **Journal and tasks:** journal timeline, categories with prompts and inputs (rating first), tasks with subtasks opened from Today, Today, quick capture, year view (own events, holidays, Hijri), on-device search. No photos and no Google Calendar yet. *Done when:* used daily for one week.
+2. **Journal and tasks:** journal timeline, categories with typed prompts (short text, rating and more), tasks with subtasks opened from Today, Today, quick capture, year view (own events, holidays, Hijri), on-device search. No photos and no Google Calendar yet. *Done when:* used daily for one week.
 3. **Reminders:** reminder engine (including the single journal reminder schedule), FCM push on iOS PWA and desktop, Cloudflare Worker cron that sends due reminders, month view, **Google Calendar read-only import** (month and year views), habits, then **weekly and monthly reviews**. *Done when:* a task reminder arrives on a locked iPhone.
 4. **Finance:** encrypted file storage in Google Drive appDataFolder (first needed for receipts), then **journal photos** on top of it, expenses, categories, budgets, subscriptions, receipt OCR and review, bill splitting with share links.
 5. **Inventory:** items, batches, places, barcode scan, no-barcode add with QR labels, expiry and replacement, needs-attention review, shopping list.
@@ -441,7 +441,7 @@ After v1: PDF ↔ Word/PPT server, Reader.
 | Firebase plan | Spark (free, no billing). Files in Google Drive app folder; reminders via Cloudflare Worker. Can move to Blaze later if a credit card becomes available |
 | App icon | Per theme: one bloom over two hills |
 | Journal categories | Defaults Work, Travel, Eat, Personal, Health; editable |
-| Journal inputs | Optional per category: Rating 1–5, Number, Yes/No, Choice, Duration, Short text |
+| Journal answer types | Per prompt: Short text (default), Rating 1–5, Number, Yes/No, Choice, Duration |
 | Journal reminders | One schedule for all categories |
 | Tasks | Open from the Today tab; no Tasks tab |
 | Top bar | Back, search and settings buttons stay on screen while scrolling |

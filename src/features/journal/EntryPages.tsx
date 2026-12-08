@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { Check, ChevronRight, Clock4, Image, Link as LinkIcon, PenLine, Plus, Star, Tag, Trash2 } from 'lucide-react';
+import { Check, ChevronRight, Clock4, Image, Link as LinkIcon, PenLine, Star, Tag, Trash2 } from 'lucide-react';
 import { useCategories, useEntriesBetween, useEntry, useNow, useTasks } from '../../app/data';
 import { SubPage, TabPage } from '../../app/layout';
 import { useIsDesktop } from '../../screens/useIsDesktop';
@@ -12,7 +12,7 @@ import { useToast } from '../../app/toast';
 import { ConfirmDialog, Sheet, SheetHeader } from '../../components/Sheet';
 import { Button, Chip, ChipRow, FieldCard, fieldInput, Group, IconButton, Row, SectionTitle } from '../../components/ui';
 import type { LocalRecord } from '../../db/types';
-import { entryValues, hasValue, type JournalEntry } from '../../domain/types';
+import { entryValues, hasValue, isTextPrompt, type InputDef, type JournalEntry } from '../../domain/types';
 import { fmtDate, fmtDay, fmtDur, fmtNumber, fmtTime } from '../../i18n/format';
 import { takeDraft } from '../capture/CaptureProvider';
 import { fromInputs, toDateInput, toTimeInput } from '../capture/inputs';
@@ -84,25 +84,25 @@ export function EntryForm() {
               className="absolute inset-0 opacity-0" />
           </span>
         </FieldCard>
-        {cat?.data.prompts.map((p) => (
-          <FieldCard key={p.id} label={p.question}>
-            <textarea rows={1} value={d.answers[p.id] ?? ''} placeholder={t('review.writeAnswer')} onChange={(e) => set({ answers: { ...d.answers, [p.id]: e.target.value } })}
-              className={`${fieldInput} field-sizing-content resize-none leading-[1.35]`} />
-          </FieldCard>
-        ))}
+        {cat?.data.prompts.map((p) => {
+          const input = isTextPrompt(p) ? undefined : cat.data.inputs.find((i) => i.id === p.id);
+          return input ? (
+            <div key={p.id} className="rounded-[26px] bg-(--in) px-[18px] py-4">
+              <div className="mb-2.5 text-[13px] font-bold text-mut">{p.question}</div>
+              <InputControl large input={input} value={d.values[p.id]} onChange={(v) => set({ values: { ...d.values, [p.id]: v as number } })} />
+            </div>
+          ) : (
+            <FieldCard key={p.id} label={p.question}>
+              <textarea rows={1} value={d.answers[p.id] ?? ''} placeholder={t('review.writeAnswer')} onChange={(e) => set({ answers: { ...d.answers, [p.id]: e.target.value } })}
+                className={`${fieldInput} field-sizing-content resize-none leading-[1.35]`} />
+            </FieldCard>
+          );
+        })}
         <FieldCard label={t('capture.note')} tall>
           <textarea rows={3} value={d.text} placeholder={t('capture.writeSomething')} onChange={(e) => set({ text: e.target.value })}
             className={`${fieldInput} field-sizing-content min-h-[3lh] resize-none leading-[1.35]`} />
         </FieldCard>
       </div>
-
-      <SectionTitle title={t('category.inputs')} action={cat && <IconButton icon={Plus} size={22} label={t('category.addInput')} className="-my-2 -mr-2.5 text-acc" to={`/journal/categories/${cat.id}/inputs`} />} />
-      {cat?.data.inputs.filter((i) => !i.off).map((i) => (
-        <div key={i.id} className="mb-2.5 rounded-[26px] bg-(--in) px-[18px] py-4">
-          <div className="mb-2.5 text-[13px] font-bold text-mut">{i.label}</div>
-          <InputControl large input={i} value={d.values[i.id]} onChange={(v) => set({ values: { ...d.values, [i.id]: v as number } })} />
-        </div>
-      ))}
 
       <SectionTitle title={t('common.more')} />
       <Group>
@@ -160,7 +160,14 @@ export function EntryBody({ rec }: { rec: LocalRecord<JournalEntry> }) {
     });
   }, [repo, e.timestamp, rec.id]);
 
-  const answers = (cat?.data.prompts ?? []).map((p) => ({ q: p.question, a: e.promptAnswers.find((x) => x.promptId === p.id)?.answer })).filter((x) => x.a);
+  // Prompts in order: a text answer, or the value of a prompt answered with an input.
+  type Answer = { id: string; q: string; a: string } | { id: string; q: string; input: InputDef; v: number | string | boolean };
+  const answers = (cat?.data.prompts ?? []).flatMap((p): Answer[] => {
+    const input = isTextPrompt(p) ? undefined : cat!.data.inputs.find((i) => i.id === p.id);
+    if (input) return hasValue(values[p.id]) ? [{ id: p.id, q: p.question, input, v: values[p.id] }] : [];
+    const a = e.promptAnswers.find((x) => x.promptId === p.id)?.answer;
+    return a ? [{ id: p.id, q: p.question, a }] : [];
+  });
   const orphan = e.promptAnswers.filter((a) => !cat?.data.prompts.some((p) => p.id === a.promptId) && !(a.promptId in values));
 
   return (
@@ -178,31 +185,22 @@ export function EntryBody({ rec }: { rec: LocalRecord<JournalEntry> }) {
         <>
           <SectionTitle title={t('journal.answers')} />
           <div className="flex flex-col gap-2.5">
-            {answers.map((x) => <FieldCard key={x.q} label={x.q}><span className="whitespace-pre-wrap">{x.a}</span></FieldCard>)}
+            {answers.map((x) => (
+              <FieldCard key={x.id} label={x.q}>
+                {'a' in x ? (
+                  <span className="whitespace-pre-wrap">{x.a}</span>
+                ) : x.input.type === 'rating' && typeof x.v === 'number' ? (
+                  <span className="flex gap-1.5" aria-label={`${x.q} ${x.v}`}>
+                    {[1, 2, 3, 4, 5].map((n) => <Star key={n} size={24} className={n <= (x.v as number) ? 'fill-warn text-warn' : 'text-mut'} />)}
+                  </span>
+                ) : (
+                  <span className="tnum font-bold">{inputText(t, x.input, x.v)}</span>
+                )}
+              </FieldCard>
+            ))}
             {orphan.map((x) => <FieldCard key={x.promptId} label={t('journal.oldPrompt')}><span className="whitespace-pre-wrap">{x.answer}</span></FieldCard>)}
             {e.text && e.text !== title && <FieldCard label={t('capture.note')}><span className="whitespace-pre-wrap">{e.text}</span></FieldCard>}
           </div>
-        </>
-      )}
-
-      {cat && cat.data.inputs.some((i) => hasValue(values[i.id])) && (
-        <>
-          <SectionTitle title={t('category.inputs')} />
-          <section className="flex flex-col gap-3 rounded-[26px] bg-(--in) p-[18px]">
-            {cat.data.inputs.filter((i) => hasValue(values[i.id])).map((i) => (
-              i.type === 'rating' && typeof values[i.id] === 'number' ? (
-                <div key={i.id} className="flex items-center gap-3.5" aria-label={`${i.label} ${values[i.id]}`}>
-                  <span className="flex-1 text-[16px] font-semibold">{i.label}</span>
-                  {[1, 2, 3, 4, 5].map((n) => <Star key={n} size={24} className={n <= (values[i.id] as number) ? 'fill-warn text-warn' : 'text-ln'} />)}
-                </div>
-              ) : (
-                <div key={i.id} className="flex min-h-7 items-center gap-3.5">
-                  <span className="flex-1 text-[16px] font-semibold">{i.label}</span>
-                  <span className="tnum text-right text-[16px] font-bold">{inputText(t, i, values[i.id])}</span>
-                </div>
-              )
-            ))}
-          </section>
         </>
       )}
 

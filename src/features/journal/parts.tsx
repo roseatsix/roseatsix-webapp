@@ -26,7 +26,7 @@ export function RatingButtons({ value, onChange, label, large }: { value: number
     <div className="flex gap-2" role="radiogroup" aria-label={label}>
       {[1, 2, 3, 4, 5].map((n) => (
         <button key={n} type="button" role="radio" aria-checked={value === n} aria-label={`${label} ${n}`} onClick={() => onChange(value === n ? undefined : n)}
-          className={`tnum flex-1 rounded-2xl border-0 font-extrabold ${value === n ? 'bg-ink text-(--sf)' : large ? 'bg-(--sf) text-ink' : 'bg-bg text-ink'} ${large ? 'h-[52px] text-[20px]' : 'min-h-12 text-[17px]'}`}>
+          className={`tnum flex-1 rounded-2xl border-0 font-extrabold ${value === n ? 'bg-ink text-card' : large ? 'bg-(--sf) text-ink' : 'bg-bg text-ink'} ${large ? 'h-[52px] text-[20px]' : 'min-h-12 text-[17px]'}`}>
           {n}
         </button>
       ))}

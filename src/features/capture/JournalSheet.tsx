@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
-import { Check, Image, Link as LinkIcon, Plus, Tag } from 'lucide-react';
+import { Check, Image, Link as LinkIcon, Tag } from 'lucide-react';
 import { useCategories } from '../../app/data';
 import { useReady } from '../../app/session';
 import { useToast } from '../../app/toast';
 import { Sheet, SheetHeader } from '../../components/Sheet';
 import { Button, Label } from '../../components/ui';
-import type { JournalEntry } from '../../domain/types';
+import { isTextPrompt, type JournalEntry } from '../../domain/types';
 import { draftFromEntry, emptyDraft, hasContent, saveDraft, type EntryDraft } from '../journal/entryModel';
 import { CategoryChips, InputControl, TagPicker, TaskPickList } from '../journal/parts';
 import { keepDraft, takeDraft } from './CaptureProvider';
@@ -21,13 +20,12 @@ export interface JournalPrefill {
   timestamp?: number;
 }
 
-/** Quick journal entry (design sh_journal): category chips, first prompt, text, inputs, Photo / Tag / Task / Input, Save. */
+/** Quick journal entry (design sh_journal): category chips, the first text prompt, the prompts answered with an input, Photo / Tag / Task, Save. */
 export function JournalSheet({ prefill, onBack, onClose }: { prefill: JournalPrefill; onBack?: () => void; onClose: () => void }) {
   const { t } = useTranslation();
   const { repo, db, key, uid } = useReady();
   const files = useFiles();
   const toast = useToast();
-  const navigate = useNavigate();
   const cats = useCategories();
   const [d, setD] = useState<EntryDraft>(() => {
     const kept = !prefill.editId ? takeDraft() : null;
@@ -55,7 +53,7 @@ export function JournalSheet({ prefill, onBack, onClose }: { prefill: JournalPre
   }, [cats, d.catId, prefill.editId, repo]);
 
   const cat = d.catId ? cats.byId.get(d.catId) : undefined;
-  const prompt = cat?.data.prompts[0];
+  const prompt = cat?.data.prompts.find(isTextPrompt);
   const set = (p: Partial<EntryDraft>) => setD((cur) => ({ ...cur, ...p }));
   const photo = usePhotoInput((p) => setD((cur) => ({ ...cur, photos: [...cur.photos, ...p] })));
   const ok = hasContent(d) && !busy && !photo.busy;
@@ -92,7 +90,7 @@ export function JournalSheet({ prefill, onBack, onClose }: { prefill: JournalPre
         value={prompt ? (d.answers[prompt.id] ?? '') : d.text}
         onChange={(e) => (prompt ? set({ answers: { ...d.answers, [prompt.id]: e.target.value } }) : set({ text: e.target.value }))}
         className="w-full resize-none rounded-[22px] border-0 bg-bg p-4 text-[17px] text-ink outline-none" />
-      {cat?.data.inputs.filter((i) => !i.off).map((i) => (
+      {cat?.data.inputs.map((i) => (
         <div key={i.id}>
           <Label>{i.label}</Label>
           <InputControl input={i} value={d.values[i.id]} onChange={(v) => set({ values: { ...d.values, [i.id]: v as number } })} />
@@ -102,8 +100,6 @@ export function JournalSheet({ prefill, onBack, onClose }: { prefill: JournalPre
         <SheetTool icon={Image} label={d.photos.length ? `${t('capture.photo')} ${d.photos.length}` : t('capture.photo')} on={d.photos.length > 0} onClick={photo.open} />
         <SheetTool icon={Tag} label={d.tags.length ? d.tags.join(', ') : t('capture.tag')} on={d.tags.length > 0} onClick={() => setView('tags')} />
         <SheetTool icon={LinkIcon} label={t('capture.task')} on={!!d.taskId} onClick={() => setView('task')} />
-        <SheetTool icon={Plus} label={t('capture.input')} disabled={!cat}
-          onClick={() => { keepDraft(d); onClose(); navigate(`/journal/categories/${d.catId}/inputs`); }} />
       </div>
       {photo.input}
       <PhotoStrip photos={d.photos} onRemove={(pid) => set({ photos: d.photos.filter((p) => p.id !== pid) })} />

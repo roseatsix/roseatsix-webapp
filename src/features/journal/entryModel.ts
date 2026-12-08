@@ -2,7 +2,7 @@ import { newId } from '../../db/ops';
 import type { Repo } from '../../db/repo';
 import { commitFiles, type Attachment, type FileCtx } from '../../files/store';
 import type { JournalCategory, JournalEntry, Link } from '../../domain/types';
-import { hasValue, entryValues, normCategory } from '../../domain/types';
+import { hasValue, entryValues, isTextPrompt, normCategory } from '../../domain/types';
 
 /** Editable state of a journal entry (quick capture and the full log form share it). */
 export interface EntryDraft {
@@ -69,7 +69,7 @@ export async function saveDraft(repo: Repo, d: EntryDraft, editId: string | unde
 export function entryTitle(e: JournalEntry, cat?: JournalCategory): string {
   if (cat) {
     const c = normCategory('', cat);
-    for (const p of c.prompts) {
+    for (const p of c.prompts.filter(isTextPrompt)) {
       const a = e.promptAnswers.find((x) => x.promptId === p.id)?.answer;
       if (a) return a;
     }

@@ -15,7 +15,7 @@ import { SyncPage } from './features/settings/SyncPage';
 import { ToastProvider } from './app/toast';
 import { CaptureProvider } from './features/capture/CaptureProvider';
 import { FilesProvider } from './files/FilesProvider';
-import { AddInputPage, CategoriesScreen, CategoryEdit } from './features/categories/CategoriesScreen';
+import { CategoriesScreen, CategoryEdit } from './features/categories/CategoriesScreen';
 import { EntryDetail, EntryForm } from './features/journal/EntryPages';
 import { Review } from './features/journal/Review';
 import { RemindersPage } from './features/reminders/RemindersPage';
@@ -73,7 +73,6 @@ export function AppRoutes() {
       <Route path="/journal/entry/:id/edit" element={<EntryForm />} />
       <Route path="/journal/categories" element={<CategoriesScreen />} />
       <Route path="/journal/categories/:id" element={<CategoryEdit />} />
-      <Route path="/journal/categories/:id/inputs" element={<AddInputPage />} />
       <Route path="/settings/reminders" element={<RemindersPage />} />
       <Route path="/tasks" element={<TasksScreen />} />
       <Route path="/habits" element={<HabitsScreen />} />

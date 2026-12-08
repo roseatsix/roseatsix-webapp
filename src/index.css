@@ -70,15 +70,17 @@
   outline: 3px solid var(--acc);
   outline-offset: 2px;
 }
-/* Fields: no outline; a thin accent ring on the field's wrapper (buttons keep the 3 px ring). */
+/* Fields: no outline of their own. A thin accent ring goes on the field's rounded wrapper (or on a
+   rounded field), so it follows the pill or card shape; a bare field shows none. Buttons keep the 3 px ring. */
 input:focus-visible,
 textarea:focus-visible,
 select:focus-visible {
   outline: none;
+  box-shadow: none;
 }
-label:has(> :is(input, textarea, select):focus-visible),
-label:has(> * > :is(input, textarea, select):focus-visible),
-:is(input, textarea, select):focus-visible:not(label *) {
+[class*='rounded']:has(> :is(input, textarea, select):focus-visible),
+label[class*='rounded']:has(> * > :is(input, textarea, select):focus-visible),
+:is(input, textarea, select)[class*='rounded']:focus-visible {
   box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--acc) 40%, transparent);
 }
 .tnum {
@@ -93,6 +95,7 @@ label:has(> * > :is(input, textarea, select):focus-visible),
 
 /* Inner surfaces: on the phone sheet (card) inner cards use bg; on the desktop sheet (bg) they use card.
    Components use --in for "inner card" and --sf for the sheet surface. */
+:root,
 .app {
   --sf: var(--card);
   --in: var(--bg);
