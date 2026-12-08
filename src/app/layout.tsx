@@ -41,7 +41,9 @@ function useCollapse(distance: number) {
 /** Switching tab or page resets scroll to the top. */
 export function useScrollReset() {
   const { pathname } = useLocation();
-  useLayoutEffect(() => window.scrollTo(0, 0), [pathname]);
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
 }
 
 function BarLayers({ rounded }: { rounded?: boolean }) {
