@@ -48,8 +48,8 @@ export default defineConfig({
       injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], globIgnores: ['ocr/**'] },
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'roseatsix',
-        short_name: 'roseatsix',
+        name: 'Poppy the Cat',
+        short_name: 'Poppy the Cat',
         start_url: '/',
         scope: '/',
         display: 'standalone',

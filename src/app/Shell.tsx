@@ -9,12 +9,23 @@ import { Kbd } from './layout';
 import { moduleOn, TAB_MODULE, useSettings } from './settings';
 
 const TABS = [
-  { to: '/', key: 'nav.today', Icon: Sun },
-  { to: '/journal', key: 'nav.journal', Icon: BookOpen },
-  { to: '/money', key: 'nav.money', Icon: Wallet },
-  { to: '/home', key: 'nav.home', Icon: House },
-  { to: '/tools', key: 'nav.tools', Icon: Wrench }
+  { to: '/', key: 'nav.today', Icon: Sun, tone: 0 },
+  { to: '/journal', key: 'nav.journal', Icon: BookOpen, tone: 1 },
+  { to: '/money', key: 'nav.money', Icon: Wallet, tone: 2 },
+  { to: '/home', key: 'nav.home', Icon: House, tone: 3 },
+  { to: '/tools', key: 'nav.tools', Icon: Wrench, tone: 4 }
 ] as const;
+
+/** Poppy: one of the four poppy colours per screen for its lone primary button and section links. */
+function useScreenColour(pathname: string) {
+  useEffect(() => {
+    const n = [...pathname].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % 4;
+    const r = document.documentElement.style;
+    r.setProperty('--pcb', `var(--pc${n})`);
+    r.setProperty('--pcbd', `var(--pc${n}d)`);
+    r.setProperty('--pcbo', `var(--pc${n}o)`);
+  }, [pathname]);
+}
 
 /** Routes that show the phone tab bar and quick-capture button. */
 const TAB_ROUTES = new Set(['/', '/journal', '/money', '/home', '/tools', '/settings']);
@@ -41,6 +52,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const onTab = TAB_ROUTES.has(pathname);
+  useScreenColour(pathname);
   const { settings } = useSettings();
   const tabs = TABS.filter(({ to }) => !TAB_MODULE[to] || moduleOn(settings, TAB_MODULE[to]!));
 
@@ -68,25 +80,25 @@ export function Shell({ children }: { children: ReactNode }) {
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col gap-1.5 px-[18px] pt-7 pb-6 lg:flex">
         <div className="flex items-center gap-2.5 px-2.5 pb-6">
           <AppIcon size={44} />
-          <span className="text-[22px] font-extrabold tracking-[-0.02em]">{t('app.name')}</span>
+          <span className="text-[22px] font-extrabold tracking-[-0.02em] whitespace-nowrap">{t('app.name')}</span>
         </div>
         <button onClick={() => capture.open({ kind: 'menu' })}
-          className="mb-4 flex h-[54px] items-center gap-2.5 rounded-full border-0 bg-acc pr-3 pl-[18px] text-[16px] font-bold text-onacc">
+          className="cap-d mb-4 flex h-[54px] items-center gap-2.5 rounded-full border-0 bg-acc pr-3 pl-[18px] text-[16px] font-bold text-onacc">
           <Plus size={22} />
           <span className="flex-1 text-left">{t('nav.new')}</span>
           <Kbd k="N" onAccent />
         </button>
         <nav aria-label={t('nav.main')} className="flex flex-col gap-1.5">
-          {tabs.map(({ to, key, Icon }) => (
+          {tabs.map(({ to, key, Icon, tone }) => (
             <NavLink key={to} to={to} end={to === '/'}
-              className={({ isActive }) => `nv ${isActive ? 'on' : ''} flex h-[52px] items-center gap-3.5 rounded-full px-[18px] text-[16px] font-bold no-underline`}>
+              className={({ isActive }) => `nv tb-${tone} ${isActive ? 'on' : ''} flex h-[52px] items-center gap-3.5 rounded-full px-[18px] text-[16px] font-bold no-underline`}>
               <Icon size={22} />
               {t(key)}
             </NavLink>
           ))}
         </nav>
         <div className="flex-1" />
-        <NavLink to="/settings" className={({ isActive }) => `nv ${isActive ? 'on' : ''} flex h-[52px] items-center gap-3.5 rounded-full px-[18px] text-[16px] font-bold no-underline`}>
+        <NavLink to="/settings" className={({ isActive }) => `nv tb-5 ${isActive ? 'on' : ''} flex h-[52px] items-center gap-3.5 rounded-full px-[18px] text-[16px] font-bold no-underline`}>
           <Gear size={22} />
           {t('nav.settings')}
         </NavLink>
@@ -97,14 +109,14 @@ export function Shell({ children }: { children: ReactNode }) {
       {onTab && (
         <>
           <button aria-label={t('capture.open')} onClick={() => capture.open({ kind: 'menu' })}
-            className="fixed right-5 bottom-[calc(104px+env(safe-area-inset-bottom)*0.5)] z-40 flex size-[62px] items-center justify-center rounded-full border-0 bg-acc p-0 text-onacc shadow-[0_14px_28px_-10px_color-mix(in_srgb,var(--acc)_75%,transparent)] lg:hidden">
+            className="cap fixed right-5 bottom-[calc(104px+env(safe-area-inset-bottom)*0.5)] z-40 flex size-[62px] items-center justify-center rounded-full border-0 bg-acc p-0 text-onacc shadow-[0_14px_28px_-10px_color-mix(in_srgb,var(--acc)_75%,transparent)] lg:hidden">
             <Plus size={30} />
           </button>
           <nav aria-label={t('nav.main')}
             className="fixed inset-x-0 bottom-0 z-40 flex border-t border-ln bg-[color-mix(in_srgb,var(--card)_90%,transparent)] px-2.5 pt-2 pb-[max(22px,env(safe-area-inset-bottom))] backdrop-blur-[22px] lg:hidden">
-            {tabs.map(({ to, key, Icon }) => (
+            {tabs.map(({ to, key, Icon, tone }) => (
               <NavLink key={to} to={to} end={to === '/'}
-                className={({ isActive }) => `tb ${isActive ? 'on' : ''} flex flex-1 flex-col items-center gap-[3px] text-[11.5px] font-bold no-underline`}>
+                className={({ isActive }) => `tb tb-${tone} ${isActive ? 'on' : ''} flex flex-1 flex-col items-center gap-[3px] text-[11.5px] font-bold no-underline`}>
                 <span className="ti flex h-[34px] w-[60px] items-center justify-center rounded-full"><Icon size={24} /></span>
                 {t(key)}
               </NavLink>

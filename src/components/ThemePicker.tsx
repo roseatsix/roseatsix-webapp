@@ -3,11 +3,11 @@ import { Check } from 'lucide-react';
 import { THEMES } from '../theme/themes';
 import { GardenPreview } from './Garden';
 
-/** Eight garden tiles in four columns; the chosen one is ringed with a check. */
+/** Garden tiles, 3 columns on phone and 5 on desktop; the chosen one is ringed with a check. */
 export function ThemeGrid({ value, onChange }: { value: string; onChange: (slug: string) => void }) {
   const { t } = useTranslation();
   return (
-    <div className="grid grid-cols-4 gap-x-2.5 gap-y-3" role="radiogroup" aria-label={t('settings.theme')}>
+    <div className="grid grid-cols-3 gap-x-2.5 gap-y-3 lg:grid-cols-5" role="radiogroup" aria-label={t('settings.theme')}>
       {THEMES.map((th) => {
         const on = th.slug === value;
         const c = th.colors;

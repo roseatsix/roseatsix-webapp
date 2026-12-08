@@ -7,7 +7,7 @@ import { useCategories, useEntriesBetween, useEvents, useGoogleEvents, useHabits
 import { TabPage } from '../app/layout';
 import { CARD_MODULE, moduleOn, todayCardsOf, useSettings } from '../app/settings';
 import { iconByName } from '../components/iconNames';
-import { MoreLink, SectionTitle, Stat } from '../components/ui';
+import { MoreLink, SectionTitle, Stat, tone } from '../components/ui';
 import { dayKey, endOfDay, startOfDay } from '../domain/dates';
 import { isDone as habitDone, streak } from '../domain/habits';
 import { buildDayLog } from '../domain/journal';
@@ -87,12 +87,13 @@ function NextUp({ now }: { now: number }) {
   const items = useNextUp(now);
   const inv = useInventory();
   const complete = useCompleteTask();
-  const rowCls = 'flex min-h-[60px] items-center gap-3.5 border-0 border-b border-solid border-ln text-ink no-underline last:border-b-0';
+  const rowBase = 'flex min-h-[60px] items-center gap-3.5 border-0 border-b border-solid border-ln text-ink no-underline last:border-b-0';
   return (
     <div>
       <SectionTitle first title={t('today.nextUp')} action={<MoreLink to="/tasks">{t('nav.tasks')}</MoreLink>} />
       {items.length === 0 && <p className="m-0 py-3 text-[15px] font-bold text-mut">{t('today.nothing')}</p>}
-      {items.map((it) => {
+      {items.map((it, i) => {
+        const rowCls = `${tone(i)} ${rowBase}`;
         const value = dueText(t, it, now);
         const val = value && <span className={`tnum text-[14px] font-bold whitespace-nowrap ${it.overdue ? 'text-bad' : 'text-mut'}`}>{value}</span>;
         const titleEl = <span className="min-w-0 flex-1 truncate text-[16px] font-semibold">{it.title}</span>;

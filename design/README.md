@@ -1,13 +1,14 @@
-# roseatsix design
+# Poppy the Cat design
 
 The design is a garden scene that turns into a glass top bar as you scroll. This folder holds everything needed to build it.
 
 | Path | What it is |
 | --- | --- |
 | `tokens.json` | Colours per theme, type, radius, sizes, layout metrics, motion, icon list |
+| `blooms/*.svg`, `cat/*.svg` | Single poppy heads and the cat artwork (icon art, sitting, sleeping) |
 | `gardens/*.svg` | One garden illustration per theme (1280×720, transparent background) |
 | `gardens/sway.json` | How each garden is split into independently swaying parts |
-| `icon/roseatsix-app-icon.svg` | App icon (custom SVG, not Lucide) |
+| `icon/poppy-the-cat-app-icon.svg` | App icon (custom SVG, not Lucide) |
 | `CHANGES.md` | UI and flow changes to apply in the app (gestures, navigation, layout, splits) |
 | `mockups/` | The design canvas source: `Main.dc.html` (phone), `Desktop.dc.html`, `Setup.dc.html`, `Lock.dc.html`, `canvas.json`. About 100 boards: the tab screens, then flows left to right per area (journal, money, home, tools, settings, habits, search and shared states), with phone screens and desktop split-view boards. Boards link to each other (`<a href="Board.dc.html">`); Play from `Main.dc.html` or `Desktop.dc.html`. Read the markup for exact structure and spacing; the sample data is Indonesian. |
 

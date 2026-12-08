@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { ChevronRight, Fullscreen, PackageMinus } from 'lucide-react';
 import { useNow } from '../../app/data';
 import { TabPage } from '../../app/layout';
-import { Group } from '../../components/ui';
+import { Group, tone } from '../../components/ui';
 import { needsAttention, placeCounts } from '../../domain/inventory';
 import { fmtNumber } from '../../i18n/format';
 import { useIsDesktop } from '../../screens/useIsDesktop';
@@ -37,7 +37,7 @@ export function HomeScreen() {
 
   const actions = (
     <div className="mb-2 grid grid-cols-2 gap-2.5">
-      <Link to="/home/scan" className="inline-flex h-[52px] items-center justify-center gap-2 rounded-full bg-acc px-3 text-[16px] font-bold text-onacc no-underline">
+      <Link to="/home/scan" className="btn-p inline-flex h-[52px] items-center justify-center gap-2 rounded-full bg-acc px-3 text-[16px] font-bold text-onacc no-underline">
         <Fullscreen size={20} />{t('home.scan')}
       </Link>
       <Link to="/home/items/new" className="inline-flex h-[52px] items-center justify-center gap-2 rounded-full bg-(--in) px-3 text-[16px] font-bold text-ink no-underline">
@@ -80,10 +80,10 @@ export function HomeScreen() {
     <>
       <Heading to="/home/places" title={t('home.places')} />
       <div className="mt-2.5 grid grid-cols-2 gap-2.5">
-        {top.map((p) => {
+        {top.map((p, i) => {
           const I = homeIcon(p.data.icon ?? 'archive');
           return (
-            <Link key={p.id} to={`/home/items?place=${p.id}`} className="flex min-h-24 flex-col items-start gap-1.5 rounded-[26px] bg-(--in) p-4 text-ink no-underline">
+            <Link key={p.id} to={`/home/items?place=${p.id}`} className={`${tone(i)} flex min-h-24 flex-col items-start gap-1.5 rounded-[26px] bg-(--in) p-4 text-ink no-underline`}>
               <span className="text-acc"><I size={24} /></span>
               <span className="mt-1 text-[16px] font-bold">{p.data.name}</span>
               <span className="tnum text-[13px] text-mut">{t('home.itemsN', { count: counts.get(p.id) ?? 0, n: fmtNumber(counts.get(p.id) ?? 0) })}</span>

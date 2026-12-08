@@ -14,6 +14,8 @@ for (const slug of slugs) {
   const dark = t.mode === 'dark';
   const vars = {};
   for (const [k, v] of Object.entries(t.colors)) vars[map[k].slice(2)] = v ?? 'transparent';
+  // Multicolour themes (Poppy): --pc0..--pcN fill, --pcNd icon/text on a tint, --pcNo text on the fill.
+  (t.decorative ?? []).forEach((d, i) => { vars[`pc${i}`] = d.fill; vars[`pc${i}d`] = d.icon; vars[`pc${i}o`] = d.onFill; });
   for (const [k, v] of Object.entries(art[slug] ?? {})) if (!(k in vars)) vars[k] = v;
   vars.gl = dark ? tokens.derived.glassBorderDark : tokens.derived.glassBorderLight;
   const sel = slug === tokens.defaultTheme ? `:root, [data-theme='${slug}'], .th-${slug}` : `[data-theme='${slug}'], .th-${slug}`;

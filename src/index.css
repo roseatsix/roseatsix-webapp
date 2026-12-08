@@ -170,3 +170,71 @@ label:has(> * > :is(input, textarea, select):focus-visible),
   .md h1, .md h2, .md h3 { font-size: 1em; font-weight: 800; margin: 0.6em 0 0.2em; }
   .md input[type='checkbox'] { accent-color: var(--acc); }
 }
+
+/* Poppy (design/CHANGES.md "Name and Poppy theme"): several colours instead of one accent.
+   --pcN fill, --pcNd icon/text on a tint, --pcNo text on the fill. Inside a tone scope --acc is
+   that colour, so accent icons, switches, checks and tints follow it; text uses the darker shade. */
+[data-theme='poppy'] {
+  --pcb: var(--pc0);
+  --pcbd: var(--pc0d);
+  --pcbo: var(--pc0o);
+}
+[data-theme='poppy'] .tone-0 { --acc: var(--pc0); --onacc: var(--pc0o); --tone-d: var(--pc0d); }
+[data-theme='poppy'] .tone-1 { --acc: var(--pc1); --onacc: var(--pc1o); --tone-d: var(--pc1d); }
+[data-theme='poppy'] .tone-2 { --acc: var(--pc2); --onacc: var(--pc2o); --tone-d: var(--pc2d); }
+[data-theme='poppy'] .tone-3 { --acc: var(--pc3); --onacc: var(--pc3o); --tone-d: var(--pc3d); }
+/* Lists: by position (index mod 4). */
+[data-theme='poppy'] .grp > :nth-child(4n+1) { --acc: var(--pc0); --onacc: var(--pc0o); --tone-d: var(--pc0d); }
+[data-theme='poppy'] .grp > :nth-child(4n+2) { --acc: var(--pc1); --onacc: var(--pc1o); --tone-d: var(--pc1d); }
+[data-theme='poppy'] .grp > :nth-child(4n+3) { --acc: var(--pc2); --onacc: var(--pc2o); --tone-d: var(--pc2d); }
+[data-theme='poppy'] .grp > :nth-child(4n+4) { --acc: var(--pc3); --onacc: var(--pc3o); --tone-d: var(--pc3d); }
+[data-theme='poppy'] :is(.grp > *, .tone-0, .tone-1, .tone-2, .tone-3) .text-acc { color: var(--tone-d); }
+/* Lone primary buttons and section links: one colour per screen (set on <html> by the shell). */
+[data-theme='poppy'] .btn-p { background: var(--pcb); color: var(--pcbo); }
+[data-theme='poppy'] .more-l { color: var(--pcbd); }
+/* The quick capture button is always poppy red. */
+[data-theme='poppy'] .cap-d { background: var(--pc0); color: var(--pc0o); }
+[data-theme='poppy'] .cap { background: var(--pc0); color: var(--pc0o); box-shadow: 0 14px 28px -10px color-mix(in srgb, var(--pc0) 75%, transparent); }
+/* Chips: tinted when not selected, filled when selected. */
+[data-theme='poppy'] .chips > .chp:nth-child(4n+1) { background: color-mix(in srgb, var(--pc0) 14%, var(--card)); color: var(--pc0d); }
+[data-theme='poppy'] .chips > .chp:nth-child(4n+2) { background: color-mix(in srgb, var(--pc1) 14%, var(--card)); color: var(--pc1d); }
+[data-theme='poppy'] .chips > .chp:nth-child(4n+3) { background: color-mix(in srgb, var(--pc2) 14%, var(--card)); color: var(--pc2d); }
+[data-theme='poppy'] .chips > .chp:nth-child(4n+4) { background: color-mix(in srgb, var(--pc3) 14%, var(--card)); color: var(--pc3d); }
+[data-theme='poppy'] .chips > .chp.on:nth-child(4n+1) { background: var(--pc0); color: var(--pc0o); }
+[data-theme='poppy'] .chips > .chp.on:nth-child(4n+2) { background: var(--pc1); color: var(--pc1o); }
+[data-theme='poppy'] .chips > .chp.on:nth-child(4n+3) { background: var(--pc2); color: var(--pc2o); }
+[data-theme='poppy'] .chips > .chp.on:nth-child(4n+4) { background: var(--pc3); color: var(--pc3o); }
+/* Segmented controls: the active segment by position, orange, gold, pink, plum, green. */
+@layer components {
+  /* In the layer of the base rule: its !important would beat an unlayered one. */
+  [data-theme='poppy'] .sg:nth-child(1).on { background: var(--pc1) !important; color: var(--pc1o); }
+  [data-theme='poppy'] .sg:nth-child(2).on { background: var(--pc2) !important; color: var(--pc2o); }
+  [data-theme='poppy'] .sg:nth-child(3).on { background: var(--pc3) !important; color: var(--pc3o); }
+  [data-theme='poppy'] .sg:nth-child(4).on { background: var(--pc4) !important; color: var(--pc4o); }
+  [data-theme='poppy'] .sg:nth-child(5).on { background: var(--pc5) !important; color: var(--pc5o); }
+}
+/* Tabs and sidebar: Today orange, Journal gold, Money pink, Home plum, Tools green, Settings orange. */
+[data-theme='poppy'] .tb.tb-0.on { color: var(--pc1d); }
+[data-theme='poppy'] .tb.tb-0.on .ti { background: color-mix(in srgb, var(--pc1) 18%, transparent); }
+[data-theme='poppy'] .nv.tb-0.on { background: color-mix(in srgb, var(--pc1) 18%, var(--card)); }
+[data-theme='poppy'] .nv.tb-0.on svg { color: var(--pc1d); }
+[data-theme='poppy'] .tb.tb-1.on { color: var(--pc2d); }
+[data-theme='poppy'] .tb.tb-1.on .ti { background: color-mix(in srgb, var(--pc2) 18%, transparent); }
+[data-theme='poppy'] .nv.tb-1.on { background: color-mix(in srgb, var(--pc2) 18%, var(--card)); }
+[data-theme='poppy'] .nv.tb-1.on svg { color: var(--pc2d); }
+[data-theme='poppy'] .tb.tb-2.on { color: var(--pc3d); }
+[data-theme='poppy'] .tb.tb-2.on .ti { background: color-mix(in srgb, var(--pc3) 18%, transparent); }
+[data-theme='poppy'] .nv.tb-2.on { background: color-mix(in srgb, var(--pc3) 18%, var(--card)); }
+[data-theme='poppy'] .nv.tb-2.on svg { color: var(--pc3d); }
+[data-theme='poppy'] .tb.tb-3.on { color: var(--pc4d); }
+[data-theme='poppy'] .tb.tb-3.on .ti { background: color-mix(in srgb, var(--pc4) 18%, transparent); }
+[data-theme='poppy'] .nv.tb-3.on { background: color-mix(in srgb, var(--pc4) 18%, var(--card)); }
+[data-theme='poppy'] .nv.tb-3.on svg { color: var(--pc4d); }
+[data-theme='poppy'] .tb.tb-4.on { color: var(--pc5d); }
+[data-theme='poppy'] .tb.tb-4.on .ti { background: color-mix(in srgb, var(--pc5) 18%, transparent); }
+[data-theme='poppy'] .nv.tb-4.on { background: color-mix(in srgb, var(--pc5) 18%, var(--card)); }
+[data-theme='poppy'] .nv.tb-4.on svg { color: var(--pc5d); }
+[data-theme='poppy'] .tb.tb-5.on { color: var(--pc1d); }
+[data-theme='poppy'] .tb.tb-5.on .ti { background: color-mix(in srgb, var(--pc1) 18%, transparent); }
+[data-theme='poppy'] .nv.tb-5.on { background: color-mix(in srgb, var(--pc1) 18%, var(--card)); }
+[data-theme='poppy'] .nv.tb-5.on svg { color: var(--pc1d); }

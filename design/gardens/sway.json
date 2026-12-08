@@ -184,5 +184,9 @@
   "placement": {
     "phone": "sakura and wisteria sit against the right edge (art shifted left 128 / 148 units)",
     "desktop": "one tree on the right of the wide scene (art shifted right 350 / 340 units); other gardens repeat every 1280 units at -1280, 0 and +1280"
+  },
+  "poppy": {
+    "mode": "per-plant",
+    "note": "Already split in the SVG: five <g class=\"sw\"> groups, one per poppy with its stem, leaves and any nodding bud, each swaying about its bottom centre."
   }
 }

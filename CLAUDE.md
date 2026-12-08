@@ -1,4 +1,4 @@
-# roseatsix
+# Poppy the Cat
 
 Personal daily-driver app (journal + tasks, finance, home inventory, document tools). Single user. Read `SPEC.md` for the full product spec and `design/README.md` for the visual design.
 
@@ -38,7 +38,8 @@ These can't be broken.
 - Every tab starts with the theme's garden scene under a large title. Scrolling slides a white sheet over the scene until only the sky is left, with a small title and the top-bar actions. The top bar uses a glass effect and shows a thin line only when fully collapsed. Top-bar buttons (back, search, settings) stay on screen while scrolling.
 - Phone: full-width glass bottom tab bar (Today, Journal, Money, Home, Tools) + floating quick-capture button. Desktop (≥ 1024 px): left sidebar, rounded banner that widens into a bar on scroll, two-column content.
 - Tasks open from the "Tasks" link on Today. There is no Tasks tab.
-- Themes: Rose (default), Sakura, Lavender, Sunflower, Melati, Lotus, Moonflower (dark), Wisteria (dark). Each has its own garden SVG in `design/gardens/`, split into swaying parts as described in `design/gardens/sway.json`. No sway when the user prefers reduced motion.
+- App name: Poppy the Cat (page title, manifest, wordmark). The repo, Firebase project and roseatsix.web.app keep the old slug.
+- Themes: Rose (default), Poppy (multicolour, see `design/CHANGES.md`), Sakura, Lavender, Sunflower, Melati, Lotus, Moonflower (dark), Wisteria (dark). Each has its own garden SVG in `design/gardens/`, split into swaying parts as described in `design/gardens/sway.json`. No sway when the user prefers reduced motion.
 - Journal: default categories Work, Travel, Eat, Personal, Health (editable). Inputs such as Rating 1–5 are chosen per category. One journal reminder schedule applies to all categories.
 - App lock: lock screen with Face ID / fingerprint (a platform passkey on the device, a UI gate) or the passphrase, recovery key as fallback; auto-lock after a set time hidden. The keyring is cached on the device so the lock works offline.
 - Gestures: swipe left/right between page views and, at the ends, between bottom tabs; pull down at the top to sync; drag sheets down to close; zoom disabled. See `design/CHANGES.md`.

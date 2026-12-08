@@ -1,4 +1,4 @@
-# roseatsix — Product Spec
+# Poppy the Cat — Product Spec
 
 Dec 8, 2026
 
@@ -146,7 +146,7 @@ All record content and files are end-to-end encrypted on the device with AES-256
 **Settings**
 
 - Currency (default IDR, others allowed per transaction), date format, week start (default Sunday), language
-- Theme: picker of small garden previews. Flower themes Rose, Sakura, Lavender, Sunflower, Melati, Lotus, Moonflower (dark) and Wisteria (dark); optional automatic switch to a chosen night theme in dark mode
+- Theme: picker of small garden previews. Flower themes Rose, Poppy (multicolour), Sakura, Lavender, Sunflower, Melati, Lotus, Moonflower (dark) and Wisteria (dark); optional automatic switch to a chosen night theme in dark mode
 - Journal: categories (name, colour, icon, prompts, inputs), inputs, and the journal reminder schedule
 - Security: unlock method, passphrase, recovery key, auto-lock, lock now
 - Data: sync status (last sync, pending changes, Sync now), backup, export, import

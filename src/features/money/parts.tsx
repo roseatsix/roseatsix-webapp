@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { tone } from '../../components/ui';
 import type { LocalRecord } from '../../db/types';
 import type { FinanceCategory, Transaction } from '../../domain/money';
 import { fmtDate, fmtMoney } from '../../i18n/format';
@@ -53,12 +54,12 @@ export function CategoryBarRow({ cat, amount, share, currency }: { cat: FinanceC
 export const shortDate = (t: number) => fmtDate(t, { day: 'numeric', month: 'short' });
 
 /** A transaction in a list: category icon, merchant, "Food, GoPay, Dec 7", amount (income with +). */
-export function TxRow({ rec, cat, to, sub }: { rec: LocalRecord<Transaction>; cat: FinanceCategory | undefined; to: string; sub: string }) {
+export function TxRow({ rec, cat, to, sub, i = 0 }: { rec: LocalRecord<Transaction>; cat: FinanceCategory | undefined; to: string; sub: string; i?: number }) {
   const { t } = useTranslation();
   const x = rec.data;
   const I = moneyIcon(cat?.icon);
   return (
-    <Link to={to} className="flex min-h-16 items-center gap-3.5 border-0 border-b border-solid border-ln text-ink no-underline last:border-b-0">
+    <Link to={to} className={`${tone(i)} flex min-h-16 items-center gap-3.5 border-0 border-b border-solid border-ln text-ink no-underline last:border-b-0`}>
       <span className="flex w-[26px] shrink-0 justify-center text-acc"><I size={22} /></span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[16px] font-semibold">{x.merchant || cat?.name || t('money.expense')}</span>

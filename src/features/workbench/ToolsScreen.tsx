@@ -5,7 +5,7 @@ import {
   ScanText, Scissors, Share2, Stamp, Table2
 } from 'lucide-react';
 import { TabPage, SubPage } from '../../app/layout';
-import { Button, Group, IconTile, Row, Segmented, type Icon } from '../../components/ui';
+import { Button, Group, IconTile, Row, Segmented, tone, type Icon } from '../../components/ui';
 import { fmtDate, fmtNumber } from '../../i18n/format';
 import { useIsDesktop } from '../../screens/useIsDesktop';
 import { getOutput, shareOrSave, useBenchItems, type ItemRec } from './data';
@@ -22,8 +22,8 @@ function ToolsPane() {
     <div className="later" aria-disabled="true">
       <h2 className="m-0 text-[21px] font-extrabold tracking-[-0.02em]">{t('tools.documentTools')}</h2>
       <div className="mt-2.5 grid grid-cols-2 gap-2.5 lg:grid-cols-5">
-        {TOOLS.map(([I, k]) => (
-          <div key={k} className="flex min-h-[92px] flex-col items-start justify-between gap-2.5 rounded-[26px] bg-(--in) p-4 text-[15px] font-bold">
+        {TOOLS.map(([I, k], i) => (
+          <div key={k} className={`${tone(i)} flex min-h-[92px] flex-col items-start justify-between gap-2.5 rounded-[26px] bg-(--in) p-4 text-[15px] font-bold`}>
             <span className="text-acc"><I size={28} /></span>{t(`tools.${k}`)}
           </div>
         ))}

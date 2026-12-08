@@ -2,9 +2,9 @@
  "v": 3,
  "createdOnFiles": {
   "v": 1,
-  "at": "2026-12-08T06:19:04Z"
+  "at": "2026-12-08T09:37:19Z"
  },
- "title": "roseatsix UI design",
+ "title": "Poppy the Cat UI design",
  "launch": {
   "view": "canvas"
  },
@@ -1133,7 +1133,7 @@
   "a": {
    "x": 0,
    "y": -300,
-   "text": "roseatsix",
+   "text": "Poppy the Cat",
    "kind": "title1",
    "maxW": 2770
   },

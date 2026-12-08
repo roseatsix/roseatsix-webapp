@@ -22,8 +22,11 @@ export function SectionTitle({ title, value, action, first, className = '' }: { 
 }
 
 /** Accent text link with a chevron (e.g. "Tasks ›" next to "Next up"). */
+/** Poppy: the colour for the i-th item of a list (index mod 4); other themes ignore it. */
+export const tone = (i: number) => `tone-${i % 4}`;
+
 export function MoreLink({ to, children, onClick }: { to?: string; children: ReactNode; onClick?: () => void }) {
-  const cls = '-my-1.5 -mr-2 inline-flex h-11 items-center gap-0.5 rounded-full pr-2 pl-3.5 text-[15px] font-extrabold text-acc no-underline';
+  const cls = 'more-l -my-1.5 -mr-2 inline-flex h-11 items-center gap-0.5 rounded-full pr-2 pl-3.5 text-[15px] font-extrabold text-acc no-underline';
   const inner = (
     <>
       {children}
@@ -35,7 +38,7 @@ export function MoreLink({ to, children, onClick }: { to?: string; children: Rea
 
 /** Inner card that groups rows (radius 26, padding 6 18). */
 export function Group({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-[26px] bg-(--in) px-[18px] py-1.5 [&>*:last-child]:border-b-0 ${className}`}>{children}</section>;
+  return <section className={`grp rounded-[26px] bg-(--in) px-[18px] py-1.5 [&>*:last-child]:border-b-0 ${className}`}>{children}</section>;
 }
 
 interface RowProps {
@@ -115,9 +118,9 @@ export function Chip({ on, children, onClick, dot, icon: I, small, disabled, cla
 /** Horizontally scrolling chip row that bleeds to the sheet edges on phone. */
 export function ChipRow({ children, wrap, className = '' }: { children: ReactNode; wrap?: boolean; className?: string }) {
   return wrap ? (
-    <div className={`flex flex-wrap gap-2 ${className}`}>{children}</div>
+    <div className={`chips flex flex-wrap gap-2 ${className}`}>{children}</div>
   ) : (
-    <div className={`no-scrollbar -mx-[22px] flex gap-2 overflow-x-auto px-[22px] lg:mx-0 lg:px-0 ${className}`}>{children}</div>
+    <div className={`chips no-scrollbar -mx-[22px] flex gap-2 overflow-x-auto px-[22px] lg:mx-0 lg:px-0 ${className}`}>{children}</div>
   );
 }
 
@@ -139,7 +142,7 @@ type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' 
 /** Pill button: primary (accent), soft (inner card), danger (red tint). 52 high, 56 for large. */
 export function Button({ variant = 'primary', icon: I, size = 'md', full, className = '', children, to, ...p }: BtnProps) {
   const v = {
-    primary: 'bg-acc text-onacc',
+    primary: 'btn-p bg-acc text-onacc',
     soft: 'bg-(--in) text-ink',
     danger: 'bg-[color-mix(in_srgb,var(--bad)_12%,var(--card))] text-bad'
   }[variant];

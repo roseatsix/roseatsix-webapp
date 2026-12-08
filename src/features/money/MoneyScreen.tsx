@@ -82,9 +82,9 @@ function ExpensesPane() {
     <>
       <SectionTitle first={wide} title={t('money.transactions')} />
       {txs.length === 0 && <p className="m-0 py-3 text-[15px] font-bold text-mut">{t('money.noTransactions')}</p>}
-      {txs.slice(0, wide ? 12 : 8).map((x) => {
+      {txs.slice(0, wide ? 12 : 8).map((x, i) => {
         const cat = x.data.categoryId ? cats.byId.get(x.data.categoryId)?.data : undefined;
-        return <TxRow key={x.id} rec={x} cat={cat} sub={txSub(x.data, cat, methodLabel)} to={wide ? `/money/transactions?tx=${x.id}` : `/money/tx/${x.id}`} />;
+        return <TxRow key={x.id} i={i} rec={x} cat={cat} sub={txSub(x.data, cat, methodLabel)} to={wide ? `/money/transactions?tx=${x.id}` : `/money/tx/${x.id}`} />;
       })}
     </>
   );

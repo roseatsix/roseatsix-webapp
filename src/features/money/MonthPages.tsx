@@ -113,9 +113,9 @@ export function MonthPage() {
             )}
 
             <SectionTitle title={t('money.recent')} action={list.length > 8 && !all && <MoreLink onClick={() => setAll(true)}>{t('common.all')}</MoreLink>} />
-            {shown.map((x) => {
+            {shown.map((x, i) => {
               const c = x.data.categoryId ? cats.byId.get(x.data.categoryId)?.data : undefined;
-              return <TxRow key={x.id} rec={x} cat={c} sub={`${fmtDay(t, x.data.occurredAt, now)} · ${methodLabel(x.data.method)}`} to={wide ? `/money/transactions?tx=${x.id}` : `/money/tx/${x.id}`} />;
+              return <TxRow key={x.id} i={i} rec={x} cat={c} sub={`${fmtDay(t, x.data.occurredAt, now)} · ${methodLabel(x.data.method)}`} to={wide ? `/money/transactions?tx=${x.id}` : `/money/tx/${x.id}`} />;
             })}
           </>
         )}
