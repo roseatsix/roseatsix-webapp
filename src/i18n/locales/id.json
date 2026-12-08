@@ -563,7 +563,18 @@
     "durationSub": "Menit atau jam",
     "text": "Teks pendek",
     "textSub": "Satu kata atau baris",
-    "title": "Input"
+    "title": "Input",
+    "yes": "Ya",
+    "no": "Tidak",
+    "hoursUnit": "j",
+    "minutesUnit": "m",
+    "label": "Label",
+    "unit": "Satuan",
+    "unitPlaceholder": "Satuan (langkah, L, km)",
+    "unitIs": "Satuan: {{unit}}",
+    "optionsN_one": "{{count}} pilihan",
+    "optionsN_other": "{{count}} pilihan",
+    "addOption": "Tambah pilihan"
   },
   "link": {
     "title": "Tautkan",

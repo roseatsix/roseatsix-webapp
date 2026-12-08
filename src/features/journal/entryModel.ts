@@ -2,7 +2,7 @@ import { newId } from '../../db/ops';
 import type { Repo } from '../../db/repo';
 import { commitFiles, type Attachment, type FileCtx } from '../../files/store';
 import type { JournalCategory, JournalEntry, Link } from '../../domain/types';
-import { entryValues, normCategory } from '../../domain/types';
+import { hasValue, entryValues, normCategory } from '../../domain/types';
 
 /** Editable state of a journal entry (quick capture and the full log form share it). */
 export interface EntryDraft {
@@ -36,7 +36,7 @@ export function draftFromEntry(e: JournalEntry, cat?: JournalCategory & { inputs
 }
 
 export function hasContent(d: EntryDraft): boolean {
-  return d.text.trim().length > 0 || Object.values(d.answers).some((a) => a.trim()) || Object.keys(d.values).length > 0 || d.photos.length > 0;
+  return d.text.trim().length > 0 || Object.values(d.answers).some((a) => a.trim()) || Object.values(d.values).some(hasValue) || d.photos.length > 0;
 }
 
 export function entryFromDraft(d: EntryDraft, base: JournalEntry | null, now = Date.now()): JournalEntry {

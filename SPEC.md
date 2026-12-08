@@ -212,7 +212,7 @@ The full visual spec is `design/README.md`; exact values are in `design/tokens.j
 - New entry: category, prompt answers, text, the inputs of that category, tags, link to a task, photo (photos arrive in phase 4, after Google Drive storage exists)
 - **Categories:** the defaults are Work, Travel, Eat, Personal and Health. They can be renamed, recoloured, reordered, deleted, and new ones added, each with a name, colour and icon.
 - **Prompts:** each category has its own ordered prompts (e.g. Work → "What did I just finish?", "What's next?")
-- **Inputs:** each category chooses which inputs appear in the log form. The first input type is **Rating (1–5)**; it is an optional input, not a fixed mood field. The input list is built to take more types (number, yes/no, choice, duration) later.
+- **Inputs:** each category chooses which inputs appear in the log form. The first input type is **Rating (1–5)**; it is an optional input, not a fixed mood field. Other types: Number (with an optional unit), Yes/No, Choice (the category's own options), Duration (hours and minutes) and Short text. Each input has a label; tap it in the category editor to rename it, set its unit or options, or remove it.
 - **Reminders:** one journal reminder schedule applies to all categories (see Reminders). There is no per-category schedule.
 - Day summary bar: time per category, derived from the gaps between entries
 - Entry detail: edit, delete (with confirm and undo), tags, linked task
@@ -386,7 +386,7 @@ Every entity is stored in Firestore as `users/{uid}/{collection}/{id}` with an e
 | Collection | Key fields (inside payload) |
 | --- | --- |
 | journalEntries | timestamp, categoryId, text, promptAnswers[{promptId, answer}], values{inputId: value}, taskId |
-| journalCategories | name, colour, icon, order, prompts[{id, question, order}], inputs[{id, type, label}] |
+| journalCategories | name, colour, icon, order, prompts[{id, question, order}], inputs[{id, type, label, unit?, options?}] |
 | tasks | title, notes, dueAt, priority, categoryId, repeatRule, reminderIds[], subtasks[{id, title, done}], doneAt |
 | events | title, startAt, endAt, location, notes |
 | habits | name, frequency, checkins[date] |
@@ -441,7 +441,7 @@ After v1: PDF ↔ Word/PPT server, Reader.
 | Firebase plan | Spark (free, no billing). Files in Google Drive app folder; reminders via Cloudflare Worker. Can move to Blaze later if a credit card becomes available |
 | App icon | Per theme: one bloom over two hills |
 | Journal categories | Defaults Work, Travel, Eat, Personal, Health; editable |
-| Journal inputs | Rating 1–5 is an optional input per category; more input types later |
+| Journal inputs | Optional per category: Rating 1–5, Number, Yes/No, Choice, Duration, Short text |
 | Journal reminders | One schedule for all categories |
 | Tasks | Open from the Today tab; no Tasks tab |
 | Top bar | Back, search and settings buttons stay on screen while scrolling |

@@ -571,7 +571,18 @@
     "durationSub": "Minutes or hours",
     "text": "Short text",
     "textSub": "A word or a line",
-    "title": "Inputs"
+    "title": "Inputs",
+    "yes": "Yes",
+    "no": "No",
+    "hoursUnit": "h",
+    "minutesUnit": "m",
+    "label": "Label",
+    "unit": "Unit",
+    "unitPlaceholder": "Unit (steps, L, km)",
+    "unitIs": "Unit: {{unit}}",
+    "optionsN_one": "{{count}} option",
+    "optionsN_other": "{{count}} options",
+    "addOption": "Add option"
   },
   "link": {
     "title": "Link",

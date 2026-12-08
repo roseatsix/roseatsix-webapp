@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { Archive, ArchiveRestore, Check, ChevronRight, Hash, ListChecks, Plus, Star, Timer, ToggleLeft, Type, X } from 'lucide-react';
 import { useCategories, type Category } from '../../app/data';
@@ -75,6 +76,7 @@ export function CategoryEdit() {
   const cats = useCategories();
   const [c, setC] = useState<Draft | null>(null);
   const [adding, setAdding] = useState<'prompt' | 'input' | null>(null);
+  const [editing, setEditing] = useState<{ input: InputDef; isNew: boolean } | null>(null);
   const [text, setText] = useState('');
   const [confirm, setConfirm] = useState(false);
 
@@ -105,8 +107,8 @@ export function CategoryEdit() {
     setAdding(null);
   };
   const addInput = (type: InputType) => {
-    set({ inputs: [...c.inputs, { id: newId(), type, label: t(`inputs.${type}`) }] });
     setAdding(null);
+    setEditing({ input: { id: newId(), type, label: t(`inputs.${type}`) }, isNew: true });
   };
 
   return (
@@ -162,8 +164,16 @@ export function CategoryEdit() {
       {c.inputs.length > 0 && (
         <Group>
           {c.inputs.map((i) => (
-            <Row key={i.id} icon={INPUT_ICON[i.type]} title={i.label} sub={t(`inputs.${i.type}Sub`)}
-              right={<Switch on={!i.off} label={i.label} onChange={(on) => set({ inputs: c.inputs.map((x) => (x.id === i.id ? { ...x, off: !on || undefined } : x)) })} />} />
+            <div key={i.id} className="flex items-center gap-2 border-0 border-b border-solid border-ln last:border-b-0">
+              <button type="button" onClick={() => setEditing({ input: i, isNew: false })} className="flex min-h-16 min-w-0 flex-1 items-center gap-3.5 border-0 bg-transparent p-0 text-left text-ink">
+                {(() => { const I = INPUT_ICON[i.type]; return <span className="flex w-[26px] shrink-0 justify-center text-acc"><I size={22} /></span>; })()}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[16px] font-semibold">{i.label}</span>
+                  <span className="mt-px block truncate text-[13px] text-mut">{inputSub(t, i)}</span>
+                </span>
+              </button>
+              <Switch on={!i.off} label={i.label} onChange={(on) => set({ inputs: c.inputs.map((x) => (x.id === i.id ? { ...x, off: !on || undefined } : x)) })} />
+            </div>
           ))}
         </Group>
       )}
@@ -181,6 +191,14 @@ export function CategoryEdit() {
           <SheetHeader title={t('category.addInput')} onClose={() => setAdding(null)} />
           <InputTypeList onPick={addInput} />
         </Sheet>
+      )}
+      {editing && (
+        <InputSheet input={editing.input} isNew={editing.isNew} onClose={() => setEditing(null)}
+          onSave={(def) => {
+            set({ inputs: editing.isNew ? [...c.inputs, def] : c.inputs.map((x) => (x.id === def.id ? def : x)) });
+            setEditing(null);
+          }}
+          onRemove={editing.isNew ? undefined : () => { set({ inputs: c.inputs.filter((x) => x.id !== editing.input.id) }); setEditing(null); }} />
       )}
       {confirm && (
         <ConfirmDialog title={t(c.archived ? 'category.restoreQ' : 'category.archiveQ')} detail={c.name} confirm={t(c.archived ? 'category.restore' : 'category.archive')} tone={c.archived ? 'primary' : 'danger'} icon={c.archived ? ArchiveRestore : Archive}
@@ -200,7 +218,64 @@ function AddLink({ onClick }: { onClick: () => void }) {
   );
 }
 
-/** J05 list: Rating is built; the other input types are later and greyed. */
+/** "1 to 5", "Unit: steps", "3 options". */
+function inputSub(t: TFunction, i: InputDef): string {
+  if (i.type === 'number' && i.unit) return t('inputs.unitIs', { unit: i.unit });
+  if (i.type === 'choice') return t('inputs.optionsN', { count: i.options?.length ?? 0 });
+  return t(`inputs.${i.type}Sub`);
+}
+
+/** Label, and the unit (number) or options (choice) of one input; Remove for an existing one. */
+function InputSheet({ input, isNew, onSave, onRemove, onClose }: { input: InputDef; isNew: boolean; onSave: (i: InputDef) => void; onRemove?: () => void; onClose: () => void }) {
+  const { t } = useTranslation();
+  const [label, setLabel] = useState(input.label);
+  const [unit, setUnit] = useState(input.unit ?? '');
+  const [options, setOptions] = useState<string[]>(input.options ?? []);
+  const [opt, setOpt] = useState('');
+  const addOpt = () => {
+    const v = opt.trim();
+    if (v && !options.includes(v)) setOptions([...options, v]);
+    setOpt('');
+  };
+  const ok = label.trim() && (input.type !== 'choice' || options.length > 0);
+  const field = 'h-14 w-full rounded-full border-0 bg-bg px-5 text-[17px] font-semibold text-ink outline-none';
+  return (
+    <Sheet onClose={onClose} label={t(`inputs.${input.type}`)}>
+      <SheetHeader title={t(`inputs.${input.type}`)} onClose={onClose} />
+      <input value={label} onChange={(e) => setLabel(e.target.value)} autoFocus={isNew} placeholder={t('inputs.label')} aria-label={t('inputs.label')} className={field} />
+      {input.type === 'number' && (
+        <input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder={t('inputs.unitPlaceholder')} aria-label={t('inputs.unit')} className={field} />
+      )}
+      {input.type === 'choice' && (
+        <>
+          {options.length > 0 && (
+            <section className="rounded-[22px] bg-bg px-[18px] py-1">
+              {options.map((o) => (
+                <div key={o} className="flex min-h-[52px] items-center gap-2 border-0 border-b border-solid border-ln last:border-b-0">
+                  <span className="min-w-0 flex-1 truncate text-[16px] font-semibold">{o}</span>
+                  <IconButton icon={X} size={20} label={`${t('common.remove')} ${o}`} className="-mr-3 text-mut" onClick={() => setOptions(options.filter((x) => x !== o))} />
+                </div>
+              ))}
+            </section>
+          )}
+          <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); addOpt(); }}>
+            <input value={opt} onChange={(e) => setOpt(e.target.value)} placeholder={t('inputs.addOption')} aria-label={t('inputs.addOption')} className={`${field} min-w-0 flex-1`} />
+            <Button type="submit" icon={Plus} disabled={!opt.trim()}>{t('common.add')}</Button>
+          </form>
+        </>
+      )}
+      <div className="flex gap-2.5">
+        {onRemove && <Button variant="danger" icon={X} onClick={onRemove}>{t('common.remove')}</Button>}
+        <Button size="lg" className="flex-1" icon={Check} disabled={!ok}
+          onClick={() => onSave({ ...input, label: label.trim(), ...(input.type === 'number' ? { unit: unit.trim() || undefined } : {}), ...(input.type === 'choice' ? { options } : {}) })}>
+          {t(isNew ? 'common.add' : 'common.done')}
+        </Button>
+      </div>
+    </Sheet>
+  );
+}
+
+/** J05 list: the input types. */
 function InputTypeList({ onPick }: { onPick: (t: InputType) => void }) {
   const { t } = useTranslation();
   return (
@@ -220,14 +295,17 @@ export function AddInputPage() {
   const { repo } = useReady();
   const cats = useCategories();
   const cat = id ? cats.byId.get(id) : undefined;
-  const pick = async (type: InputType) => {
+  const [draft, setDraft] = useState<InputDef | null>(null);
+  const add = async (def: InputDef) => {
     if (!cat) return;
-    await repo.put<JournalCategory>('journalCategories', cat.id, { ...cat.data, inputs: [...cat.data.inputs, { id: newId(), type, label: t(`inputs.${type}`) }] });
+    await repo.put<JournalCategory>('journalCategories', cat.id, { ...cat.data, inputs: [...cat.data.inputs, def] });
     navigate(-1);
   };
+  const pick = (type: InputType) => setDraft({ id: newId(), type, label: t(`inputs.${type}`) });
   return (
     <SubPage title={t('category.addInput')} back={id ? `/journal/categories/${id}` : '/journal/categories'}>
-      <Group><InputTypeList onPick={(x) => void pick(x)} /></Group>
+      <Group><InputTypeList onPick={pick} /></Group>
+      {draft && <InputSheet input={draft} isNew onClose={() => setDraft(null)} onSave={(def) => void add(def)} />}
     </SubPage>
   );
 }

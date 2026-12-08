@@ -38,7 +38,7 @@ export interface Prompt {
 /** Input types (J05). Only Rating exists so far; the others are greyed until built. */
 export type InputType = 'rating' | 'number' | 'yesno' | 'choice' | 'duration' | 'text';
 export const INPUT_TYPES: InputType[] = ['rating', 'number', 'yesno', 'choice', 'duration', 'text'];
-export const BUILT_INPUTS: InputType[] = ['rating'];
+export const BUILT_INPUTS: InputType[] = INPUT_TYPES;
 
 export interface InputDef {
   id: string;
@@ -46,7 +46,14 @@ export interface InputDef {
   label: string;
   /** Switched off in the category editor: kept, not asked. */
   off?: boolean;
+  /** Number: unit shown after the value (steps, L, km). */
+  unit?: string;
+  /** Choice: the options to pick one from. */
+  options?: string[];
 }
+
+/** Value set for an input (an empty field or a cleared choice is no value). */
+export const hasValue = (v: unknown) => v !== undefined && v !== null && v !== '';
 
 /** Legacy per-category schedule (phase 2), ignored. */
 export interface PromptSchedule {

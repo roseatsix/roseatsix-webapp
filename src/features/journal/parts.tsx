@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Plus, Search } from 'lucide-react';
 import { useAllEntries, useTasks, type Category } from '../../app/data';
 import { Chip, ChipRow } from '../../components/ui';
 import { allTags, normalizeTag } from '../../domain/tags';
 import { isDone } from '../../domain/tasks';
-import { fmtDay, fmtTime } from '../../i18n/format';
+import { fmtDay, fmtDur, fmtNumber, fmtTime } from '../../i18n/format';
+import type { InputDef } from '../../domain/types';
+import type { TFunction } from 'i18next';
 
 /** Category chips with colour dots (log forms). */
 export function CategoryChips({ cats, value, onChange, wrap }: { cats: Category[]; value: string | null; onChange: (id: string) => void; wrap?: boolean }) {
@@ -88,4 +90,78 @@ export function TaskPickList({ value, onChange }: { value: string | null; onChan
       ))}
     </div>
   );
+}
+
+type InputValue = number | string | boolean | undefined;
+const box = (large?: boolean) => `${large ? 'bg-(--sf)' : 'bg-bg'} h-12 rounded-2xl border-0 px-4 text-[17px] font-semibold text-ink outline-none`;
+const parseNum = (s: string) => {
+  const n = Number(s.trim().replace(/\s/g, '').replace(',', '.'));
+  return s.trim() && Number.isFinite(n) ? n : undefined;
+};
+
+/** Number field that keeps what's typed ("1," while typing) and reports the number. */
+function NumberBox({ value, onChange, label, large, suffix, className = '' }: { value: number | undefined; onChange: (v: number | undefined) => void; label: string; large?: boolean; suffix?: string; className?: string }) {
+  const [text, setText] = useState(value === undefined ? '' : String(value).replace('.', ','));
+  useEffect(() => {
+    if (parseNum(text) !== value) setText(value === undefined ? '' : String(value).replace('.', ','));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+  return (
+    <label className={`${box(large)} flex min-w-0 items-center gap-2 ${className}`}>
+      <input inputMode="decimal" value={text} aria-label={label} placeholder="0"
+        onChange={(e) => { setText(e.target.value); onChange(parseNum(e.target.value)); }}
+        className="tnum min-w-0 flex-1 border-0 bg-transparent p-0 text-[17px] font-semibold text-ink outline-none" />
+      {suffix && <span className="shrink-0 text-[15px] font-bold text-mut">{suffix}</span>}
+    </label>
+  );
+}
+
+/** The control for one input in the log forms (all types). Tap a selected button or chip again to clear it. */
+export function InputControl({ input, value, onChange, large }: { input: InputDef; value: InputValue; onChange: (v: InputValue) => void; large?: boolean }) {
+  const { t } = useTranslation();
+  const pick = (on: boolean) => `${on ? 'bg-ink text-(--sf)' : large ? 'bg-(--sf) text-ink' : 'bg-bg text-ink'} ${large ? 'h-[52px] text-[18px]' : 'min-h-12 text-[17px]'} flex-1 rounded-2xl border-0 font-extrabold`;
+  switch (input.type) {
+    case 'rating':
+      return <RatingButtons large={large} label={input.label} value={value as number | undefined} onChange={onChange} />;
+    case 'number':
+      return <NumberBox large={large} label={input.label} suffix={input.unit} value={value as number | undefined} onChange={onChange} />;
+    case 'yesno':
+      return (
+        <div className="flex gap-2" role="radiogroup" aria-label={input.label}>
+          {[true, false].map((b) => (
+            <button key={String(b)} type="button" role="radio" aria-checked={value === b} onClick={() => onChange(value === b ? undefined : b)} className={pick(value === b)}>
+              {t(b ? 'inputs.yes' : 'inputs.no')}
+            </button>
+          ))}
+        </div>
+      );
+    case 'choice':
+      return (
+        <ChipRow wrap>
+          {(input.options ?? []).map((o) => <Chip key={o} on={value === o} onClick={() => onChange(value === o ? undefined : o)}>{o}</Chip>)}
+        </ChipRow>
+      );
+    case 'duration': {
+      const m = typeof value === 'number' ? value : undefined;
+      const h = m === undefined ? undefined : Math.floor(m / 60);
+      const r = m === undefined ? undefined : m % 60;
+      const set = (hh: number | undefined, mm: number | undefined) => onChange(hh === undefined && mm === undefined ? undefined : Math.round((hh ?? 0) * 60 + (mm ?? 0)));
+      return (
+        <div className="flex gap-2">
+          <NumberBox className="flex-1" large={large} label={`${input.label} ${t('inputs.hoursUnit')}`} suffix={t('inputs.hoursUnit')} value={h || undefined} onChange={(v) => set(v, r)} />
+          <NumberBox className="flex-1" large={large} label={`${input.label} ${t('inputs.minutesUnit')}`} suffix={t('inputs.minutesUnit')} value={r || undefined} onChange={(v) => set(h, v)} />
+        </div>
+      );
+    }
+    case 'text':
+      return <input value={(value as string | undefined) ?? ''} aria-label={input.label} onChange={(e) => onChange(e.target.value || undefined)} className={`${box(large)} w-full`} />;
+  }
+}
+
+/** A stored value as text: "12.000 steps", "Yes", "1 h 30 min". */
+export function inputText(t: TFunction, input: InputDef, v: number | string | boolean): string {
+  if (input.type === 'yesno') return t(v ? 'inputs.yes' : 'inputs.no');
+  if (input.type === 'duration' && typeof v === 'number') return fmtDur(t, v);
+  if (input.type === 'number' && typeof v === 'number') return [fmtNumber(v), input.unit].filter(Boolean).join(' ');
+  return String(v);
 }

@@ -9,7 +9,7 @@ import { Sheet, SheetHeader } from '../../components/Sheet';
 import { Button, Label } from '../../components/ui';
 import type { JournalEntry } from '../../domain/types';
 import { draftFromEntry, emptyDraft, hasContent, saveDraft, type EntryDraft } from '../journal/entryModel';
-import { CategoryChips, RatingButtons, TagPicker, TaskPickList } from '../journal/parts';
+import { CategoryChips, InputControl, TagPicker, TaskPickList } from '../journal/parts';
 import { keepDraft, takeDraft } from './CaptureProvider';
 import { useFiles } from '../../files/FilesProvider';
 import { PhotoStrip, usePhotoInput } from '../../files/PhotoPicker';
@@ -92,10 +92,10 @@ export function JournalSheet({ prefill, onBack, onClose }: { prefill: JournalPre
         value={prompt ? (d.answers[prompt.id] ?? '') : d.text}
         onChange={(e) => (prompt ? set({ answers: { ...d.answers, [prompt.id]: e.target.value } }) : set({ text: e.target.value }))}
         className="w-full resize-none rounded-[22px] border-0 bg-bg p-4 text-[17px] text-ink outline-none" />
-      {cat?.data.inputs.filter((i) => i.type === 'rating' && !i.off).map((i) => (
+      {cat?.data.inputs.filter((i) => !i.off).map((i) => (
         <div key={i.id}>
           <Label>{i.label}</Label>
-          <RatingButtons label={i.label} value={d.values[i.id] as number | undefined} onChange={(v) => set({ values: { ...d.values, [i.id]: v as number } })} />
+          <InputControl input={i} value={d.values[i.id]} onChange={(v) => set({ values: { ...d.values, [i.id]: v as number } })} />
         </div>
       ))}
       <div className="flex gap-2">

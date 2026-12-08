@@ -12,12 +12,12 @@ import { useToast } from '../../app/toast';
 import { ConfirmDialog, Sheet, SheetHeader } from '../../components/Sheet';
 import { Button, Chip, ChipRow, FieldCard, fieldInput, Group, IconButton, Row, SectionTitle } from '../../components/ui';
 import type { LocalRecord } from '../../db/types';
-import { entryValues, type JournalEntry } from '../../domain/types';
+import { entryValues, hasValue, type JournalEntry } from '../../domain/types';
 import { fmtDate, fmtDay, fmtDur, fmtNumber, fmtTime } from '../../i18n/format';
 import { takeDraft } from '../capture/CaptureProvider';
 import { fromInputs, toDateInput, toTimeInput } from '../capture/inputs';
 import { draftFromEntry, emptyDraft, entryTitle, hasContent, saveDraft, type EntryDraft } from './entryModel';
-import { CategoryChips, RatingButtons, TagPicker } from './parts';
+import { CategoryChips, InputControl, inputText, TagPicker } from './parts';
 import { LinkPicker } from '../search/LinkPicker';
 import { useFiles } from '../../files/FilesProvider';
 import { Photo, PhotoStrip, usePhotoInput } from '../../files/PhotoPicker';
@@ -97,10 +97,10 @@ export function EntryForm() {
       </div>
 
       <SectionTitle title={t('category.inputs')} action={cat && <IconButton icon={Plus} size={22} label={t('category.addInput')} className="-my-2 -mr-2.5 text-acc" to={`/journal/categories/${cat.id}/inputs`} />} />
-      {cat?.data.inputs.filter((i) => i.type === 'rating' && !i.off).map((i) => (
+      {cat?.data.inputs.filter((i) => !i.off).map((i) => (
         <div key={i.id} className="mb-2.5 rounded-[26px] bg-(--in) px-[18px] py-4">
           <div className="mb-2.5 text-[13px] font-bold text-mut">{i.label}</div>
-          <RatingButtons large label={i.label} value={d.values[i.id] as number | undefined} onChange={(v) => set({ values: { ...d.values, [i.id]: v as number } })} />
+          <InputControl large input={i} value={d.values[i.id]} onChange={(v) => set({ values: { ...d.values, [i.id]: v as number } })} />
         </div>
       ))}
 
@@ -176,15 +176,22 @@ export function EntryBody({ rec }: { rec: LocalRecord<JournalEntry> }) {
         </>
       )}
 
-      {cat && cat.data.inputs.some((i) => typeof values[i.id] === 'number') && (
+      {cat && cat.data.inputs.some((i) => hasValue(values[i.id])) && (
         <>
           <SectionTitle title={t('category.inputs')} />
           <section className="flex flex-col gap-3 rounded-[26px] bg-(--in) p-[18px]">
-            {cat.data.inputs.filter((i) => typeof values[i.id] === 'number').map((i) => (
-              <div key={i.id} className="flex items-center gap-3.5" aria-label={`${i.label} ${values[i.id]}`}>
-                <span className="flex-1 text-[16px] font-semibold">{i.label}</span>
-                {[1, 2, 3, 4, 5].map((n) => <Star key={n} size={24} className={n <= (values[i.id] as number) ? 'fill-warn text-warn' : 'text-ln'} />)}
-              </div>
+            {cat.data.inputs.filter((i) => hasValue(values[i.id])).map((i) => (
+              i.type === 'rating' && typeof values[i.id] === 'number' ? (
+                <div key={i.id} className="flex items-center gap-3.5" aria-label={`${i.label} ${values[i.id]}`}>
+                  <span className="flex-1 text-[16px] font-semibold">{i.label}</span>
+                  {[1, 2, 3, 4, 5].map((n) => <Star key={n} size={24} className={n <= (values[i.id] as number) ? 'fill-warn text-warn' : 'text-ln'} />)}
+                </div>
+              ) : (
+                <div key={i.id} className="flex min-h-7 items-center gap-3.5">
+                  <span className="flex-1 text-[16px] font-semibold">{i.label}</span>
+                  <span className="tnum text-right text-[16px] font-bold">{inputText(t, i, values[i.id])}</span>
+                </div>
+              )
             ))}
           </section>
         </>
