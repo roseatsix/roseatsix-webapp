@@ -1106,7 +1106,9 @@
     "fileCol": "File",
     "pastedText": "Pasted text",
     "runAgain": "Run again",
-    "actions": "Actions"
+    "actions": "Actions",
+    "rows": "Rows",
+    "fillDown": "Fill empty first cell from the row above"
   },
   "tools": {
     "documentTools": "Document tools",

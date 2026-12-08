@@ -21,6 +21,8 @@ export interface ConvertDef {
   /** Divider positions between columns (columns.length - 1 values); null = derived from the header. */
   dividers: number[] | null;
   removeUnknown: boolean;
+  /** An empty first cell (by position) takes the value of the kept row above. */
+  fillDown?: boolean;
   /** Characters allowed besides letters, digits and spaces. */
   allowed: string;
   format: 'xlsx' | 'csv';
@@ -200,6 +202,7 @@ export function convertText(def: ConvertDef, text: string): ConvertResult {
   const rows: string[][] = [def.columns.map((c) => c.name)];
   const lines: LineResult[] = [];
   let kept = 0, skipped = 0, removed = 0;
+  let above = '';
   for (const raw of text.replace(/\r\n?/g, '\n').split('\n')) {
     const line = expandTabs(raw);
     if (!line.trim()) { lines.push({ text: line, kind: 'blank', removed: [] }); continue; }
@@ -227,7 +230,10 @@ export function convertText(def: ConvertDef, text: string): ConvertResult {
       row[i] = s.text;
       filled++;
     }
-    if (ok && filled >= 2) {
+    // Every column must have a value, so totals and notes with fewer cells are dropped.
+    if (ok && def.fillDown && !row[0] && above && filled === cols.length - 1) { row[0] = above; filled++; }
+    if (ok && cols.length >= 2 && filled === cols.length) {
+      above = row[0];
       rows.push(outIx.map((k) => row[k]));
       kept++;
       removed += gone.length;

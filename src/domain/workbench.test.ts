@@ -35,21 +35,35 @@ describe('convert recipe', () => {
     expect(c[2].type).toBe('number');
   });
 
-  it('keeps lines under the columns, skips the rest and removes unknown characters', () => {
+  it('keeps lines with every column, skips the rest and removes unknown characters', () => {
     const r = convertText(recipe(), TEXT);
-    expect(r.kept).toBe(6);
-    expect(r.skipped).toBe(4);
+    expect(r.kept).toBe(5);
+    expect(r.skipped).toBe(5);
     expect(r.removed).toBe(1);
     expect(r.rows).toEqual([
       ['Keterangan', 'Catatan', '2025', '2024'],
       ['Kas dan setara kas', '4', '1.250.300', '980.120'],
       ['Piutang usaha', '5', '842.110', '790.440'],
       ['Persediaan', '6', '512.900', '498.030'],
-      ['Aset tetap', '7', '3.920.450', '3.610.200'],
-      ['Total aset', '', '6.525.760', '5.878.790']
+      ['Aset tetap', '7', '3.920.450', '3.610.200']
     ]);
-    expect(r.lines.map((l) => l.kind)).toEqual(['skipped', 'skipped', 'blank', 'header', 'kept', 'kept', 'kept', 'kept', 'skipped', 'kept', 'skipped']);
+    expect(r.lines.map((l) => l.kind)).toEqual(['skipped', 'skipped', 'blank', 'header', 'kept', 'kept', 'kept', 'kept', 'skipped', 'skipped', 'skipped']);
     expect(r.lines[6].removed).toEqual([36]);
+  });
+
+  it('fills an empty first cell from the row above when asked', () => {
+    const text = [HEADER,
+      'Kas dan setara kas       4  1.250.300    980.120',
+      '                         5    842.110    790.440',
+      'Subtotal                    2.092.410  1.770.560'].join(String.fromCharCode(10));
+    const off = convertText(recipe(), text);
+    expect(off.rows.slice(1).map((r) => r[0])).toEqual(['Kas dan setara kas']);
+    const on = convertText({ ...recipe(), fillDown: true }, text);
+    expect(on.rows.slice(1)).toEqual([
+      ['Kas dan setara kas', '4', '1.250.300', '980.120'],
+      ['Kas dan setara kas', '5', '842.110', '790.440']
+    ]);
+    expect(on.lines.map((l) => l.kind)).toEqual(['header', 'kept', 'kept', 'skipped']);
   });
 
   it('parses Indonesian and English numbers', () => {

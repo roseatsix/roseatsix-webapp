@@ -350,7 +350,8 @@ A second view of the Tools tab (Tools | Workbench switch; swiping moves between 
 - Source: pasted text or a .txt file (a PDF goes through text extraction first)
 - The table header is defined once as a pasted header line. Column positions come from where each label sits (two or more spaces start a new column); dividers can be dragged
 - Each column has a name, a type (text, number, date) and an alignment (text left, numbers right, detected and overridable)
-- Only lines whose fields sit under those columns become rows; every other line is skipped. No start or end markers
+- Only lines with a value under every column become rows; every other line (totals, notes, page numbers) is skipped. No start or end markers
+- Option per recipe: fill an empty first cell from the kept row above (for data that writes the first column once per group)
 - Unknown characters are removed (stray symbols, the replacement character, control characters); an allowed set can be edited
 - Output: Excel or CSV with a file name
 - Run screen: the raw text with kept, skipped and removed marked, counts, the resulting table, Export Excel and CSV. Export opens a result screen (Share, Save to Files); Done returns to Workbench

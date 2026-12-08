@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { Check, ChevronRight, Eraser, FileDown, FileSpreadsheet, FileUp, History, PenLine, Trash2, Type, X } from 'lucide-react';
+import { ArrowDownToLine, Check, ChevronRight, Eraser, FileDown, FileSpreadsheet, FileUp, History, PenLine, Trash2, Type, X } from 'lucide-react';
 import { SubPage } from '../../app/layout';
 import { useReady } from '../../app/session';
 import { Sheet, SheetHeader, ConfirmDialog } from '../../components/Sheet';
@@ -248,7 +248,7 @@ function DividerRuler({ header, columns, dividers, onChange }: { header: string;
 }
 
 function emptyDef(): ConvertDef {
-  return { header: '', columns: [], dividers: null, removeUnknown: true, allowed: DEFAULT_ALLOWED, format: 'xlsx', fileName: '' };
+  return { header: '', columns: [], dividers: null, removeUnknown: true, fillDown: false, allowed: DEFAULT_ALLOWED, format: 'xlsx', fileName: '' };
 }
 
 /** W04: name, header line → columns, characters, output. */
@@ -316,6 +316,11 @@ export function ConvertEditor({ rec }: { rec: ItemRec | null }) {
             </Group>
           </>
         )}
+        <h2 className="mt-7 mb-1.5 text-[21px] font-extrabold tracking-[-0.02em]">{t('bench.rows')}</h2>
+        <Group>
+          <Row icon={ArrowDownToLine} title={t('bench.fillDown')} sub={def.columns.length ? byPosition(def.columns)[0].name : undefined}
+            right={<Switch on={!!def.fillDown} label={t('bench.fillDown')} onChange={(v) => setDef({ ...def, fillDown: v })} />} />
+        </Group>
         <h2 className="mt-7 mb-1.5 text-[21px] font-extrabold tracking-[-0.02em]">{t('bench.characters')}</h2>
         <Group>
           <Row icon={Eraser} title={t('bench.removeUnknown')} right={<Switch on={def.removeUnknown} label={t('bench.removeUnknown')} onChange={(v) => setDef({ ...def, removeUnknown: v })} />} />
