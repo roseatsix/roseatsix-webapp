@@ -14,12 +14,22 @@ import { GeneralPage, ModulesPage, SettingsScreen, TodayCardsPage } from './feat
 import { SyncPage } from './features/settings/SyncPage';
 import { ToastProvider } from './app/toast';
 import { CaptureProvider } from './features/capture/CaptureProvider';
+import { FilesProvider } from './files/FilesProvider';
 import { AddInputPage, CategoriesScreen, CategoryEdit } from './features/categories/CategoriesScreen';
 import { EntryDetail, EntryForm } from './features/journal/EntryPages';
 import { Review } from './features/journal/Review';
 import { YearView } from './features/journal/YearView';
 import { RemindersPage } from './features/reminders/RemindersPage';
 import { Later } from './screens/Later';
+import { MoneyScreen } from './features/money/MoneyScreen';
+import { BudgetsPage, MonthPage } from './features/money/MonthPages';
+import { TransactionsTable } from './features/money/TransactionsTable';
+import { SubDetail, SubForm } from './features/money/SubPages';
+import { SplitDetail, SplitEditor, SplitsList } from './features/money/SplitPages';
+import { SharedSplit } from './features/money/SharedSplit';
+import { ScanReceipt } from './features/money/ScanPages';
+import { TxDetail, TxForm } from './features/money/TxPages';
+import { WideOnly } from './screens/WideOnly';
 import { ReminderSync } from './features/reminders/ReminderSync';
 import { MonthView } from './features/journal/MonthView';
 import { HabitDetail, HabitEdit, HabitsScreen } from './features/habits/HabitsScreen';
@@ -70,7 +80,21 @@ export function AppRoutes() {
       <Route path="/tasks/new" element={<TaskEdit />} />
       <Route path="/tasks/:id" element={<TaskDetail />} />
       <Route path="/tasks/:id/edit" element={<TaskEdit />} />
-      <Route path="/money" element={<Later titleKey="nav.money" />} />
+      <Route path="/money" element={<MoneyScreen />} />
+      <Route path="/money/new" element={<TxForm />} />
+      <Route path="/money/tx/:id" element={<TxDetail />} />
+      <Route path="/money/tx/:id/edit" element={<TxForm />} />
+      <Route path="/money/month" element={<MonthPage />} />
+      <Route path="/money/budgets" element={<BudgetsPage />} />
+      <Route path="/money/scan" element={<ScanReceipt />} />
+      <Route path="/money/splits" element={<SplitsList />} />
+      <Route path="/money/splits/new" element={<SplitEditor />} />
+      <Route path="/money/splits/:id" element={<SplitDetail />} />
+      <Route path="/money/splits/:id/assign" element={<SplitEditor />} />
+      <Route path="/money/subs/new" element={<SubForm />} />
+      <Route path="/money/subs/:id" element={<SubDetail />} />
+      <Route path="/money/subs/:id/edit" element={<SubForm />} />
+      <Route path="/money/transactions" element={<WideOnly wide={<TransactionsTable />} phone="/money/month" />} />
       <Route path="/home" element={<Later titleKey="nav.home" />} />
       <Route path="/tools" element={<Later titleKey="nav.tools" />} />
       <Route path="/search" element={<SearchPage />} />
@@ -97,12 +121,14 @@ function UnlockedApp() {
     <SettingsProvider repo={repo}>
       <ToastProvider>
       <LockGate>
+      <FilesProvider>
       <CaptureProvider>
       <ReminderSync />
       <Shell>
         <AppRoutes />
       </Shell>
       </CaptureProvider>
+      </FilesProvider>
       </LockGate>
       </ToastProvider>
     </SettingsProvider>
@@ -149,9 +175,10 @@ function Gate() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <Gate />
-      </AuthProvider>
+      <Routes>
+        <Route path="/s/:id" element={<PreUnlockAppearance>{() => <SharedSplit />}</PreUnlockAppearance>} />
+        <Route path="*" element={<AuthProvider><Gate /></AuthProvider>} />
+      </Routes>
     </BrowserRouter>
   );
 }

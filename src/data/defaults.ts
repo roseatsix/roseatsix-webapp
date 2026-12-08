@@ -1,3 +1,4 @@
+import type { FinanceCategory } from '../domain/money';
 import type { JournalCategory } from '../domain/types';
 import type { Lang } from '../i18n';
 
@@ -29,4 +30,20 @@ export function defaultCategories(lang: Lang): { id: string; data: JournalCatego
       }
     };
   });
+}
+
+/** Default money categories (M04 grid). Deterministic ids, like the journal ones. */
+const MONEY: { id: string; icon: string; colour: string; kind: 'expense' | 'income'; en: string; id_: string }[] = [
+  { id: 'fin-food', icon: 'utensils', colour: '#E0752F', kind: 'expense', en: 'Food', id_: 'Makanan' },
+  { id: 'fin-transport', icon: 'car', colour: '#3F7FE0', kind: 'expense', en: 'Transport', id_: 'Transportasi' },
+  { id: 'fin-bills', icon: 'zap', colour: '#C99A06', kind: 'expense', en: 'Bills', id_: 'Tagihan' },
+  { id: 'fin-shopping', icon: 'shopping-bag', colour: '#E0527A', kind: 'expense', en: 'Shopping', id_: 'Belanja' },
+  { id: 'fin-health', icon: 'heart-pulse', colour: '#2FA37A', kind: 'expense', en: 'Health', id_: 'Kesehatan' },
+  { id: 'fin-fun', icon: 'sparkles', colour: '#8A63E0', kind: 'expense', en: 'Fun', id_: 'Hiburan' },
+  { id: 'fin-salary', icon: 'banknote', colour: '#2FA37A', kind: 'income', en: 'Salary', id_: 'Gaji' },
+  { id: 'fin-other-income', icon: 'circle-dollar-sign', colour: '#0E9AA7', kind: 'income', en: 'Other', id_: 'Lainnya' }
+];
+
+export function defaultFinanceCategories(lang: Lang): { id: string; data: FinanceCategory }[] {
+  return MONEY.map((c, i) => ({ id: c.id, data: { name: lang === 'id' ? c.id_ : c.en, icon: c.icon, colour: c.colour, kind: c.kind, monthlyBudget: null, order: i } }));
 }

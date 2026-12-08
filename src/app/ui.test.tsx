@@ -45,6 +45,7 @@ async function render(path: string) {
   const { CaptureProvider } = await import('../features/capture/CaptureProvider');
   const { LockGate } = await import('../features/security/lock');
   const { AppRoutes } = await import('../App');
+  const { FilesProvider } = await import('../files/FilesProvider');
   el = document.createElement('div');
   document.body.innerHTML = '';
   document.body.appendChild(el);
@@ -55,11 +56,13 @@ async function render(path: string) {
         <SettingsProvider repo={ready.repo as Repo}>
           <ToastProvider>
             <LockGate>
-              <CaptureProvider>
-                <Shell>
-                  <AppRoutes />
-                </Shell>
-              </CaptureProvider>
+              <FilesProvider>
+                <CaptureProvider>
+                  <Shell>
+                    <AppRoutes />
+                  </Shell>
+                </CaptureProvider>
+              </FilesProvider>
             </LockGate>
           </ToastProvider>
         </SettingsProvider>

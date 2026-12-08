@@ -1,7 +1,8 @@
+import { useFiles } from '../../files/FilesProvider';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { Check, Clock4, Cloud, CloudOff, Laptop, RefreshCw, Smartphone, Tablet, WifiLow } from 'lucide-react';
+import { Check, Clock4, Cloud, CloudOff, CloudUpload, Laptop, RefreshCw, Smartphone, Tablet, WifiLow } from 'lucide-react';
 import { SubPage } from '../../app/layout';
 import { useReady } from '../../app/session';
 import { useOnline, useSyncStatus } from '../../app/useSync';
@@ -14,6 +15,7 @@ const KIND_ICON = { phone: Smartphone, tablet: Tablet, laptop: Laptop };
 
 /** ST07: sync status, changes waiting, devices; SH05 when the last sync failed. */
 export function SyncPage() {
+  const files = useFiles();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { engine, remote, db } = useReady();
@@ -57,6 +59,8 @@ export function SyncPage() {
       <SectionTitle title={t('sync.waiting')} />
       <Group>
         <Row icon={RefreshCw} title={t('sync.toSend')} value={fmtNumber(s.pending)} />
+        <Row icon={CloudUpload} title={t('files.waiting')} value={fmtNumber(files.pending)}
+          onClick={files.pending && !files.busy ? () => void files.connect() : undefined} />
       </Group>
       <SectionTitle title={t('sync.devices')} />
       <Group>

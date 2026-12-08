@@ -11,6 +11,8 @@ import type { JournalEntry } from '../../domain/types';
 import { draftFromEntry, emptyDraft, hasContent, saveDraft, type EntryDraft } from '../journal/entryModel';
 import { CategoryChips, RatingButtons, TagPicker, TaskPickList } from '../journal/parts';
 import { keepDraft, takeDraft } from './CaptureProvider';
+import { useFiles } from '../../files/FilesProvider';
+import { PhotoStrip, usePhotoInput } from '../../files/PhotoPicker';
 
 export interface JournalPrefill {
   editId?: string;
@@ -22,7 +24,8 @@ export interface JournalPrefill {
 /** Quick journal entry (design sh_journal): category chips, first prompt, text, inputs, Photo / Tag / Task / Input, Save. */
 export function JournalSheet({ prefill, onBack, onClose }: { prefill: JournalPrefill; onBack?: () => void; onClose: () => void }) {
   const { t } = useTranslation();
-  const { repo } = useReady();
+  const { repo, db, key, uid } = useReady();
+  const files = useFiles();
   const toast = useToast();
   const navigate = useNavigate();
   const cats = useCategories();
@@ -54,15 +57,17 @@ export function JournalSheet({ prefill, onBack, onClose }: { prefill: JournalPre
   const cat = d.catId ? cats.byId.get(d.catId) : undefined;
   const prompt = cat?.data.prompts[0];
   const set = (p: Partial<EntryDraft>) => setD((cur) => ({ ...cur, ...p }));
-  const ok = hasContent(d) && !busy;
+  const photo = usePhotoInput((p) => setD((cur) => ({ ...cur, photos: [...cur.photos, ...p] })));
+  const ok = hasContent(d) && !busy && !photo.busy;
 
   const save = async () => {
     if (!ok) return;
     setBusy(true);
     try {
-      await saveDraft(repo, d, prefill.editId);
+      await saveDraft(repo, d, prefill.editId, { db, key, uid });
       keepDraft(null);
       toast({ text: t('capture.saved') });
+      if (d.photos.length) files.saved();
       onClose();
     } finally {
       setBusy(false);
@@ -94,12 +99,14 @@ export function JournalSheet({ prefill, onBack, onClose }: { prefill: JournalPre
         </div>
       ))}
       <div className="flex gap-2">
-        <SheetTool icon={Image} label={t('capture.photo')} disabled />
+        <SheetTool icon={Image} label={d.photos.length ? `${t('capture.photo')} ${d.photos.length}` : t('capture.photo')} on={d.photos.length > 0} onClick={photo.open} />
         <SheetTool icon={Tag} label={d.tags.length ? d.tags.join(', ') : t('capture.tag')} on={d.tags.length > 0} onClick={() => setView('tags')} />
         <SheetTool icon={LinkIcon} label={t('capture.task')} on={!!d.taskId} onClick={() => setView('task')} />
         <SheetTool icon={Plus} label={t('capture.input')} disabled={!cat}
           onClick={() => { keepDraft(d); onClose(); navigate(`/journal/categories/${d.catId}/inputs`); }} />
       </div>
+      {photo.input}
+      <PhotoStrip photos={d.photos} onRemove={(pid) => set({ photos: d.photos.filter((p) => p.id !== pid) })} />
       <Button size="lg" full icon={Check} disabled={!ok} onClick={() => void save()}>{t('common.save')}</Button>
     </Sheet>
   );

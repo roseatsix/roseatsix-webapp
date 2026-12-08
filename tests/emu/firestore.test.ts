@@ -58,9 +58,9 @@ describe('security rules', () => {
     await assertFails(deleteDoc(ref));
   });
 
-  it('allows the phase 2 and 3 collections with the same constraints', async () => {
+  it('allows the phase 2, 3 and 4 collections with the same constraints', async () => {
     const a = fsFor('alice');
-    for (const c of ['journalCategories', 'journalEntries', 'tasks', 'events', 'habits']) {
+    for (const c of ['journalCategories', 'journalEntries', 'tasks', 'events', 'habits', 'reviews', 'transactions', 'financeCategories', 'subscriptions', 'splits', 'people']) {
       await assertSucceeds(setDoc(doc(a, `users/alice/${c}/x`), validDoc('x')));
       await assertFails(setDoc(doc(a, `users/alice/${c}/y`), { ...validDoc('y'), title: 'plaintext' }));
       await assertFails(getDoc(doc(fsFor('bob'), `users/alice/${c}/x`)));
@@ -75,6 +75,35 @@ describe('security rules', () => {
     await assertSucceeds(setDoc(doc(a, 'users/alice/keyring/main'), k));
     await assertFails(getDoc(doc(fsFor('bob'), 'users/alice/keyring/main')));
     await assertFails(deleteDoc(doc(a, 'users/alice/keyring/main')));
+  });
+});
+
+describe('shared split links', () => {
+  const share = (owner: string, days = 90) => ({
+    owner,
+    createdAt: serverTimestamp(),
+    expiresAt: Timestamp.fromMillis(Date.now() + days * 86400_000),
+    payload: { iv: 'AAAAAAAAAAAAAAAA', ct: 'abcd' }
+  });
+  it('anyone can read a link by id until it expires; only the owner creates and revokes; no listing', async () => {
+    const alice = fsFor('alice');
+    const anon = env.unauthenticatedContext().firestore() as unknown as Firestore;
+    await assertSucceeds(setDoc(doc(alice, 'shares/s1'), share('alice')));
+    await assertSucceeds(getDoc(doc(anon, 'shares/s1')));
+    await assertFails(getDocs(collection(anon, 'shares')));
+    await assertFails(getDocs(collection(alice, 'shares')));
+    await assertFails(setDoc(doc(fsFor('bob'), 'shares/s2'), share('alice')));
+    await assertFails(setDoc(doc(anon, 'shares/s3'), share('alice')));
+    await assertFails(setDoc(doc(alice, 'shares/s4'), { ...share('alice'), title: 'Dinner' }));
+    await assertFails(setDoc(doc(alice, 'shares/s5'), share('alice', 200)));
+    await assertFails(setDoc(doc(alice, 'shares/s1'), share('alice')));
+    await assertFails(deleteDoc(doc(fsFor('bob'), 'shares/s1')));
+    await assertFails(deleteDoc(doc(anon, 'shares/s1')));
+    await assertSucceeds(deleteDoc(doc(alice, 'shares/s1')));
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore() as unknown as Firestore, 'shares/old'), { ...share('alice'), expiresAt: Timestamp.fromMillis(Date.now() - 1000) });
+    });
+    await assertFails(getDoc(doc(anon, 'shares/old')));
   });
 });
 

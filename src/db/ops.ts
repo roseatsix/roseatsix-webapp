@@ -1,4 +1,4 @@
-import { defaultCategories } from '../data/defaults';
+import { defaultCategories, defaultFinanceCategories } from '../data/defaults';
 import { nextOccurrence } from '../domain/repeat';
 import type { JournalEntry, Task } from '../domain/types';
 import type { Lang } from '../i18n';
@@ -12,7 +12,12 @@ const uuid = () => crypto.randomUUID();
  * (deleted ones count), after a sync has had the chance to bring existing ones down.
  */
 export async function seedDefaultCategories(repo: Repo, lang: Lang): Promise<boolean> {
-  if ((await repo.db.journalCategories.count()) > 0) return false;
+  let seeded = false;
+  if ((await repo.db.financeCategories.count()) === 0) {
+    for (const c of defaultFinanceCategories(lang)) await repo.put('financeCategories', c.id, c.data);
+    seeded = true;
+  }
+  if ((await repo.db.journalCategories.count()) > 0) return seeded;
   for (const c of defaultCategories(lang)) await repo.put('journalCategories', c.id, c.data);
   return true;
 }

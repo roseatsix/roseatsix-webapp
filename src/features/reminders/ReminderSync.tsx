@@ -5,7 +5,8 @@ import { useSettings } from '../../app/settings';
 import { desiredReminders } from '../../domain/reminders';
 import type { Task } from '../../domain/types';
 import { firestore } from '../../firebase/init';
-import { fmtDay, fmtNumber, fmtTime } from '../../i18n/format';
+import { fmtDay, fmtMoney, fmtNumber, fmtTime } from '../../i18n/format';
+import { chargeAmount, type Subscription } from '../../domain/money';
 import type { Habit } from '../../domain/habits';
 import { DEFAULT_NOTIFY } from '../../db/types';
 import { refreshPush } from '../../push/push';
@@ -38,8 +39,9 @@ export function ReminderSync() {
         const { t, journal, notify } = latest.current;
         const tasks = (await repo.list<Task>('tasks')).map((r) => ({ id: r.id, task: r.data }));
         const habits = (await repo.list<Habit>('habits')).map((r) => ({ id: r.id, habit: r.data }));
+        const subs = (await repo.list<Subscription>('subscriptions')).map((r) => ({ id: r.id, sub: r.data }));
         const desired = desiredReminders({
-          tasks, habits, journal, now, quiet: notify.quiet, digest: notify.digest,
+          tasks, habits, subs, journal, now, quiet: notify.quiet, digest: notify.digest,
           tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
           text: {
             taskBody: (task) => (task.dueAt === null ? '' : t('reminders.due', { when: task.allDay ? fmtDay(t, task.dueAt, now) : `${fmtDay(t, task.dueAt, now)} · ${fmtTime(task.dueAt)}` })),
@@ -47,7 +49,8 @@ export function ReminderSync() {
             journalBody: t('reminders.journalBody'),
             habitBody: () => t('reminders.habitBody'),
             digestTitle: t('reminders.digestTitle'),
-            digestBody: (c) => t('reminders.digestBody', { due: fmtNumber(c.due), overdue: fmtNumber(c.overdue), habits: fmtNumber(c.habits) })
+            digestBody: (c) => t('reminders.digestBody', { due: fmtNumber(c.due), overdue: fmtNumber(c.overdue), habits: fmtNumber(c.habits) }),
+            subBody: (sub, kind, at) => t(kind === 'trial' ? 'reminders.trialEnds' : 'reminders.charge', { when: fmtDay(t, at, now), amount: fmtMoney(chargeAmount(sub, at), sub.currency) })
           }
         });
         await reconcileReminders(store, key, uid, desired, now);

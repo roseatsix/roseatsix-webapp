@@ -1,5 +1,6 @@
 import { newId } from '../../db/ops';
 import type { Repo } from '../../db/repo';
+import { commitFiles, type Attachment, type FileCtx } from '../../files/store';
 import type { JournalCategory, JournalEntry, Link } from '../../domain/types';
 import { entryValues, normCategory } from '../../domain/types';
 
@@ -14,9 +15,11 @@ export interface EntryDraft {
   taskId: string | null;
   tags: string[];
   links: Link[];
+  /** Saved attachments plus newly picked photos (NewFile, saved with the entry). */
+  photos: Attachment[];
 }
 
-export const emptyDraft = (catId: string | null = null): EntryDraft => ({ catId, answers: {}, text: '', values: {}, at: null, taskId: null, tags: [], links: [] });
+export const emptyDraft = (catId: string | null = null): EntryDraft => ({ catId, answers: {}, text: '', values: {}, at: null, taskId: null, tags: [], links: [], photos: [] });
 
 export function draftFromEntry(e: JournalEntry, cat?: JournalCategory & { inputs: { id: string; type: string; label: string }[] }): EntryDraft {
   return {
@@ -27,12 +30,13 @@ export function draftFromEntry(e: JournalEntry, cat?: JournalCategory & { inputs
     at: e.timestamp,
     taskId: e.taskId,
     tags: e.tags,
-    links: e.links
+    links: e.links,
+    photos: e.attachments ?? []
   };
 }
 
 export function hasContent(d: EntryDraft): boolean {
-  return d.text.trim().length > 0 || Object.values(d.answers).some((a) => a.trim()) || Object.keys(d.values).length > 0;
+  return d.text.trim().length > 0 || Object.values(d.answers).some((a) => a.trim()) || Object.keys(d.values).length > 0 || d.photos.length > 0;
 }
 
 export function entryFromDraft(d: EntryDraft, base: JournalEntry | null, now = Date.now()): JournalEntry {
@@ -47,14 +51,17 @@ export function entryFromDraft(d: EntryDraft, base: JournalEntry | null, now = D
     mood: base?.mood ?? null,
     taskId: d.taskId,
     tags: d.tags,
-    links: d.links
+    links: d.links,
+    ...(d.photos.length ? { attachments: d.photos } : {})
   };
 }
 
-export async function saveDraft(repo: Repo, d: EntryDraft, editId?: string): Promise<string> {
+/** Saves the entry; new photos are encrypted onto this device first (Drive upload follows). */
+export async function saveDraft(repo: Repo, d: EntryDraft, editId: string | undefined, files: FileCtx): Promise<string> {
   const base = editId ? (await repo.get<JournalEntry>('journalEntries', editId))?.data ?? null : null;
   const id = editId ?? newId();
-  await repo.put<JournalEntry>('journalEntries', id, entryFromDraft(d, base));
+  const photos = await commitFiles(files, d.photos, base?.attachments);
+  await repo.put<JournalEntry>('journalEntries', id, entryFromDraft({ ...d, photos }, base));
   return id;
 }
 

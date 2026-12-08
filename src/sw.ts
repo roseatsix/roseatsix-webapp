@@ -3,6 +3,7 @@
 // reminder push notifications decrypted on the device.
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
+import { CacheFirst } from 'workbox-strategies';
 import { loadKeyFromIdb, reminderNotification, type PushData } from './push/decode';
 
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: (string | { url: string; revision: string | null })[] };
@@ -11,6 +12,8 @@ cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 // Firebase's auth handler (/__/…) must reach the network, never the SPA fallback.
 registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html'), { denylist: [/^\/__\//] }));
+// Receipt OCR engine and language data (large; cached on first use, then offline).
+registerRoute(({ url }) => url.origin === self.location.origin && url.pathname.startsWith('/ocr/'), new CacheFirst({ cacheName: 'ocr-v1' }));
 
 self.addEventListener('message', (e) => {
   if (e.data?.type === 'SKIP_WAITING') void self.skipWaiting();

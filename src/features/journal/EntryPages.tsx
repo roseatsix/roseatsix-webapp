@@ -13,12 +13,14 @@ import { ConfirmDialog, Sheet, SheetHeader } from '../../components/Sheet';
 import { Button, Chip, ChipRow, FieldCard, fieldInput, Group, IconButton, Row, SectionTitle } from '../../components/ui';
 import type { LocalRecord } from '../../db/types';
 import { entryValues, type JournalEntry } from '../../domain/types';
-import { fmtDate, fmtDay, fmtDur, fmtTime } from '../../i18n/format';
+import { fmtDate, fmtDay, fmtDur, fmtNumber, fmtTime } from '../../i18n/format';
 import { takeDraft } from '../capture/CaptureProvider';
 import { fromInputs, toDateInput, toTimeInput } from '../capture/inputs';
 import { draftFromEntry, emptyDraft, entryTitle, hasContent, saveDraft, type EntryDraft } from './entryModel';
 import { CategoryChips, RatingButtons, TagPicker } from './parts';
 import { LinkPicker } from '../search/LinkPicker';
+import { useFiles } from '../../files/FilesProvider';
+import { Photo, PhotoStrip, usePhotoInput } from '../../files/PhotoPicker';
 
 /** J01: new or edit entry, full form. `/journal/new` or `/journal/entry/:id/edit`. */
 export function EntryForm() {
@@ -26,7 +28,8 @@ export function EntryForm() {
   const { id } = useParams();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { repo } = useReady();
+  const { repo, db, key, uid } = useReady();
+  const files = useFiles();
   const toast = useToast();
   const now = useNow();
   const cats = useCategories();
@@ -52,13 +55,15 @@ export function EntryForm() {
   const cat = d.catId ? cats.byId.get(d.catId) : undefined;
   const at = d.at ?? now;
   const task = d.taskId ? tasks.find((x) => x.id === d.taskId) : undefined;
+  const photo = usePhotoInput((p) => setD((cur) => ({ ...cur, photos: [...cur.photos, ...p] })));
 
   const save = async () => {
-    if (!hasContent(d) || busy) return;
+    if (!hasContent(d) || busy || photo.busy) return;
     setBusy(true);
     try {
-      const saved = await saveDraft(repo, d, id);
+      const saved = await saveDraft(repo, d, id, { db, key, uid });
       toast({ text: t('capture.saved') });
+      if (d.photos.length) files.saved();
       navigate(id ? `/journal/entry/${saved}` : '/journal', { replace: true });
     } finally {
       setBusy(false);
@@ -103,8 +108,10 @@ export function EntryForm() {
       <Group>
         <Row icon={Tag} title={t('capture.tags')} sub={d.tags.join(', ') || undefined} chevron onClick={() => setSheet('tags')} />
         <Row icon={LinkIcon} title={t('capture.linkTask')} sub={[task?.data.title, d.links.filter((l) => l.id !== d.taskId).length ? t('link.more', { n: d.links.filter((l) => l.id !== d.taskId).length }) : ''].filter(Boolean).join(', ') || undefined} chevron onClick={() => setSheet('task')} />
-        <Row icon={Image} title={t('capture.photo')} chevron disabled />
+        <Row icon={Image} title={t('capture.photo')} sub={d.photos.length ? fmtNumber(d.photos.length) : undefined} chevron onClick={photo.open} />
       </Group>
+      {photo.input}
+      <PhotoStrip photos={d.photos} onRemove={(pid) => set({ photos: d.photos.filter((p) => p.id !== pid) })} />
 
       {sheet === 'tags' && (
         <Sheet onClose={() => setSheet(null)} label={t('capture.tags')}>
@@ -130,6 +137,7 @@ export function EntryBody({ rec }: { rec: LocalRecord<JournalEntry> }) {
   const cats = useCategories();
   const tasks = useTasks();
   const [prevAt, setPrevAt] = useState<number | null>(null);
+  const [view, setView] = useState<string | null>(null);
   const e = rec.data;
   const cat = e.categoryId ? cats.byId.get(e.categoryId) : undefined;
   const task = e.taskId ? tasks.find((x) => x.id === e.taskId) : undefined;
@@ -180,6 +188,23 @@ export function EntryBody({ rec }: { rec: LocalRecord<JournalEntry> }) {
             ))}
           </section>
         </>
+      )}
+
+      {(e.attachments?.length ?? 0) > 0 && (
+        <>
+          <SectionTitle title={t('journal.photos')} />
+          <div className="grid grid-cols-3 gap-2.5">
+            {e.attachments!.map((a) => (
+              <Photo key={a.id} att={a} onOpen={() => setView(a.id)} openLabel={t('capture.photo')} className="aspect-square w-full rounded-[18px]" />
+            ))}
+          </div>
+        </>
+      )}
+      {view && (
+        <Sheet onClose={() => setView(null)} label={t('capture.photo')}>
+          <SheetHeader title={t('capture.photo')} onClose={() => setView(null)} />
+          {e.attachments?.filter((a) => a.id === view).map((a) => <Photo key={a.id} att={a} className="max-h-[70vh] w-full rounded-[18px] object-contain" />)}
+        </Sheet>
       )}
 
       {(task || e.tags.length > 0) && (

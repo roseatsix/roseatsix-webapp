@@ -16,6 +16,8 @@
   "dependencies": {
     "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
     "@scure/bip39": "^2.4.0",
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/ind": "^1.0.0",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "firebase": "^13.4.0",
@@ -29,7 +31,8 @@
     "react-i18next": "^18.0.3",
     "react-markdown": "^10.1.0",
     "react-router": "^7.18.7",
-    "remark-gfm": "^4.0.1"
+    "remark-gfm": "^4.0.1",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",

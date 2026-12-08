@@ -15,8 +15,11 @@ export const fmtDateTime = (d: Date | number) =>
 
 export const fmtNumber = (n: number, opts?: Intl.NumberFormatOptions) => new Intl.NumberFormat(intlLocale(), opts).format(n);
 
-export const fmtMoney = (amount: number, currency = 'IDR') =>
-  new Intl.NumberFormat(intlLocale(), { style: 'currency', currency, maximumFractionDigits: currency === 'IDR' ? 0 : 2 }).format(amount);
+/** Money with the narrow symbol (Rp, $) and the currency's own decimals (none for IDR). */
+export const fmtMoney = (amount: number, currency = 'IDR') => {
+  const digits = currency === 'IDR' ? 0 : undefined;
+  return new Intl.NumberFormat(intlLocale(), { style: 'currency', currency, currencyDisplay: 'narrowSymbol', ...(digits !== undefined ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}) }).format(amount);
+};
 
 /** Compact numbers: 86.5k (en) vs 86,5 rb (id). */
 export const fmtCompact = (n: number) => new Intl.NumberFormat(intlLocale(), { notation: 'compact', maximumFractionDigits: 1 }).format(n);

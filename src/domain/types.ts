@@ -1,3 +1,4 @@
+import type { Attachment } from '../files/store';
 import type { TaskRemind } from './reminders';
 // Decrypted payload shapes for phase 2 collections (everything here is encrypted in Firestore).
 
@@ -94,6 +95,8 @@ export interface JournalEntry extends Shared {
   /** Legacy, unused. */
   mood: Mood | null;
   taskId: string | null;
+  /** Photos (encrypted files in Google Drive). */
+  attachments?: Attachment[];
 }
 
 /** Values of an entry, including legacy scale-prompt answers ("1".."5"). */

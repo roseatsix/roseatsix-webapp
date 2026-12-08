@@ -1,3 +1,4 @@
+import type { Subscription } from './money';
 import { habitDays, type Habit } from './habits';
 import { encodeWindowRepeat, nextFire, toMin, wall, wallToUtc } from './reminderRepeat';
 import type { Task } from './types';
@@ -63,6 +64,8 @@ export interface DigestCounts {
 export interface DesiredInput {
   tasks: { id: string; task: Task }[];
   habits?: { id: string; habit: Habit }[];
+  /** Subscriptions: a reminder `remindDays` before each charge and before a trial ends. */
+  subs?: { id: string; sub: Subscription }[];
   journal: JournalReminder | undefined;
   quiet?: QuietHours;
   digest?: { on: boolean; at: string };
@@ -75,8 +78,13 @@ export interface DesiredInput {
     habitBody: (habit: Habit) => string;
     digestTitle: string;
     digestBody: (c: DigestCounts) => string;
+    subBody?: (sub: Subscription, kind: 'charge' | 'trial', at: number) => string;
   };
 }
+
+/** Subscription reminders fire at this time of day. */
+export const SUB_REMIND_AT = '09:00';
+export const subReminderId = (subId: string, kind: 'charge' | 'trial') => `s${kind === 'trial' ? 't' : 'c'}-${subId}`;
 
 const DAY_MIN = 24 * 60;
 const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -119,7 +127,7 @@ export const habitReminderId = (habitId: string) => `h-${habitId}`;
 const DIGEST_DAYS = 7;
 
 /** Every reminder that should be scheduled now. Past one-off reminders are never (re)written. */
-export function desiredReminders({ tasks, habits = [], journal, quiet, digest, tz, now, text }: DesiredInput): ReminderSpec[] {
+export function desiredReminders({ tasks, habits = [], subs = [], journal, quiet, digest, tz, now, text }: DesiredInput): ReminderSpec[] {
   const out: ReminderSpec[] = [];
   for (const { id, task } of tasks) {
     if (task.doneAt !== null) continue;
@@ -143,6 +151,17 @@ export function desiredReminders({ tasks, habits = [], journal, quiet, digest, t
     const repeat = encodeWindowRepeat({ every: 60, from: time, to: time, days: habitDays(habit), tz });
     const at = nextFire(repeat, now);
     if (at !== null) out.push({ id: habitReminderId(id), fireAt: at, repeat, title: habit.name, body: text.habitBody(habit), url: `/habits/${id}` });
+  }
+  for (const { id, sub } of subs) {
+    if (sub.status !== 'active' || sub.remindDays === null) continue;
+    const events: ['charge' | 'trial', number][] = [['charge', sub.nextChargeAt]];
+    if (sub.trialEndsAt !== null) events.push(['trial', sub.trialEndsAt]);
+    for (const [kind, when] of events) {
+      const w = wall(when, tz);
+      const at = shiftOutOfQuiet(wallToUtc(w.year, w.month, w.day - sub.remindDays, toMin(SUB_REMIND_AT), tz), quiet, tz);
+      if (at <= now) continue;
+      out.push({ id: subReminderId(id, kind), fireAt: at, repeat: null, title: sub.name, body: text.subBody?.(sub, kind, when) ?? '', url: `/money/subs/${id}` });
+    }
   }
   if (digest?.on && !Number.isNaN(toMin(digest.at))) {
     const w = wall(now, tz);

@@ -34,7 +34,7 @@ export interface Payload<T = unknown> {
 }
 
 /** Synced collections. Also add each one to the Dexie schema and firestore.rules `synced()`. */
-export const SYNCED_COLLECTIONS = ['settings', 'testNotes', 'journalCategories', 'journalEntries', 'tasks', 'events', 'habits', 'reviews', 'deviceInfo'] as const;
+export const SYNCED_COLLECTIONS = ['settings', 'testNotes', 'journalCategories', 'journalEntries', 'tasks', 'events', 'habits', 'reviews', 'deviceInfo', 'transactions', 'financeCategories', 'subscriptions', 'splits', 'people'] as const;
 export type CollectionName = (typeof SYNCED_COLLECTIONS)[number];
 
 export type TodayCardId = 'nextUp' | 'habits' | 'daySummary' | 'spending' | 'needsAttention';
@@ -63,6 +63,8 @@ export interface SettingsData {
   notify?: NotifySettings;
   /** Tag colours by tag name (TG02). */
   tagColors?: Record<string, string>;
+  /** Monthly spending budget (M06); missing = the sum of category budgets. */
+  budget?: number | null;
 }
 
 export interface NotifySettings {

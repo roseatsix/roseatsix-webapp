@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable, type Table } from 'dexie';
 import type { GEvent } from '../features/gcal/google';
+import type { FileRow } from '../files/store';
 import type { ConflictEntry, LocalRecord, OutboxEntry, SyncState } from './types';
 
 export interface DeviceKV {
@@ -18,12 +19,19 @@ export class RoseDB extends Dexie {
   habits!: Table<LocalRecord, string>;
   reviews!: Table<LocalRecord, string>;
   deviceInfo!: Table<LocalRecord, string>;
+  transactions!: Table<LocalRecord, string>;
+  financeCategories!: Table<LocalRecord, string>;
+  subscriptions!: Table<LocalRecord, string>;
+  splits!: Table<LocalRecord, string>;
+  people!: Table<LocalRecord, string>;
   outbox!: EntityTable<OutboxEntry, 'key'>;
   syncState!: EntityTable<SyncState, 'collection'>;
   conflicts!: EntityTable<ConflictEntry, 'key'>;
   device!: EntityTable<DeviceKV, 'k'>;
   /** Imported Google Calendar events: this device only, never synced or sent to Firestore. */
   gcal!: EntityTable<GEvent, 'id'>;
+  /** Encrypted files (photos, receipts): this device's copy and the Drive upload queue. */
+  files!: EntityTable<FileRow, 'id'>;
 
   constructor(name: string) {
     super(name);
@@ -47,6 +55,10 @@ export class RoseDB extends Dexie {
     this.version(4).stores({ gcal: 'id, startAt' });
     // Redesign: weekly/monthly reviews, device list.
     this.version(5).stores({ reviews: 'id', deviceInfo: 'id' });
+    // Phase 4: encrypted files (Google Drive appDataFolder) kept on the device.
+    this.version(6).stores({ files: 'id, state' });
+    // Phase 4: money.
+    this.version(7).stores({ transactions: 'id, data.occurredAt', financeCategories: 'id', subscriptions: 'id', splits: 'id, data.date', people: 'id' });
   }
 
   records(collection: string): Table<LocalRecord, string> {
