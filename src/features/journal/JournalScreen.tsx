@@ -1,32 +1,75 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
+import { ChevronLeft, ChevronRight, NotebookText } from 'lucide-react';
 import { useCategories, useEntriesBetween, useNow } from '../../app/data';
 import { TabPage } from '../../app/layout';
-import { Chip, ChipRow, Segmented, SectionTitle } from '../../components/ui';
-import { dayKey, endOfDay, fromDayKey, sameDay, startOfDay } from '../../domain/dates';
+import { Chip, ChipRow, IconButton, Segmented, SectionTitle } from '../../components/ui';
+import { addDays, dayKey, endOfDay, fromDayKey, sameDay, startOfDay } from '../../domain/dates';
 import { buildDayLog } from '../../domain/journal';
 import { fmtDate } from '../../i18n/format';
 import { useIsDesktop } from '../../screens/useIsDesktop';
 import { useCapture } from '../capture/CaptureProvider';
 import { DaySummary, JournalReminderRow, Timeline } from './Timeline';
+import { MonthPane } from './MonthView';
+import { YearPane } from './YearView';
 
-export type JournalView = 'day' | 'month' | 'year' | 'review';
+export type JournalView = 'day' | 'month' | 'year';
+export const JOURNAL_VIEWS: JournalView[] = ['day', 'month', 'year'];
 
-/** Day / Month / Year / Review switch; each view has its own route. */
-export function JournalSwitch({ value, compact }: { value: JournalView; compact?: boolean }) {
+/** Day / Month / Year switch (views of /journal) and the round Review button. */
+export function JournalSwitch({ value, onChange }: { value: JournalView; onChange: (v: JournalView) => void }) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
-  const to: Record<JournalView, string> = { day: '/journal', month: '/journal/month', year: '/journal/year', review: '/journal/review' };
+  const wide = useIsDesktop();
   return (
-    <Segmented label={t('journal.view')} value={value} onChange={(v) => navigate(to[v], { replace: value !== 'day' && v !== 'day' })}
-      className={compact ? 'w-[400px] shrink-0 [--in:var(--card)]' : ''}
-      options={(['day', 'month', 'year', 'review'] as JournalView[]).map((v) => ({ value: v, label: t(`journal.${v}`) }))} />
+    <div className={`flex items-center gap-2.5 ${wide ? 'mx-3 mb-6 max-w-[560px]' : 'mb-4'}`}>
+      <Segmented label={t('journal.view')} value={value} onChange={onChange} className={`flex-1 ${wide ? 'bg-card' : ''}`}
+        options={JOURNAL_VIEWS.map((v) => ({ value: v, label: t(`journal.${v}`) }))} />
+      <Link to="/journal/review" aria-label={t('journal.review')} className={`flex size-[54px] shrink-0 items-center justify-center rounded-full text-ink no-underline ${wide ? 'bg-card' : 'bg-(--in)'}`}>
+        <NotebookText size={24} />
+      </Link>
+    </div>
   );
 }
 
-/** Journal tab, Day view: category filter, timeline, day summary (+ the reminder on desktop). */
+/** Previous / label / next row (day, month, year), with an optional Today chip. */
+export function NavRow({ prev, next, label, onPrev, onNext, today }: {
+  prev: string; next: string; label: string; onPrev: () => void; onNext: () => void; today?: { on: boolean; go: () => void };
+}) {
+  const { t } = useTranslation();
+  const wide = useIsDesktop();
+  return (
+    <div className={`flex items-center gap-1.5 ${wide ? 'mx-3 mb-5 max-w-[560px]' : 'mb-4'}`}>
+      <IconButton icon={ChevronLeft} label={prev} onClick={onPrev} />
+      <div className="tnum min-w-0 flex-1 truncate text-center text-[17px] font-extrabold tracking-[-0.01em]">{label}</div>
+      {today && (
+        <button type="button" onClick={today.go} aria-pressed={today.on}
+          className={`min-h-11 shrink-0 rounded-full border-0 bg-transparent px-0.5 text-[13px] font-extrabold`}>
+          <span className={`inline-block rounded-full px-3 py-[5px] ${today.on ? 'bg-acc text-onacc' : 'bg-(--in) text-ink'}`}>{t('common.today')}</span>
+        </button>
+      )}
+      <IconButton icon={ChevronRight} label={next} onClick={onNext} />
+    </div>
+  );
+}
+
+/** Journal tab: Day, Month and Year views of one page (view in the query). */
 export function JournalScreen() {
+  const { t } = useTranslation();
+  const now = useNow();
+  const [params, setParams] = useSearchParams();
+  const view: JournalView = (JOURNAL_VIEWS as string[]).includes(params.get('view') ?? '') ? (params.get('view') as JournalView) : 'day';
+  const setView = (v: JournalView) => setParams(v === 'day' ? {} : { view: v }, { replace: true });
+  return (
+    <TabPage title={t('journal.title')} subtitle={fmtDate(now, { weekday: 'long', day: 'numeric', month: 'long' })}>
+      <JournalSwitch value={view} onChange={setView} />
+      {view === 'day' ? <DayPane /> : view === 'month' ? <MonthPane /> : <YearPane />}
+    </TabPage>
+  );
+}
+
+/** Day view: day nav, category filter, timeline, day summary (+ the reminder on desktop). */
+function DayPane() {
   const { t } = useTranslation();
   const [params, setParams] = useSearchParams();
   const now = useNow();
@@ -50,7 +93,12 @@ export function JournalScreen() {
   const entries = useEntriesBetween(day, endOfDay(day));
   const log = useMemo(() => buildDayLog(entries.map((e) => ({ id: e.id, entry: e.data })), isToday ? { now } : {}), [entries, isToday, now]);
   const shown = useMemo(() => (filter ? { ...log, items: log.items.filter((i) => i.kind === 'entry' && i.entry.categoryId === filter) } : log), [log, filter]);
-  const subtitle = fmtDate(day, { weekday: 'long', day: 'numeric', month: 'long', ...(new Date(day).getFullYear() !== new Date(now).getFullYear() ? { year: 'numeric' } : {}) });
+  const label = fmtDate(day, { weekday: 'long', day: 'numeric', month: 'long', ...(new Date(day).getFullYear() !== new Date(now).getFullYear() ? { year: 'numeric' } : {}) });
+  const goDay = (d: number) => setParams(sameDay(d, now) ? {} : { day: dayKey(d) }, { replace: true });
+  const nav = (
+    <NavRow prev={t('journal.prevDay')} next={t('journal.nextDay')} label={label}
+      onPrev={() => goDay(addDays(day, -1))} onNext={() => goDay(addDays(day, 1))} today={{ on: isToday, go: () => goDay(now) }} />
+  );
 
   const chips = (
     <ChipRow>
@@ -67,7 +115,8 @@ export function JournalScreen() {
 
   if (wide)
     return (
-      <TabPage title={t('journal.title')} subtitle={subtitle} actions={<JournalSwitch value="day" compact />}>
+      <>
+        {nav}
         <div className="px-3 pb-5">{chips}</div>
         <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-12 px-3">
           <div>{timeline}</div>
@@ -79,21 +128,21 @@ export function JournalScreen() {
             <JournalReminderRow />
           </div>
         </div>
-      </TabPage>
+      </>
     );
 
   return (
-    <TabPage title={t('journal.title')} subtitle={subtitle}>
-      <JournalSwitch value="day" />
-      <div className="h-5" />
+    <>
+      {nav}
       {chips}
       <div className="h-[22px]" />
       {timeline}
       <div className="mt-2">
         <DaySummary log={log} cats={cats.byId} />
       </div>
-    </TabPage>
+    </>
   );
 }
 
 export const dayParam = (t: number) => `/journal?day=${dayKey(t)}`;
+export const monthDayParam = (t: number) => `/journal?view=month&day=${dayKey(t)}`;

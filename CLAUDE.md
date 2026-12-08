@@ -41,6 +41,8 @@ These can't be broken.
 - Themes: Rose (default), Sakura, Lavender, Sunflower, Melati, Lotus, Moonflower (dark), Wisteria (dark). Each has its own garden SVG in `design/gardens/`, split into swaying parts as described in `design/gardens/sway.json`. No sway when the user prefers reduced motion.
 - Journal: default categories Work, Travel, Eat, Personal, Health (editable). Inputs such as Rating 1–5 are chosen per category. One journal reminder schedule applies to all categories.
 - App lock: lock screen with Face ID / fingerprint (a platform passkey on the device, a UI gate) or the passphrase, recovery key as fallback; auto-lock after a set time hidden. The keyring is cached on the device so the lock works offline.
+- Gestures: swipe left/right between page views and, at the ends, between bottom tabs; pull down at the top to sync; drag sheets down to close; zoom disabled. See `design/CHANGES.md`.
+- Workbench (a view of the Tools tab): convert recipes and fill-in templates, each with its own history table. See `SPEC.md` and `design/CHANGES.md`.
 - Build order notes: Google Calendar import is phase 3; journal photos are phase 4 (after Google Drive storage); weekly and monthly reviews come after habits.
 
 ## Commands (fill in as the project grows)

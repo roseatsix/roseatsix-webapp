@@ -14,7 +14,7 @@ body{margin:0}
 .app,.app *{box-sizing:border-box}
 .app{font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;position:relative;overflow:hidden;--ln:color-mix(in srgb,var(--ink) 11%,transparent);--c0:var(--card);--b0:var(--bg);--p:0;--gl:rgba(255,255,255,.85)}.th-moonflower{--gl:rgba(255,255,255,.16)}
 .app button{font-family:inherit;cursor:pointer;color:inherit}
-.app button:focus-visible,.app input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.app button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}.app input,.app textarea{outline:none}.app input:focus-visible,.app textarea:focus-visible{outline:none}.app label:focus-within{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--acc) 40%,transparent)}
 .sc{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none;z-index:1}
 .sc::-webkit-scrollbar{display:none}
 .tb,.nv{color:var(--ink);background:transparent;transition:background .2s,color .2s}
@@ -35,7 +35,7 @@ body{margin:0}
 .bb{animation:bob 3.6s ease-in-out infinite}
 .cl{animation:drift 32s ease-in-out infinite alternate}
 @media (prefers-reduced-motion:reduce){.sw,.hf,.bb,.cl{animation:none}}
-.chp{background:var(--card);color:var(--ink)}.chp.on{background:var(--ink);color:var(--card)}
+.art{display:none}.th-sakura .art-sakura{display:inline}.th-rose .art-rose{display:inline}.th-lavender .art-lavender{display:inline}.th-sunflower .art-sunflower{display:inline}.th-melati .art-melati{display:inline}.th-lotus .art-lotus{display:inline}.th-moonflower .art-moonflower{display:inline}.th-wisteria .art-wisteria{display:inline}.chp{background:var(--card);color:var(--ink)}.chp.on{background:var(--ink);color:var(--card)}
 .sg{color:var(--ink)}.sg.on{background:var(--acc)!important;color:var(--onacc)}
 textarea::placeholder,input::placeholder{color:var(--mut)}
 .cam{background:#101014;color:#fff}

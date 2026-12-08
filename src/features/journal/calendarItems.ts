@@ -60,7 +60,7 @@ export function useCalendarItems(from: number, to: number, opts: { journal?: boo
     for (let y = new Date(from).getFullYear(); y <= new Date(to).getFullYear(); y++)
       for (const [k, list] of holidaysIn(y)) {
         const at = new Date(`${k}T00:00`).getTime();
-        if (inRange(at)) list.forEach((h, i) => out.push({ key: `h${k}${i}`, layer: 'holidays', day: k, at, allDay: true, title: h.name[lang], sub: t(h.kind === 'cuti' ? 'cal.leave' : 'cal.holiday'), colour: 'var(--bad)', icon: Flag }));
+        if (inRange(at)) list.forEach((h, i) => out.push({ key: `h${k}${i}`, layer: 'holidays', day: k, at, allDay: true, title: h.name[lang], sub: t(h.kind === 'cuti' ? 'cal.leave' : 'cal.holiday'), colour: 'var(--warn)', icon: Flag }));
       }
     const byDay = new Map<string, CalItem[]>();
     for (const it of out.sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.at - b.at)) byDay.set(it.day, [...(byDay.get(it.day) ?? []), it]);

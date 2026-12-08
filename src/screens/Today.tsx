@@ -120,7 +120,7 @@ function NextUp({ now }: { now: number }) {
         const I = it.kind === 'event' ? CalendarDays : CalendarCheck;
         return (
           <button key={it.key} type="button" className={`${rowCls} w-full bg-transparent p-0 text-left`}
-            onClick={() => (it.kind === 'event' ? capture.open({ kind: 'event', editId: it.id }) : navigate(`/journal/month?day=${dayKey(it.at)}`))}>
+            onClick={() => (it.kind === 'event' ? capture.open({ kind: 'event', editId: it.id }) : navigate(`/journal?view=month&day=${dayKey(it.at)}`))}>
             <span className="flex w-[26px] shrink-0 justify-center text-acc"><I size={22} /></span>
             {titleEl}
             {val}

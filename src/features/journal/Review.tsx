@@ -102,7 +102,7 @@ export function Review() {
 
   const last = addDays(to, -1);
   return (
-    <SubPage title={t('journal.review')} back="/journal"
+    <SubPage title={t('journal.review')}
       footer={<Button size="lg" full icon={Check} onClick={() => void save()}>{t('review.save')}</Button>}>
       <Segmented label={t('review.period')} value={kind} onChange={setKind}
         options={[{ value: 'week', label: t('review.weekly') }, { value: 'month', label: t('review.monthly') }]} />

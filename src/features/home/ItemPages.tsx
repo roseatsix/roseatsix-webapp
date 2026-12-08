@@ -545,12 +545,12 @@ export function ItemForm() {
           <label className="flex min-h-[60px] w-full items-center gap-3.5 border-0 border-b border-solid border-ln">
             <span className="flex w-[26px] justify-center text-acc"><ShieldCheck size={22} /></span>
             <span className="flex-1 text-[16px] font-semibold">{t('home.warranty')}</span>
-            <input type="date" value={d.warrantyEnd} onChange={(e) => set({ warrantyEnd: e.target.value })} aria-label={t('home.warranty')} className="tnum border-0 bg-transparent p-0 text-right text-[15px] font-bold text-ink outline-none" />
+            <input type="date" value={d.warrantyEnd} onChange={(e) => set({ warrantyEnd: e.target.value })} aria-label={t('home.warranty')} className="tnum border-0 bg-transparent p-0 text-right text-[16px] font-bold text-ink outline-none" />
           </label>
           <label className="flex min-h-[60px] w-full items-center gap-3.5 border-0 border-b border-solid border-ln">
             <span className="flex w-[26px] justify-center text-acc"><Fullscreen size={22} /></span>
             <span className="flex-1 text-[16px] font-semibold">{t('home.barcode')}</span>
-            <input inputMode="numeric" value={d.barcode} placeholder="–" onChange={(e) => set({ barcode: e.target.value })} aria-label={t('home.barcode')} className="tnum w-44 border-0 bg-transparent p-0 text-right text-[15px] font-bold text-ink outline-none" />
+            <input inputMode="numeric" value={d.barcode} placeholder="–" onChange={(e) => set({ barcode: e.target.value })} aria-label={t('home.barcode')} className="tnum w-44 border-0 bg-transparent p-0 text-right text-[16px] font-bold text-ink outline-none" />
           </label>
         </Group>
 

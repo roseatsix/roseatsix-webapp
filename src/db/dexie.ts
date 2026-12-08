@@ -30,6 +30,8 @@ export class RoseDB extends Dexie {
   locations!: Table<LocalRecord, string>;
   inventoryCategories!: Table<LocalRecord, string>;
   shoppingList!: Table<LocalRecord, string>;
+  workbenchItems!: Table<LocalRecord, string>;
+  workbenchRuns!: Table<LocalRecord, string>;
   outbox!: EntityTable<OutboxEntry, 'key'>;
   syncState!: EntityTable<SyncState, 'collection'>;
   conflicts!: EntityTable<ConflictEntry, 'key'>;
@@ -67,6 +69,8 @@ export class RoseDB extends Dexie {
     this.version(7).stores({ transactions: 'id, data.occurredAt', financeCategories: 'id', subscriptions: 'id', splits: 'id, data.date', people: 'id' });
     // Phase 5: home inventory.
     this.version(8).stores({ items: 'id', batches: 'id, data.itemId', usageLogs: 'id, data.itemId', locations: 'id', inventoryCategories: 'id', shoppingList: 'id' });
+    // Workbench: convert recipes and fill-in templates, with their runs.
+    this.version(9).stores({ workbenchItems: 'id', workbenchRuns: 'id, data.itemId' });
   }
 
   records(collection: string): Table<LocalRecord, string> {

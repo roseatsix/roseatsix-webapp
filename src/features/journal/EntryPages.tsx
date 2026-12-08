@@ -5,8 +5,8 @@ import { Check, ChevronRight, Clock4, Image, Link as LinkIcon, PenLine, Plus, St
 import { useCategories, useEntriesBetween, useEntry, useNow, useTasks } from '../../app/data';
 import { SubPage, TabPage } from '../../app/layout';
 import { useIsDesktop } from '../../screens/useIsDesktop';
-import { endOfDay, startOfDay } from '../../domain/dates';
-import { JournalSwitch } from './JournalScreen';
+import { dayKey, endOfDay, startOfDay } from '../../domain/dates';
+import { dayParam, JournalSwitch } from './JournalScreen';
 import { useReady } from '../../app/session';
 import { useToast } from '../../app/toast';
 import { ConfirmDialog, Sheet, SheetHeader } from '../../components/Sheet';
@@ -285,12 +285,12 @@ function JournalSplit({ rec, onDelete }: { rec: LocalRecord<JournalEntry>; onDel
   const day = startOfDay(rec.data.timestamp);
   const entries = useEntriesBetween(day, endOfDay(day));
   const shown = entries.filter((e) => !filter || e.data.categoryId === filter);
+  const navigate = useNavigate();
   return (
     <TabPage title={t('journal.title')} subtitle={fmtDate(day, { weekday: 'long', day: 'numeric', month: 'long' })}>
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] gap-9 pl-6">
         <div>
-          <JournalSwitch value="day" />
-          <div className="h-4" />
+          <JournalSwitch value="day" onChange={(v) => navigate(v === 'day' ? dayParam(day) : `/journal?view=${v}&day=${dayKey(day)}`)} />
           <ChipRow wrap>
             <Chip on={filter === null} onClick={() => setFilter(null)}>{t('common.all')}</Chip>
             {cats.active.map((c) => <Chip key={c.id} on={filter === c.id} onClick={() => setFilter(filter === c.id ? null : c.id)}>{c.data.name}</Chip>)}

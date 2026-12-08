@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useNow } from '../../app/data';
-import { SubPage } from '../../app/layout';
 import { useSettings } from '../../app/settings';
 import { Chip, ChipRow, IconButton } from '../../components/ui';
 import { dayKey, daysInMonth, fromDayKey } from '../../domain/dates';
@@ -11,7 +10,7 @@ import { fmtDate, fmtNumber, fmtTime, weekdayNames } from '../../i18n/format';
 import { useIsDesktop } from '../../screens/useIsDesktop';
 import { useCapture } from '../capture/CaptureProvider';
 import { useCalendarItems, type CalItem, type CalLayer } from './calendarItems';
-import { JournalSwitch } from './JournalScreen';
+import { NavRow } from './JournalScreen';
 
 type Filter = 'all' | 'journal' | 'tasks' | 'google' | 'holidays';
 const FILTERS: (Filter | 'money' | 'home' | 'vault')[] = ['all', 'journal', 'tasks', 'money', 'home', 'vault', 'google', 'holidays'];
@@ -55,8 +54,8 @@ export function DayHead({ day, today }: { day: number; today: boolean }) {
   );
 }
 
-/** Journal Month view (J09 / JD4): filter chips, month grid with dots, the month's items by day. */
-export function MonthView() {
+/** Journal Month view: month nav, filter chips, month grid with dots, the month's items by day. */
+export function MonthPane() {
   const { t } = useTranslation();
   const now = useNow();
   const wide = useIsDesktop();
@@ -86,9 +85,9 @@ export function MonthView() {
 
   const go = (y: number, m: number) => {
     const d = new Date(y, m, 1);
-    setParams({ m: monthKey(d.getFullYear(), d.getMonth()) }, { replace: true });
+    setParams({ view: 'month', m: monthKey(d.getFullYear(), d.getMonth()) }, { replace: true });
   };
-  const pick = (k: string) => setParams({ m: prefix, day: k }, { replace: true });
+  const pick = (k: string) => setParams({ view: 'month', m: prefix, day: k }, { replace: true });
 
   useEffect(() => {
     if (!dParam) return;
@@ -106,7 +105,7 @@ export function MonthView() {
   const grid = (
     <div>
       <div className="mb-1.5 grid grid-cols-7 text-center text-[13px] font-bold text-mut">
-        {order.map((d) => <span key={d} className={d === 0 ? 'text-bad' : ''}>{names[d]}</span>)}
+        {order.map((d) => <span key={d} className={d === 0 || d === 6 ? 'text-bad' : ''}>{names[d]}</span>)}
       </div>
       <div className="grid grid-cols-7" role="grid" aria-label={fmtDate(from, { month: 'long', year: 'numeric' })}>
         {cells.map((d, i) => {
@@ -114,12 +113,14 @@ export function MonthView() {
           const k = `${prefix}-${String(d).padStart(2, '0')}`;
           const its = items.get(k) ?? [];
           const dots = [...new Set(its.filter((x) => shows(filter, x.layer)).map((x) => x.colour))].slice(0, 3);
-          const red = new Date(year, month, d).getDay() === 0 || its.some((x) => x.layer === 'holidays');
+          const wd = new Date(year, month, d).getDay();
+          const holiday = its.some((x) => x.layer === 'holidays');
+          const tone = holiday ? 'font-extrabold text-warn' : wd === 0 || wd === 6 ? 'text-bad' : '';
           const isToday = k === todayKey;
           return (
             <button key={k} type="button" onClick={() => pick(k)} aria-label={fmtDate(fromDayKey(k), { day: 'numeric', month: 'long' })} aria-current={isToday ? 'date' : undefined}
               className="flex h-[52px] flex-col items-center gap-[3px] border-0 bg-transparent p-0 text-ink">
-              <span className={`tnum flex size-[38px] items-center justify-center rounded-full text-[17px] font-bold ${isToday ? 'bg-acc text-onacc' : picked === k ? 'bg-(--in)' : red ? 'text-bad' : ''}`}>{d}</span>
+              <span className={`tnum flex size-[38px] items-center justify-center rounded-full text-[17px] font-bold ${isToday ? 'bg-acc text-onacc' : `${picked === k ? 'bg-(--in)' : ''} ${tone}`}`}>{d}</span>
               <span className="flex h-1.5 gap-[3px]">{dots.map((c) => <span key={c} className="inline-block size-1.5 rounded-full" style={{ background: c }} />)}</span>
             </button>
           );
@@ -153,33 +154,27 @@ export function MonthView() {
       ))}
     </ChipRow>
   );
-  const nav = (
-    <>
-      <IconButton icon={ChevronLeft} label={t('cal.prevMonth')} onClick={() => go(year, month - 1)} />
-      <IconButton icon={ChevronRight} label={t('cal.nextMonth')} onClick={() => go(year, month + 1)} />
-    </>
-  );
-  const title = fmtDate(from, { month: 'long', year: 'numeric' });
+  const nav = <NavRow prev={t('cal.prevMonth')} next={t('cal.nextMonth')} label={fmtDate(from, { month: 'long', year: 'numeric' })} onPrev={() => go(year, month - 1)} onNext={() => go(year, month + 1)} />;
 
   if (wide)
     return (
-      <SubPage title={title} back="/journal" barExtra={nav} actions={<JournalSwitch value="month" compact />}>
-        {chips}
-        <div className="mt-6 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-12">
+      <>
+        {nav}
+        <div className="px-3">{chips}</div>
+        <div className="mt-6 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-start gap-12 px-3">
           <div className="sticky top-24">{grid}</div>
           {listEl}
         </div>
-      </SubPage>
+      </>
     );
 
   return (
-    <SubPage title={title} back="/journal" actions={nav}>
-      <JournalSwitch value="month" />
-      <div className="h-4" />
+    <>
+      {nav}
       {chips}
       <div className="h-[18px]" />
       {grid}
       {listEl}
-    </SubPage>
+    </>
   );
 }

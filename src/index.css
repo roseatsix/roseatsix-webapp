@@ -28,6 +28,11 @@
   #root {
     min-height: 100%;
   }
+  html,
+  body {
+    /* No double-tap zoom (iOS ignores the viewport limit). */
+    touch-action: manipulation;
+  }
   body {
     margin: 0;
     background: var(--card);
@@ -35,7 +40,7 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
-    overscroll-behavior-y: none;
+    overscroll-behavior: none;
   }
   @media (min-width: 1024px) {
     body {
@@ -64,6 +69,17 @@
 :focus-visible {
   outline: 3px solid var(--acc);
   outline-offset: 2px;
+}
+/* Fields: no outline; a thin accent ring on the field's wrapper (buttons keep the 3 px ring). */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+}
+label:has(> :is(input, textarea, select):focus-visible),
+label:has(> * > :is(input, textarea, select):focus-visible),
+:is(input, textarea, select):focus-visible:not(label *) {
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--acc) 40%, transparent);
 }
 .tnum {
   font-variant-numeric: tabular-nums;

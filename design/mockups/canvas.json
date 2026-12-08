@@ -2,7 +2,7 @@
  "v": 3,
  "createdOnFiles": {
   "v": 1,
-  "at": "2026-12-07T19:07:06Z"
+  "at": "2026-12-08T06:19:04Z"
  },
  "title": "roseatsix UI design",
  "launch": {
@@ -82,6 +82,14 @@
    "title": "Settings tab",
    "is_interactive": true
   },
+  "Main-tools-bench.dc.html": {
+   "x": 2350,
+   "y": 1100,
+   "w": 390,
+   "h": 844,
+   "title": "Workbench tab",
+   "is_interactive": true
+  },
   "Desktop-journal.dc.html": {
    "x": 0,
    "y": 2044,
@@ -120,6 +128,14 @@
    "w": 1360,
    "h": 860,
    "title": "Settings tab, desktop",
+   "is_interactive": true
+  },
+  "Desktop-tools-bench.dc.html": {
+   "x": 7200,
+   "y": 2044,
+   "w": 1360,
+   "h": 860,
+   "title": "Workbench tab, desktop",
    "is_interactive": true
   },
   "J01-log-entry.dc.html": {
@@ -186,24 +202,8 @@
    "title": "Task detail",
    "is_interactive": true
   },
-  "J09-month.dc.html": {
-   "x": 3760,
-   "y": 3250,
-   "w": 390,
-   "h": 844,
-   "title": "Month view",
-   "is_interactive": true
-  },
-  "J10-year.dc.html": {
-   "x": 4230,
-   "y": 3250,
-   "w": 390,
-   "h": 844,
-   "title": "Year view",
-   "is_interactive": true
-  },
   "J11-review.dc.html": {
-   "x": 4700,
+   "x": 3760,
    "y": 3250,
    "w": 390,
    "h": 844,
@@ -224,22 +224,6 @@
    "w": 1360,
    "h": 860,
    "title": "Tasks, split view",
-   "is_interactive": true
-  },
-  "JD3-year.dc.html": {
-   "x": 2880,
-   "y": 4194,
-   "w": 1360,
-   "h": 860,
-   "title": "Year view, side by side",
-   "is_interactive": true
-  },
-  "JD4-month.dc.html": {
-   "x": 4320,
-   "y": 4194,
-   "w": 1360,
-   "h": 860,
-   "title": "Month view, side by side",
    "is_interactive": true
   },
   "M01-scan.dc.html": {
@@ -311,11 +295,19 @@
    "y": 5400,
    "w": 390,
    "h": 844,
-   "title": "Assign items",
+   "title": "Shop: Sate Pak Slamet",
+   "is_interactive": true
+  },
+  "M12-shop-items.dc.html": {
+   "x": 4230,
+   "y": 5400,
+   "w": 390,
+   "h": 844,
+   "title": "Shop: Kopi Kenangan",
    "is_interactive": true
   },
   "M10-subscription.dc.html": {
-   "x": 4230,
+   "x": 4700,
    "y": 5400,
    "w": 390,
    "h": 844,
@@ -323,7 +315,7 @@
    "is_interactive": true
   },
   "M11-add-subscription.dc.html": {
-   "x": 4700,
+   "x": 5170,
    "y": 5400,
    "w": 390,
    "h": 844,
@@ -817,6 +809,198 @@
    "h": 844,
    "title": "Sync error",
    "is_interactive": true
+  },
+  "GP1-pull.dc.html": {
+   "x": 0,
+   "y": 18300,
+   "w": 390,
+   "h": 844,
+   "title": "Pull to sync, pulling",
+   "is_interactive": true
+  },
+  "GP2-release.dc.html": {
+   "x": 470,
+   "y": 18300,
+   "w": 390,
+   "h": 844,
+   "title": "Pull to sync, release",
+   "is_interactive": true
+  },
+  "GP3-syncing.dc.html": {
+   "x": 940,
+   "y": 18300,
+   "w": 390,
+   "h": 844,
+   "title": "Pull to sync, syncing",
+   "is_interactive": true
+  },
+  "GP4-done.dc.html": {
+   "x": 1410,
+   "y": 18300,
+   "w": 390,
+   "h": 844,
+   "title": "Pull to sync, done",
+   "is_interactive": true
+  },
+  "GP5-failed.dc.html": {
+   "x": 1880,
+   "y": 18300,
+   "w": 390,
+   "h": 844,
+   "title": "Pull to sync, failed",
+   "is_interactive": true
+  },
+  "GS1-swipe-view.dc.html": {
+   "x": 2350,
+   "y": 18300,
+   "w": 390,
+   "h": 844,
+   "title": "Swipe to next view",
+   "is_interactive": true
+  },
+  "GS2-hand-over.dc.html": {
+   "x": 2820,
+   "y": 18300,
+   "w": 390,
+   "h": 844,
+   "title": "Last view hands over to next tab",
+   "is_interactive": true
+  },
+  "GQ1-sheet-drag.dc.html": {
+   "x": 3290,
+   "y": 18300,
+   "w": 390,
+   "h": 844,
+   "title": "Drag a sheet down to close",
+   "is_interactive": true
+  },
+  "GR1-review-back.dc.html": {
+   "x": 3760,
+   "y": 18300,
+   "w": 390,
+   "h": 844,
+   "title": "Back from Review",
+   "is_interactive": true
+  },
+  "GG1-settings-gear.dc.html": {
+   "x": 4230,
+   "y": 18300,
+   "w": 390,
+   "h": 844,
+   "title": "Settings gear closes Settings",
+   "is_interactive": true
+  },
+  "W02-new-recipe.dc.html": {
+   "x": 0,
+   "y": 20450,
+   "w": 390,
+   "h": 844,
+   "title": "New recipe",
+   "is_interactive": true
+  },
+  "W03-convert-run.dc.html": {
+   "x": 470,
+   "y": 20450,
+   "w": 390,
+   "h": 844,
+   "title": "Convert recipe, run",
+   "is_interactive": true
+  },
+  "W04-convert-editor.dc.html": {
+   "x": 940,
+   "y": 20450,
+   "w": 390,
+   "h": 844,
+   "title": "Convert recipe, editor",
+   "is_interactive": true
+  },
+  "W05-template-run.dc.html": {
+   "x": 1410,
+   "y": 20450,
+   "w": 390,
+   "h": 844,
+   "title": "Template, fill in",
+   "is_interactive": true
+  },
+  "W06-template-editor.dc.html": {
+   "x": 1880,
+   "y": 20450,
+   "w": 390,
+   "h": 844,
+   "title": "Template, editor",
+   "is_interactive": true
+  },
+  "W07-field-settings.dc.html": {
+   "x": 2350,
+   "y": 20450,
+   "w": 390,
+   "h": 844,
+   "title": "Field settings",
+   "is_interactive": true
+  },
+  "WD1-convert-run.dc.html": {
+   "x": 0,
+   "y": 21394,
+   "w": 1360,
+   "h": 860,
+   "title": "Convert recipe, split view",
+   "is_interactive": true
+  },
+  "WD2-template.dc.html": {
+   "x": 1440,
+   "y": 21394,
+   "w": 1360,
+   "h": 860,
+   "title": "Template, split view",
+   "is_interactive": true
+  },
+  "W08-result.dc.html": {
+   "x": 2820,
+   "y": 20450,
+   "w": 390,
+   "h": 844,
+   "title": "Convert recipe, result",
+   "is_interactive": true
+  },
+  "W09-text-result.dc.html": {
+   "x": 3290,
+   "y": 20450,
+   "w": 390,
+   "h": 844,
+   "title": "Template, result",
+   "is_interactive": true
+  },
+  "W10-history.dc.html": {
+   "x": 3760,
+   "y": 20450,
+   "w": 390,
+   "h": 844,
+   "title": "Template history",
+   "is_interactive": true
+  },
+  "W13-history-convert.dc.html": {
+   "x": 4230,
+   "y": 20450,
+   "w": 390,
+   "h": 844,
+   "title": "Convert recipe history",
+   "is_interactive": true
+  },
+  "WD3-history.dc.html": {
+   "x": 2880,
+   "y": 21394,
+   "w": 1360,
+   "h": 860,
+   "title": "Template history, desktop",
+   "is_interactive": true
+  },
+  "WD4-history-convert.dc.html": {
+   "x": 4320,
+   "y": 21394,
+   "w": 1360,
+   "h": 860,
+   "title": "Convert recipe history, desktop",
+   "is_interactive": true
   }
  },
  "order": [
@@ -829,11 +1013,13 @@
   "Main-home.dc.html",
   "Main-tools.dc.html",
   "Main-settings.dc.html",
+  "Main-tools-bench.dc.html",
   "Desktop-journal.dc.html",
   "Desktop-money.dc.html",
   "Desktop-home.dc.html",
   "Desktop-tools.dc.html",
   "Desktop-settings.dc.html",
+  "Desktop-tools-bench.dc.html",
   "J01-log-entry.dc.html",
   "J02-entry-detail.dc.html",
   "J03-categories.dc.html",
@@ -842,13 +1028,9 @@
   "J06-reminders.dc.html",
   "J07-tasks.dc.html",
   "J08-task-detail.dc.html",
-  "J09-month.dc.html",
-  "J10-year.dc.html",
   "J11-review.dc.html",
   "JD1-journal.dc.html",
   "JD2-tasks.dc.html",
-  "JD3-year.dc.html",
-  "JD4-month.dc.html",
   "M01-scan.dc.html",
   "M02-receipt-review.dc.html",
   "M03-transaction.dc.html",
@@ -858,6 +1040,7 @@
   "M07-splits.dc.html",
   "M08-split-detail.dc.html",
   "M09-assign-items.dc.html",
+  "M12-shop-items.dc.html",
   "M10-subscription.dc.html",
   "M11-add-subscription.dc.html",
   "MD1-transactions.dc.html",
@@ -920,7 +1103,31 @@
   "E01-inbox-empty.dc.html",
   "E02-income-empty.dc.html",
   "SH04-offline.dc.html",
-  "SH05-sync-error.dc.html"
+  "SH05-sync-error.dc.html",
+  "GP1-pull.dc.html",
+  "GP2-release.dc.html",
+  "GP3-syncing.dc.html",
+  "GP4-done.dc.html",
+  "GP5-failed.dc.html",
+  "GS1-swipe-view.dc.html",
+  "GS2-hand-over.dc.html",
+  "GQ1-sheet-drag.dc.html",
+  "GR1-review-back.dc.html",
+  "GG1-settings-gear.dc.html",
+  "W02-new-recipe.dc.html",
+  "W03-convert-run.dc.html",
+  "W04-convert-editor.dc.html",
+  "W05-template-run.dc.html",
+  "W06-template-editor.dc.html",
+  "W07-field-settings.dc.html",
+  "WD1-convert-run.dc.html",
+  "WD2-template.dc.html",
+  "W08-result.dc.html",
+  "W09-text-result.dc.html",
+  "W10-history.dc.html",
+  "W13-history-convert.dc.html",
+  "WD3-history.dc.html",
+  "WD4-history-convert.dc.html"
  ],
  "notes": {
   "a": {
@@ -983,6 +1190,20 @@
    "x": 0,
    "y": 15970,
    "text": "Search, tags and shared states",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "area7": {
+   "x": 0,
+   "y": 18120,
+   "text": "Gestures and flow",
+   "kind": "title1",
+   "maxW": 4000
+  },
+  "area8": {
+   "x": 0,
+   "y": 20270,
+   "text": "Workbench",
    "kind": "title1",
    "maxW": 4000
   }

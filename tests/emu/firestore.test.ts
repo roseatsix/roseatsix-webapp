@@ -60,7 +60,7 @@ describe('security rules', () => {
 
   it('allows the phase 2, 3 and 4 collections with the same constraints', async () => {
     const a = fsFor('alice');
-    for (const c of ['journalCategories', 'journalEntries', 'tasks', 'events', 'habits', 'reviews', 'transactions', 'financeCategories', 'subscriptions', 'splits', 'people', 'items', 'batches', 'usageLogs', 'locations', 'inventoryCategories', 'shoppingList']) {
+    for (const c of ['journalCategories', 'journalEntries', 'tasks', 'events', 'habits', 'reviews', 'transactions', 'financeCategories', 'subscriptions', 'splits', 'people', 'items', 'batches', 'usageLogs', 'locations', 'inventoryCategories', 'shoppingList', 'workbenchItems', 'workbenchRuns']) {
       await assertSucceeds(setDoc(doc(a, `users/alice/${c}/x`), validDoc('x')));
       await assertFails(setDoc(doc(a, `users/alice/${c}/y`), { ...validDoc('y'), title: 'plaintext' }));
       await assertFails(getDoc(doc(fsFor('bob'), `users/alice/${c}/x`)));

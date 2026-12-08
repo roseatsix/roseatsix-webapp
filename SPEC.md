@@ -176,6 +176,14 @@ All record content and files are end-to-end encrypted on the device with AES-256
 - Lock screen: app icon over the garden, an Unlock button (biometric), and Passphrase and Recovery key as alternatives
 - Labels only; no reassurance or explanation text anywhere in these screens
 
+**Gestures** (details in `design/CHANGES.md`)
+
+- Swipe left or right moves between the views of a page (Journal Day / Month / Year, Money Expenses / Splits / Subscriptions); on the last or first view it hands over to the next or previous bottom tab; no wrap-around
+- Pull down at the top of a page to sync (indicator in the garden sky: pull, release, syncing, done, failed)
+- Drag a phone sheet or dialog down to close it
+- Zoom is disabled: no pinch, no double-tap zoom, inputs at 16 px or larger
+- Back from Review returns to the previous page; the gear on Settings closes Settings
+
 **Hard rules (design)**
 
 1. No narrative or reassurance copy such as "this file never leaves your device" or "encrypted before sync". Show values and labels.
@@ -227,7 +235,7 @@ The full visual spec is `design/README.md`; exact values are in `design/tokens.j
 
 - Whole year on one screen without scrolling: 12 mini-months (3 columns on phone; side by side with the day log on desktop)
 - Previous / next year buttons (and swipe)
-- Colour-coded per day: own events (category colour dots), Google events (grey dots, once the import exists in phase 3), holidays and Sundays (red numbers), Hijri month starts (green underline); legend chips toggle each source
+- Colour-coded per day: own events (category colour dots), Google events (grey dots, once the import exists in phase 3), Saturday and Sunday numbers in red, public holidays as amber text (no circle), Hijri month starts (green underline); legend chips toggle each source
 - Indonesian holidays incl. cuti bersama: a yearly JSON bundled with the app
 - Hijri dates computed on device (Intl, Umm al-Qura); allow a manual ±1 day adjustment per month
 
@@ -333,6 +341,39 @@ All tools run on the device; files are not saved to the cloud unless the user ch
 - **Notes on records:** any record can have a Markdown notes page; a Notes view lists them all
 - **Reader:** after v1
 
+## Workbench
+
+A second view of the Tools tab (Tools | Workbench switch; swiping moves between them). It holds reusable formats that change often, kept apart from the fixed tools. Two kinds, each saved by name and run again and again:
+
+**Convert recipe** (text to a table file)
+
+- Source: pasted text or a .txt file (a PDF goes through text extraction first)
+- The table header is defined once as a pasted header line. Column positions come from where each label sits (two or more spaces start a new column); dividers can be dragged
+- Each column has a name, a type (text, number, date) and an alignment (text left, numbers right, detected and overridable)
+- Only lines whose fields sit under those columns become rows; every other line is skipped. No start or end markers
+- Unknown characters are removed (stray symbols, the replacement character, control characters); an allowed set can be edited
+- Output: Excel or CSV with a file name
+- Run screen: the raw text with kept, skipped and removed marked, counts, the resulting table, Export Excel and CSV. Export opens a result screen (Share, Save to Files); Done returns to Workbench
+
+**Fill-in template** (text with fields)
+
+- Plain text with `{field}` placeholders; a field used more than once is asked once. Word (.docx) templates come later; the model leaves room for a file source
+- Field types: text, number, date, choice. Per field: default, required, format (for example Rupiah), remember last value
+- `{= qty * price}` calculates, `{if status = "Paid"}...{else}...{end}` branches, `{words(total)}` writes the amount in Indonesian words with the rupiah currency (Indonesian only)
+- Editor: insert buttons (Field, Calc, If, Words), a field list, a live preview; Run: a form plus the live result with Copy and Save .txt
+
+**History** (per recipe or template, not shared)
+
+- A one-page table opened from the history button on the run screen, one row per run with a timestamp
+- Template history stores the values entered (one column per field); convert history stores source, kept, skipped, removed counts and the output file name, not the pasted text
+- Row actions: Run again (opens with that run's values) and Copy (template) or Export again (recipe)
+
+## Vault and notes
+
+- **Vault:** encrypted documents (ID cards, passport, SIM, STNK, certificates, insurance, warranties, contracts) with number, issue and expiry dates, reminders, links; quick view requires biometric unlock
+- **Notes on records:** any record can have a Markdown notes page; a Notes view lists them all
+- **Reader:** after v1
+
 ## Data model
 
 Every entity is stored in Firestore as `users/{uid}/{collection}/{id}` with an encrypted `payload`; fields below live inside the payload unless marked plaintext.
@@ -362,6 +403,8 @@ Every entity is stored in Firestore as `users/{uid}/{collection}/{id}` with an e
 | vaultDocs | title, type, number, issuedAt, expiresAt, fileIds[] |
 | reminders | plaintext: `fireAt`, `repeat`, `targetRef` (opaque); payload: title |
 | devices | plaintext: FCM `token`, `updatedAt` (one doc per device; not user content) |
+| workbenchItems | kind (convert or template), name, definition (header line and columns, or template text and fields) |
+| workbenchRuns | itemId, runAt, values (template) or source, kept, skipped, removed, output (convert) |
 | settings | currency, locale, weekStart, dateFormat, theme, nightTheme, autoNight, modules, todayCards, journalReminder {every, from, to, days, off}, notify {taskBefore, quiet, digest}, tagColors |
 
 **Not synced:** search index, decrypted cache, toolkit working files, imported Google Calendar events, the app-lock settings and passkey of each device.

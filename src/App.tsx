@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { BrowserRouter, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AuthProvider, useReady, useUser, useVault, VaultProvider } from './app/session';
 import { PreUnlockAppearance, SettingsProvider } from './app/settings';
 import { Shell } from './app/Shell';
@@ -18,14 +18,14 @@ import { FilesProvider } from './files/FilesProvider';
 import { AddInputPage, CategoriesScreen, CategoryEdit } from './features/categories/CategoriesScreen';
 import { EntryDetail, EntryForm } from './features/journal/EntryPages';
 import { Review } from './features/journal/Review';
-import { YearView } from './features/journal/YearView';
 import { RemindersPage } from './features/reminders/RemindersPage';
-import { Later } from './screens/Later';
+import { BenchResult, NewRecipe, ToolsScreen } from './features/workbench/ToolsScreen';
+import { BenchEditRoute, BenchHistoryRoute, BenchRunRoute, NewConvertRoute, NewTemplateRoute } from './features/workbench/BenchPages';
 import { MoneyScreen } from './features/money/MoneyScreen';
 import { BudgetsPage, MonthPage } from './features/money/MonthPages';
 import { TransactionsTable } from './features/money/TransactionsTable';
 import { SubDetail, SubForm } from './features/money/SubPages';
-import { SplitDetail, SplitEditor, SplitsList } from './features/money/SplitPages';
+import { AssignRedirect, SplitDetail, SplitEditor } from './features/money/SplitPages';
 import { ScanReceipt } from './features/money/ScanPages';
 import { TxDetail, TxForm } from './features/money/TxPages';
 import { WideOnly } from './screens/WideOnly';
@@ -35,7 +35,6 @@ import { InventoryList, ItemDetail, ItemForm } from './features/home/ItemPages';
 import { PlacePage, PlacesPage } from './features/home/PlacePages';
 import { AttentionPage, ShoppingPage } from './features/home/AttentionPages';
 import { ReminderSync } from './features/reminders/ReminderSync';
-import { MonthView } from './features/journal/MonthView';
 import { HabitDetail, HabitEdit, HabitsScreen } from './features/habits/HabitsScreen';
 import { JournalScreen } from './features/journal/JournalScreen';
 import { SearchPage } from './features/search/SearchPage';
@@ -66,8 +65,8 @@ export function AppRoutes() {
     <Routes>
       <Route path="/" element={<Today />} />
       <Route path="/journal" element={<JournalScreen />} />
-      <Route path="/journal/year" element={<YearView />} />
-      <Route path="/journal/month" element={<MonthView />} />
+      <Route path="/journal/year" element={<Navigate to="/journal?view=year" replace />} />
+      <Route path="/journal/month" element={<Navigate to="/journal?view=month" replace />} />
       <Route path="/journal/review" element={<Review />} />
       <Route path="/journal/new" element={<EntryForm />} />
       <Route path="/journal/entry/:id" element={<EntryDetail />} />
@@ -91,10 +90,11 @@ export function AppRoutes() {
       <Route path="/money/month" element={<MonthPage />} />
       <Route path="/money/budgets" element={<BudgetsPage />} />
       <Route path="/money/scan" element={<ScanReceipt />} />
-      <Route path="/money/splits" element={<SplitsList />} />
+      <Route path="/money/splits" element={<Navigate to="/money?seg=split" replace />} />
       <Route path="/money/splits/new" element={<SplitEditor />} />
       <Route path="/money/splits/:id" element={<SplitDetail />} />
-      <Route path="/money/splits/:id/assign" element={<SplitEditor />} />
+      <Route path="/money/splits/:id/assign" element={<AssignRedirect />} />
+      <Route path="/money/splits/:id/shop/:shopId" element={<SplitEditor />} />
       <Route path="/money/subs/new" element={<SubForm />} />
       <Route path="/money/subs/:id" element={<SubDetail />} />
       <Route path="/money/subs/:id/edit" element={<SubForm />} />
@@ -110,7 +110,14 @@ export function AppRoutes() {
       <Route path="/home/shopping" element={<ShoppingPage />} />
       <Route path="/home/scan" element={<ScanItem />} />
       <Route path="/q/:id" element={<LabelRedirect />} />
-      <Route path="/tools" element={<Later titleKey="nav.tools" />} />
+      <Route path="/tools" element={<ToolsScreen />} />
+      <Route path="/tools/bench/new" element={<NewRecipe />} />
+      <Route path="/tools/bench/new/convert" element={<NewConvertRoute />} />
+      <Route path="/tools/bench/new/template" element={<NewTemplateRoute />} />
+      <Route path="/tools/bench/result" element={<BenchResult />} />
+      <Route path="/tools/bench/:id" element={<BenchRunRoute />} />
+      <Route path="/tools/bench/:id/edit" element={<BenchEditRoute />} />
+      <Route path="/tools/bench/:id/history" element={<BenchHistoryRoute />} />
       <Route path="/search" element={<SearchPage />} />
       <Route path="/tags" element={<TagsScreen />} />
       <Route path="/tags/:tag" element={<TagDetail />} />

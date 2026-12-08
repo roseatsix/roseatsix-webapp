@@ -8,6 +8,7 @@ The design is a garden scene that turns into a glass top bar as you scroll. This
 | `gardens/*.svg` | One garden illustration per theme (1280×720, transparent background) |
 | `gardens/sway.json` | How each garden is split into independently swaying parts |
 | `icon/roseatsix-app-icon.svg` | App icon (custom SVG, not Lucide) |
+| `CHANGES.md` | UI and flow changes to apply in the app (gestures, navigation, layout, splits) |
 | `mockups/` | The design canvas source: `Main.dc.html` (phone), `Desktop.dc.html`, `Setup.dc.html`, `Lock.dc.html`, `canvas.json`. About 100 boards: the tab screens, then flows left to right per area (journal, money, home, tools, settings, habits, search and shared states), with phone screens and desktop split-view boards. Boards link to each other (`<a href="Board.dc.html">`); Play from `Main.dc.html` or `Desktop.dc.html`. Read the markup for exact structure and spacing; the sample data is Indonesian. |
 
 ## Hard rules
@@ -74,7 +75,7 @@ Structure, back to front: garden scene (fixed) → white sheet (scrolls) → top
 
 **Home:** Scan and No barcode buttons; needs-attention items with Keep / Toss / Donate / Sell / Replace; places grid; shopping list.
 
-**Tools:** ten document tools in a grid; vault rows with days to expiry; Quick view; notes and export.
+**Tools:** a Tools | Workbench switch; ten document tools in a grid; vault rows with days to expiry; Quick view; notes and export.
 
 **Settings:** App rows (General, Today cards, Modules, Tags), theme grid with small garden previews, language switch, journal rows (categories, inputs, reminders), security rows (unlock, passphrase, recovery key, auto-lock, lock now), data rows (sync, export, import).
 
@@ -94,7 +95,9 @@ Each area is a row of boards in `canvas.json`.
 - **Tools:** merge, split, compress PDF, compress image, resize image (ratio presets), convert, OCR, watermark, hide details, Shrink ZIP, result.
 - **Vault:** vault, document, locked, add, notes, note editor, export.
 - **Settings:** notifications (on / off), Google Calendar (connected / not connected), today cards, general, modules, security, passphrase, recovery key, sync, backup.
+- **Workbench:** new recipe, convert recipe (run, editor, result), fill-in template (run, editor, field settings, result), per-item history tables, desktop split views.
 - **Habits:** list, detail, edit.
+- **Gestures and flow:** pull to sync (five states), swipe to the next view, hand-over to the next tab, drag a sheet down, Back from Review, Settings gear. The full change list for the app is `CHANGES.md`.
 - **Search, tags, links:** search, results, no results, tags, tag detail, link picker.
 - **Shared states:** delete confirm, undo toast, empty Inbox, empty Income, offline, sync error.
 - Desktop split-view boards exist for journal, tasks, month, year, transactions, receipt, split, inventory, places, merge, vault, habits and search.

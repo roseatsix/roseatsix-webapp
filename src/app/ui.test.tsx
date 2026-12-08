@@ -191,13 +191,13 @@ describe('journal, tasks, habits, search', () => {
   });
 
   it('renders the year view with 12 months', async () => {
-    await render('/journal/year?y=2027');
+    await render('/journal?view=year&y=2027');
     expect(await until('Jan')).toContain('Dec');
   });
 
   it('shows imported Google events (device-only) in the month view', async () => {
     await repo().db.gcal.put({ id: 'primary:1', calendar: 'primary', title: 'Team sync', startAt: new Date(2027, 0, 5, 10).getTime(), endAt: null, allDay: false, location: 'Zoom', link: 'https://calendar.google.com/e' });
-    await render('/journal/month?m=2027-01&day=2027-01-05');
+    await render('/journal?view=month&m=2027-01&day=2027-01-05');
     expect(await until('Team sync')).toContain('Team sync');
     expect((await repo().db.outbox.toArray()).some((o) => o.collection === ('gcal' as never))).toBe(false);
   });

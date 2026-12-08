@@ -1,8 +1,10 @@
 import { SyncBanner } from '../features/sync/SyncBanner';
-import { useEffect, useLayoutEffect, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { Bell, ChevronLeft, Command, Search, Settings as Gear } from 'lucide-react';
+import { ArrowDown, Bell, Check, ChevronLeft, CloudOff, Command, RefreshCw, Search, Settings as Gear } from 'lucide-react';
+import { usePageGestures, type PullStage } from './gestures';
+import { fmtTime } from '../i18n/format';
 import { GardenScene } from '../components/Garden';
 import { IconButton } from '../components/ui';
 import { useIsDesktop } from '../screens/useIsDesktop';
@@ -100,10 +102,46 @@ interface TabPageProps {
   later?: boolean;
 }
 
+/** Pull-to-sync indicator in the sky under the top bar (GP1 to GP5). */
+function PullIndicator({ pull, stage, doneAt, onFailed }: { pull: number; stage: PullStage; doneAt: number | null; onFailed: () => void }) {
+  const { t } = useTranslation();
+  if (stage === 'idle') return null;
+  const icon = {
+    pull: <ArrowDown size={22} style={{ transform: `rotate(${Math.min(180, (pull / 90) * 180)}deg)` }} />,
+    release: <ArrowDown size={22} style={{ transform: 'rotate(180deg)' }} />,
+    syncing: <RefreshCw size={22} className="motion-safe:animate-spin" />,
+    done: <Check size={22} />,
+    failed: <CloudOff size={22} />,
+    offline: <CloudOff size={22} />
+  }[stage];
+  const text = stage === 'done' ? t('pull.done', { time: fmtTime(doneAt ?? Date.now()) }) : t(`pull.${stage}`);
+  const body = (
+    <>
+      <span className="flex size-11 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--card)_70%,transparent)]">{icon}</span>
+      <span className="text-[13px] font-extrabold tracking-[0.01em]">{text}</span>
+    </>
+  );
+  const cls = 'fixed inset-x-0 top-[calc(92px+env(safe-area-inset-top))] z-20 mx-auto flex w-max flex-col items-center gap-1.5 border-0 bg-transparent p-0 text-ink';
+  return stage === 'failed' ? (
+    <button type="button" onClick={onFailed} className={cls} role="status">{body}</button>
+  ) : (
+    <div className={`${cls} pointer-events-none`} role="status" style={{ opacity: stage === 'pull' ? Math.min(1, pull / 40) : 1 }}>{body}</div>
+  );
+}
+
 export function TabPage({ title, subtitle, children, actions, noDefaults, later }: TabPageProps) {
   const { t } = useTranslation();
   const wide = useIsDesktop();
   const { theme } = useSettings();
+  const { pathname } = useLocation();
+  const onSettings = pathname === '/settings';
+  // The gear on Settings closes it (back to the previous page).
+  const leave = useBack();
+  const navigate = useNavigate();
+  const content = useRef<HTMLDivElement>(null);
+  const g = usePageGestures(!wide, content);
+  const dragging = g.stage === 'pull' || g.stage === 'release';
+  const shift = { transform: g.pull ? `translateY(${g.pull}px)` : undefined, transition: dragging ? 'none' : 'transform .25s cubic-bezier(.2,.8,.2,1)' };
   useCollapse(wide ? 466 : 331);
   useScrollReset();
 
@@ -115,7 +153,7 @@ export function TabPage({ title, subtitle, children, actions, noDefaults, later 
         </div>
         <div className="relative z-[1] pl-[248px]">
           <div className="h-[542px]" />
-          <div className="wide-sheet relative min-h-[calc(100dvh-76px)] rounded-t-[44px] bg-bg pt-9 pr-9 pb-16 pl-6">
+          <div className="wide-sheet relative min-h-[calc(100dvh-76px)] rounded-t-[calc(44px*(1-var(--p)))] bg-bg pt-9 pr-9 pb-16 pl-6">
             <SyncBanner />
             <div className={later ? 'later' : ''}>{children}</div>
           </div>
@@ -135,14 +173,16 @@ export function TabPage({ title, subtitle, children, actions, noDefaults, later 
 
   return (
     <div className="app relative">
-      <div className="fixed inset-x-0 top-0 z-0 h-[calc(423px+env(safe-area-inset-top))] bg-sk1">
+      <div className="fixed inset-x-0 top-0 z-0 h-[calc(423px+env(safe-area-inset-top))] bg-sk1" />
+      <div className="fixed inset-x-0 top-0 z-0 h-[calc(423px+env(safe-area-inset-top))]" style={shift}>
         <GardenScene theme={theme.slug} wide={false} className="absolute top-[calc(88px+env(safe-area-inset-top))] left-0 h-[335px] w-full" />
       </div>
-      <div className="relative z-[1]">
+      <PullIndicator pull={g.pull} stage={g.stage} doneAt={g.doneAt} onFailed={() => { g.dismiss(); navigate('/settings/sync'); }} />
+      <div className="relative z-[1]" style={shift}>
         <div className="h-[calc(395px+env(safe-area-inset-top))]" />
-        <div className="relative min-h-[calc(100dvh-64px-env(safe-area-inset-top))] rounded-t-[40px] bg-card px-[22px] pt-[26px] pb-[130px]">
+        <div className="relative min-h-[calc(100dvh-64px-env(safe-area-inset-top))] overflow-x-clip rounded-t-[calc(40px*(1-var(--p)))] bg-card px-[22px] pt-[26px] pb-[130px]">
           <SyncBanner />
-            <div className={later ? 'later' : ''}>{children}</div>
+          <div ref={content} className={later ? 'later' : ''}>{children}</div>
         </div>
       </div>
       <div className="pointer-events-none fixed inset-x-0 top-0 z-30 flex h-[calc(88px-var(--p)*24px+env(safe-area-inset-top))] items-center gap-2 pt-[env(safe-area-inset-top)] pr-3 pl-[22px] [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
@@ -156,7 +196,11 @@ export function TabPage({ title, subtitle, children, actions, noDefaults, later 
         {!noDefaults && (
           <>
             <IconButton icon={Search} label={t('search.title')} to="/search" />
-            <IconButton icon={Gear} label={t('nav.settings')} to="/settings" />
+            {onSettings ? (
+              <IconButton icon={Gear} label={t('nav.settings')} onClick={leave} className="bg-acc text-onacc" />
+            ) : (
+              <IconButton icon={Gear} label={t('nav.settings')} to="/settings" />
+            )}
           </>
         )}
         <BarLayers />
@@ -169,6 +213,8 @@ interface SubPageProps {
   title: string;
   /** Where back goes; default: history back (or /). */
   back?: string;
+  /** Back handled by the page (a sub-screen inside it). */
+  onBack?: () => void;
   actions?: ReactNode;
   children: ReactNode;
   /** Sticky glass footer with the main action (Save). */
@@ -187,10 +233,11 @@ export function useBack(back?: string) {
 }
 
 /** Phone: gradient sky, 64 px bar with back + 22 px title, sheet from the top. Desktop: split-view frame. */
-export function SubPage({ title, back, actions, children, footer, barExtra }: SubPageProps) {
+export function SubPage({ title, back, onBack, actions, children, footer, barExtra }: SubPageProps) {
   const { t } = useTranslation();
   const wide = useIsDesktop();
-  const goBack = useBack(back);
+  const historyBack = useBack(back);
+  const goBack = onBack ?? historyBack;
   useScrollReset();
 
   if (wide)
@@ -206,7 +253,7 @@ export function SubPage({ title, back, actions, children, footer, barExtra }: Su
           <IconButton icon={Bell} label={t('settings.notifications')} to="/settings/notifications" />
         </div>
         <div className="relative z-[1] pt-16 pl-[248px]">
-          <div className="wide-sheet min-h-[calc(100dvh-64px)] rounded-t-[44px] bg-bg pt-[34px] pr-9 pb-10 pl-[60px]">
+          <div className="wide-sheet min-h-[calc(100dvh-64px)] bg-bg pt-[34px] pr-9 pb-10 pl-[60px]">
             {children}
             {footer && <div className="mt-6 flex max-w-[520px] gap-2.5">{footer}</div>}
           </div>
@@ -223,7 +270,7 @@ export function SubPage({ title, back, actions, children, footer, barExtra }: Su
         {actions}
       </div>
       <div className="relative z-[1] pt-[calc(60px+env(safe-area-inset-top))]">
-        <div className={`min-h-[calc(100dvh-60px-env(safe-area-inset-top))] rounded-t-[32px] bg-card px-[22px] pt-6 ${footer ? 'pb-[130px]' : 'pb-10'}`}>{children}</div>
+        <div className={`min-h-[calc(100dvh-60px-env(safe-area-inset-top))] bg-card px-[22px] pt-6 ${footer ? 'pb-[130px]' : 'pb-10'}`}>{children}</div>
       </div>
       {footer && (
         <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2.5 border-t border-ln bg-[color-mix(in_srgb,var(--card)_92%,transparent)] px-[22px] pt-3.5 pb-[max(30px,env(safe-area-inset-bottom))] backdrop-blur-[18px]">

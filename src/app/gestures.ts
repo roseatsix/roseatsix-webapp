@@ -1,0 +1,183 @@
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useLocation, useNavigate } from 'react-router';
+import { useReady } from './session';
+
+/**
+ * Phone gestures on tab pages (design/CHANGES.md):
+ * - swipe left/right between the views of a page and, past the ends, to the next/previous bottom tab;
+ * - pull down at the very top to sync.
+ */
+
+/** Bottom tabs in order, with the views each one switches between (query param, values, default). */
+export const TABS = ['/', '/journal', '/money', '/home', '/tools'] as const;
+const VIEWS: Record<string, { param: string; list: string[] }> = {
+  '/journal': { param: 'view', list: ['day', 'month', 'year'] },
+  '/money': { param: 'seg', list: ['exp', 'split', 'sub'] },
+  '/tools': { param: 'view', list: ['tools', 'bench'] }
+};
+
+function viewUrl(tab: string, i: number): string {
+  const v = VIEWS[tab];
+  if (!v || i <= 0) return tab;
+  return `${tab}?${v.param}=${v.list[i]}`;
+}
+
+/** Where a swipe goes from this page: dir 1 = next (swipe left), -1 = previous. */
+export function swipeTarget(pathname: string, search: string, dir: 1 | -1): string | null {
+  const tab = TABS.indexOf(pathname as (typeof TABS)[number]);
+  if (tab < 0) return null;
+  const v = VIEWS[pathname];
+  if (v) {
+    const cur = Math.max(0, v.list.indexOf(new URLSearchParams(search).get(v.param) ?? v.list[0]));
+    const next = cur + dir;
+    if (next >= 0 && next < v.list.length) return viewUrl(pathname, next);
+  }
+  const t = tab + dir;
+  if (t < 0 || t >= TABS.length) return null;
+  const to = TABS[t];
+  // Entering the previous tab lands on its last view, so swiping back and forth is one strip.
+  return dir === 1 ? to : viewUrl(to, (VIEWS[to]?.list.length ?? 1) - 1);
+}
+
+/** What a touch starting here belongs to: a field, a horizontally scrolling row, or nothing (the page). */
+function owner(el: EventTarget | null): 'field' | 'row' | null {
+  for (let n = el as HTMLElement | null; n && n !== document.body; n = n.parentElement) {
+    if (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA' || n.tagName === 'SELECT' || n.isContentEditable || n.getAttribute('role') === 'slider') return 'field';
+    if (n.scrollWidth > n.clientWidth + 1) {
+      const o = getComputedStyle(n).overflowX;
+      if (o === 'auto' || o === 'scroll') return 'row';
+    }
+  }
+  return null;
+}
+
+export type PullStage = 'idle' | 'pull' | 'release' | 'syncing' | 'done' | 'failed' | 'offline';
+const RELEASE = 90;
+const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Direction of the last swipe, so the next page can slide in from that side. */
+let lastSwipe: 1 | -1 | 0 = 0;
+export function takeSwipe(): 1 | -1 | 0 {
+  const d = lastSwipe;
+  lastSwipe = 0;
+  return d;
+}
+
+export function usePageGestures(enabled: boolean, content: RefObject<HTMLElement | null>) {
+  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
+  const { engine } = useReady();
+  const [pull, setPull] = useState(0);
+  const [stage, setStage] = useState<PullStage>('idle');
+  const [doneAt, setDoneAt] = useState<number | null>(null);
+  const stageRef = useRef(stage);
+  stageRef.current = stage;
+  const loc = useRef({ pathname, search });
+  loc.current = { pathname, search };
+
+  // Slide the new page in from the side it came from.
+  useEffect(() => {
+    const d = takeSwipe();
+    const el = content.current;
+    if (!d || !el || reduced()) return;
+    el.animate([{ transform: `translateX(${d * 40}%)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }, [pathname, search, content]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let x0 = 0, y0 = 0, t0 = 0, axis: 'x' | 'y' | null = null, active = false, top = false, dx = 0, py = 0;
+    let own: 'field' | 'row' | null = null;
+    const el = () => content.current;
+    const start = (e: TouchEvent) => {
+      active = false;
+      if (e.touches.length !== 1 || document.querySelector('dialog[open]') || stageRef.current === 'syncing') return;
+      own = owner(e.target);
+      if (own === 'field') return;
+      const p = e.touches[0];
+      x0 = p.clientX; y0 = p.clientY; t0 = performance.now(); axis = null; dx = 0; py = 0;
+      top = window.scrollY <= 0;
+      active = true;
+    };
+    const move = (e: TouchEvent) => {
+      if (!active) return;
+      const p = e.touches[0];
+      const mx = p.clientX - x0, my = p.clientY - y0;
+      if (!axis) {
+        if (Math.abs(mx) < 10 && Math.abs(my) < 10) return;
+        axis = Math.abs(mx) > Math.abs(my) * 1.2 ? 'x' : 'y';
+        if (axis === 'x' && own === 'row') { active = false; return; }
+        if (axis === 'y' && !(top && my > 0)) { active = false; return; }
+      }
+      e.preventDefault();
+      if (axis === 'x') {
+        const has = swipeTarget(loc.current.pathname, loc.current.search, mx < 0 ? 1 : -1);
+        dx = has ? mx : mx * 0.25;
+        const c = el();
+        if (c) { c.style.transition = 'none'; c.style.transform = `translateX(${dx}px)`; }
+      } else {
+        py = Math.max(0, my * 0.5);
+        setPull(py);
+        setStage(py >= RELEASE ? 'release' : 'pull');
+      }
+    };
+    const end = () => {
+      if (!active || !axis) { active = false; return; }
+      active = false;
+      const dt = Math.max(1, performance.now() - t0);
+      if (axis === 'x') {
+        const c = el();
+        const w = window.innerWidth;
+        const dir: 1 | -1 = dx < 0 ? 1 : -1;
+        const to = swipeTarget(loc.current.pathname, loc.current.search, dir);
+        const commit = to && (Math.abs(dx) > w * 0.25 || Math.abs(dx) / dt > 0.5);
+        if (c) {
+          c.style.transition = reduced() ? 'none' : 'transform .22s cubic-bezier(.2,.8,.2,1)';
+          c.style.transform = commit ? `translateX(${-dir * w}px)` : '';
+        }
+        if (commit && to) {
+          const go = () => {
+            if (c) { c.style.transition = 'none'; c.style.transform = ''; }
+            lastSwipe = dir;
+            navigate(to, { replace: TABS.includes(loc.current.pathname as (typeof TABS)[number]) && to.split('?')[0] === loc.current.pathname });
+            window.scrollTo(0, 0);
+          };
+          if (reduced()) go();
+          else setTimeout(go, 200);
+        }
+        return;
+      }
+      if (py >= RELEASE) void runSync();
+      else { setPull(0); setStage('idle'); }
+    };
+    const runSync = async () => {
+      if (!navigator.onLine) {
+        setStage('offline'); setPull(64);
+        setTimeout(() => { setStage('idle'); setPull(0); }, 1500);
+        return;
+      }
+      setStage('syncing'); setPull(64);
+      await engine.sync().catch(() => undefined);
+      const s = engine.getStatus();
+      if (s.state === 'error' || s.state === 'offline') {
+        setStage(s.state === 'offline' ? 'offline' : 'failed');
+        setTimeout(() => { if (stageRef.current === 'failed' || stageRef.current === 'offline') { setStage('idle'); setPull(0); } }, 4000);
+      } else {
+        setDoneAt(s.lastSyncAt ?? Date.now());
+        setStage('done');
+        setTimeout(() => { setStage('idle'); setPull(0); }, 1500);
+      }
+    };
+    window.addEventListener('touchstart', start, { passive: true });
+    window.addEventListener('touchmove', move, { passive: false });
+    window.addEventListener('touchend', end, { passive: true });
+    window.addEventListener('touchcancel', end, { passive: true });
+    return () => {
+      window.removeEventListener('touchstart', start);
+      window.removeEventListener('touchmove', move);
+      window.removeEventListener('touchend', end);
+      window.removeEventListener('touchcancel', end);
+    };
+  }, [enabled, content, engine, navigate]);
+
+  return { pull, stage, doneAt, dismiss: () => { setStage('idle'); setPull(0); } };
+}
