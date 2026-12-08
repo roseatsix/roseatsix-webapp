@@ -1,7 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link as RouterLink } from 'react-router';
-import { Banknote, BookOpen, ChevronRight, CircleCheck, Package, Repeat, Users } from 'lucide-react';
+import { Banknote, BookOpen, ChevronRight, CircleCheck, Link2, Package, Repeat, Users } from 'lucide-react';
 import { useAllEntries, useCategories, useNow, useTasks } from '../../app/data';
 import { SectionTitle, Group, type Icon } from '../../components/ui';
 import type { Link } from '../../domain/types';
@@ -9,6 +9,7 @@ import { fmtDate, fmtDay, fmtMoney, fmtTime } from '../../i18n/format';
 import { entryTitle } from '../journal/entryModel';
 import { useAllTransactions, useFinanceCategories, useSplits, useSubscriptions } from '../money/data';
 import { useInventory } from '../home/data';
+import { LinkPicker } from './LinkPicker';
 
 export interface LinkInfo {
   link: Link;
@@ -76,21 +77,55 @@ export function LinkRow({ info }: { info: LinkInfo }) {
   );
 }
 
-/** "Linked" on a money or home record: the journal entries that link to it. */
-export function Backlinks({ collection, id }: { collection: string; id: string }) {
-  const { t } = useTranslation();
+const keyOf = (l: Link) => `${l.collection}/${l.id}`;
+
+/** Records (journal entries, expenses, items) whose own links point at this one. */
+export function useIncoming(collection: string, id: string): Link[] {
   const entries = useAllEntries();
+  const txs = useAllTransactions();
+  const inv = useInventory();
+  return useMemo(() => {
+    const hit = (links: Link[] | undefined) => !!links?.some((l) => l.collection === collection && l.id === id);
+    return [
+      ...entries.filter((e) => hit(e.data.links)).sort((a, b) => b.data.timestamp - a.data.timestamp).map((e) => ({ collection: 'journalEntries', id: e.id })),
+      ...txs.filter((x) => hit(x.data.links)).map((x) => ({ collection: 'transactions', id: x.id })),
+      ...inv.items.filter((x) => hit(x.data.links)).map((x) => ({ collection: 'items', id: x.id }))
+    ];
+  }, [entries, txs, inv, collection, id]);
+}
+
+/**
+ * "Linked" on a record: its own links and the records that link to it, one list.
+ * With `onChange`, a Link row opens the picker for the record's own links.
+ */
+export function LinkedSection({ collection, id, own = [], onChange, skip = [] }: { collection: string; id: string; own?: Link[]; onChange?: (links: Link[]) => void; skip?: string[] }) {
+  const { t } = useTranslation();
   const info = useLinkInfo();
-  const rows = entries
-    .filter((e) => e.data.links?.some((l) => l.collection === collection && l.id === id))
-    .sort((a, b) => b.data.timestamp - a.data.timestamp)
-    .map((e) => info({ collection: 'journalEntries', id: e.id }))
+  const incoming = useIncoming(collection, id);
+  const [picking, setPicking] = useState(false);
+  const seen = new Set<string>();
+  const rows = [...own, ...incoming]
+    .filter((l) => !skip.includes(l.collection) && !seen.has(keyOf(l)) && !!seen.add(keyOf(l)))
+    .map((l) => info(l))
     .filter((x): x is LinkInfo => !!x);
-  if (rows.length === 0) return null;
+  if (rows.length === 0 && !onChange) return null;
   return (
     <>
       <SectionTitle title={t('journal.linked')} />
-      <Group>{rows.map((r) => <LinkRow key={r.to} info={r} />)}</Group>
+      <Group>
+        {rows.map((r) => <LinkRow key={r.to} info={r} />)}
+        {onChange && (
+          <button type="button" onClick={() => setPicking(true)} className="flex min-h-[60px] w-full items-center gap-3.5 border-0 border-b border-solid border-ln bg-transparent p-0 text-left text-ink last:border-b-0">
+            <span className="flex w-[26px] shrink-0 justify-center text-acc"><Link2 size={22} /></span>
+            <span className="flex-1 text-[16px] font-semibold">{t('link.title')}</span>
+            {own.length > 0 && <span className="tnum text-[15px] font-bold text-mut">{own.length}</span>}
+            <ChevronRight size={20} className="shrink-0 text-mut" />
+          </button>
+        )}
+      </Group>
+      {picking && onChange && (
+        <LinkPicker value={own} exclude={{ collection, id }} onClose={() => setPicking(false)} onDone={(links) => { onChange(links); setPicking(false); }} />
+      )}
     </>
   );
 }

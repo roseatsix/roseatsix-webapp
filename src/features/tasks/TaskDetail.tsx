@@ -22,6 +22,7 @@ import { entryTitle } from '../journal/entryModel';
 import { remindLabel, repeatLabel } from '../reminders/remindLabel';
 import { CheckCircle, progressLabel, useCompleteTask } from './taskParts';
 import { TasksScreen } from './TasksScreen';
+import { LinkedSection } from '../search/links';
 
 /** J08 body: title, Due / Priority / Category / Reminder / Repeat, subtasks, notes, journal links. */
 export function TaskBody({ id, card }: { id: string; card?: boolean }) {
@@ -112,6 +113,7 @@ export function TaskBody({ id, card }: { id: string; card?: boolean }) {
           </Group>
         </>
       )}
+      <LinkedSection collection="tasks" id={id} skip={['journalEntries']} />
       {card && <div className="mt-6 flex gap-2.5">{actions.footer(done)}</div>}
       {actions.overlays}
     </>

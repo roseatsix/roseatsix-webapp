@@ -19,7 +19,7 @@ import { fromInputs, toDateInput, toTimeInput } from '../capture/inputs';
 import { draftFromEntry, emptyDraft, entryTitle, hasContent, saveDraft, type EntryDraft } from './entryModel';
 import { CategoryChips, InputControl, inputText, TagPicker } from './parts';
 import { LinkPicker } from '../search/LinkPicker';
-import { LinkRow, useLinkInfo, type LinkInfo } from '../search/links';
+import { LinkRow, useIncoming, useLinkInfo, type LinkInfo } from '../search/links';
 import { useFiles } from '../../files/FilesProvider';
 import { Photo, PhotoStrip, usePhotoInput } from '../../files/PhotoPicker';
 
@@ -145,6 +145,11 @@ export function EntryBody({ rec }: { rec: LocalRecord<JournalEntry> }) {
   const cat = e.categoryId ? cats.byId.get(e.categoryId) : undefined;
   const task = e.taskId ? tasks.find((x) => x.id === e.taskId) : undefined;
   const linkInfo = useLinkInfo();
+  const incoming = useIncoming('journalEntries', rec.id);
+  const others = [...(e.links ?? []), ...incoming]
+    .filter((l, i, all) => l.id !== e.taskId && all.findIndex((y) => y.collection === l.collection && y.id === l.id) === i)
+    .map((l) => linkInfo(l))
+    .filter((x): x is LinkInfo => !!x);
   const values = useMemo(() => entryValues(e, cat?.data), [e, cat]);
   const title = entryTitle(e, cat?.data);
 
@@ -218,7 +223,7 @@ export function EntryBody({ rec }: { rec: LocalRecord<JournalEntry> }) {
         </Sheet>
       )}
 
-      {(task || e.tags.length > 0 || (e.links ?? []).some((l) => l.id !== e.taskId && linkInfo(l))) && (
+      {(task || e.tags.length > 0 || others.length > 0) && (
         <>
           <SectionTitle title={t('journal.linked')} />
           <Group>
@@ -232,7 +237,7 @@ export function EntryBody({ rec }: { rec: LocalRecord<JournalEntry> }) {
                 <ChevronRight size={20} className="shrink-0 text-mut" />
               </Link>
             )}
-            {(e.links ?? []).filter((l) => l.id !== e.taskId).map((l) => linkInfo(l)).filter((x): x is LinkInfo => !!x).map((x) => <LinkRow key={`${x.link.collection}/${x.link.id}`} info={x} />)}
+            {others.map((x) => <LinkRow key={`${x.link.collection}/${x.link.id}`} info={x} />)}
             {e.tags.length > 0 && <Row icon={Tag} title={e.tags.join(', ')} to={`/tags/${encodeURIComponent(e.tags[0])}`} />}
           </Group>
         </>

@@ -19,7 +19,7 @@ import { toDateInput, fromInputs } from '../capture/inputs';
 import { useAllTransactions, useFinanceCategories, useSubscription, useSubscriptions } from './data';
 import { BigNumber, MoneyCard, shortDate } from './parts';
 import { MethodSheet, useMethodLabel } from './TxPages';
-import { Backlinks } from '../search/links';
+import { LinkedSection } from '../search/links';
 
 const REMIND = [null, 0, 1, 2, 3, 7] as const;
 const CYCLES: Cycle[] = ['weekly', 'monthly', 'yearly', 'custom'];
@@ -239,7 +239,7 @@ export function SubDetail() {
             <div className="rounded-[22px] bg-(--in) px-4 py-3.5 text-[16px] font-semibold whitespace-pre-wrap">{s.note}</div>
           </>
         )}
-        <Backlinks collection="subscriptions" id={rec.id} />
+        <LinkedSection collection="subscriptions" id={rec.id} />
 
         <div className="mt-6 flex gap-2.5">
           {s.status === 'active' && <Button variant="soft" icon={Pause} className="flex-1" onClick={() => void setStatus('paused')}>{t('subs.pause')}</Button>}
