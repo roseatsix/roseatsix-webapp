@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
-import { Check, CircleSmall, HandCoins, Gift, Plus, Receipt, RefreshCw, Trash2, X } from 'lucide-react';
+import { Check, CircleSmall, HandCoins, Gift, Minus, Plus, Receipt, RefreshCw, Trash2, X } from 'lucide-react';
 import { useNow } from '../../app/data';
 import { SubPage } from '../../app/layout';
 import { useReady } from '../../app/session';
 import { useToast } from '../../app/toast';
-import { Button, Group, Empty, fieldInput } from '../../components/ui';
+import { Sheet, SheetHeader } from '../../components/Sheet';
+import { Button, Chip, ChipRow, Group, Empty, fieldInput, IconButton } from '../../components/ui';
 import { newId } from '../../db/ops';
 import type { LocalRecord } from '../../db/types';
 import {
@@ -174,6 +175,11 @@ export function ShoppingRows({ inv, now, max = 4 }: { inv: Inventory; now: numbe
               <CircleSmall size={26} />
             </button>
             <span className="min-w-0 flex-1 truncate text-[16px] font-semibold">{entryName(x, inv)}</span>
+            {(() => {
+              const q = x.kind === 'entry' ? x.rec.data.qty : x.s.qty;
+              const u = x.kind === 'entry' ? x.rec.data.unit : inv.itemById.get(x.s.itemId)?.data.unit ?? 'pcs';
+              return (q !== 1 || u !== 'pcs') && <span className="tnum text-[14px] font-bold whitespace-nowrap text-mut">{`${fmtNumber(q)} ${unitLabel(t, u)}`}</span>;
+            })()}
             <Reason r={id ? reasonOf.get(id) : undefined} />
           </div>
         );
@@ -191,10 +197,18 @@ export function ShoppingPage() {
   const { toBuy, bought, reasonOf } = useToBuy(inv, now);
   const tick = useTick(inv);
   const [text, setText] = useState('');
+  const [editing, setEditing] = useState<ToBuy | null>(null);
   const add = async () => {
     const name = text.trim();
     if (!name) return;
     const match = inv.active.find((it) => it.data.name.toLowerCase() === name.toLowerCase());
+    // Already on the list: one more.
+    const listed = toBuy.find((x): x is Extract<ToBuy, { kind: 'entry' }> => x.kind === 'entry' && (x.rec.data.text.toLowerCase() === name.toLowerCase() || (!!match && x.rec.data.itemId === match.id)));
+    if (listed) {
+      await repo.put<ShoppingEntry>('shoppingList', listed.rec.id, { ...listed.rec.data, qty: listed.rec.data.qty + 1 });
+      setText('');
+      return;
+    }
     await repo.put<ShoppingEntry>('shoppingList', newId(), { text: match?.data.name ?? name, itemId: match?.id ?? null, qty: 1, unit: match?.data.unit ?? 'pcs', done: false, doneAt: null });
     setText('');
   };
@@ -228,11 +242,13 @@ export function ShoppingPage() {
                   <button type="button" aria-label={t('home.tick')} onClick={() => void tick(x)} className="-m-2 flex size-11 shrink-0 items-center justify-center border-0 bg-transparent p-0">
                     <span className="size-7 rounded-full border-2 border-solid border-[color-mix(in_srgb,var(--ink)_25%,transparent)]" />
                   </button>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[16px] font-semibold">{entryName(x, inv)}</span>
-                    <span className="tnum mt-px block truncate text-[13px] text-mut">{sub(x)}</span>
-                  </span>
-                  <Reason r={id ? reasonOf.get(id) : undefined} />
+                  <button type="button" onClick={() => setEditing(x)} className="flex min-h-16 min-w-0 flex-1 items-center gap-3.5 self-stretch border-0 bg-transparent p-0 text-left text-ink">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[16px] font-semibold">{entryName(x, inv)}</span>
+                      <span className="tnum mt-px block truncate text-[13px] text-mut">{sub(x)}</span>
+                    </span>
+                    <Reason r={id ? reasonOf.get(id) : undefined} />
+                  </button>
                   {x.kind === 'entry' && <button type="button" aria-label={t('common.delete')} onClick={() => void repo.remove('shoppingList', x.rec.id)} className="-mr-2 flex size-11 shrink-0 items-center justify-center border-0 bg-transparent p-0 text-mut"><X size={18} /></button>}
                 </div>
               );
@@ -255,6 +271,39 @@ export function ShoppingPage() {
           </>
         )}
       </div>
+      {editing && <QtySheet x={editing} inv={inv} onClose={() => setEditing(null)} />}
     </SubPage>
+  );
+}
+
+const UNITS = ['pcs', 'kg', 'L', 'pack'];
+
+/** How many to buy, and in which unit. Editing a suggestion puts it on the list. */
+function QtySheet({ x, inv, onClose }: { x: ToBuy; inv: Inventory; onClose: () => void }) {
+  const { t } = useTranslation();
+  const { repo } = useReady();
+  const item = inv.itemById.get(x.kind === 'entry' ? x.rec.data.itemId ?? '' : x.s.itemId);
+  const [qty, setQty] = useState(String(x.kind === 'entry' ? x.rec.data.qty : x.s.qty));
+  const [unit, setUnit] = useState(x.kind === 'entry' ? x.rec.data.unit : item?.data.unit ?? 'pcs');
+  const n = Number(qty.replace(',', '.')) || 0;
+  const step = unit === 'kg' || unit === 'L' ? 0.5 : 1;
+  const save = async () => {
+    if (n <= 0) return;
+    if (x.kind === 'entry') await repo.put<ShoppingEntry>('shoppingList', x.rec.id, { ...x.rec.data, qty: n, unit });
+    else await repo.put<ShoppingEntry>('shoppingList', newId(), { text: item?.data.name ?? '', itemId: x.s.itemId, qty: n, unit, done: false, doneAt: null });
+    onClose();
+  };
+  return (
+    <Sheet onClose={onClose} label={t('home.quantity')}>
+      <SheetHeader title={entryName(x, inv)} onClose={onClose} />
+      <div className="flex items-center gap-3">
+        <IconButton icon={Minus} label={t('home.less')} onClick={() => setQty(String(Math.max(step, n - step)))} />
+        <input inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value.replace(/[^\d.,]/g, ''))} aria-label={t('home.quantity')}
+          className="tnum h-14 min-w-0 flex-1 rounded-full border-0 bg-bg text-center text-[26px] font-extrabold text-ink outline-none" />
+        <IconButton icon={Plus} label={t('home.more')} onClick={() => setQty(String(n + step))} />
+      </div>
+      <ChipRow wrap>{UNITS.map((u) => <Chip key={u} small on={unit === u} onClick={() => setUnit(u)}>{t(`home.u_${u}`)}</Chip>)}</ChipRow>
+      <Button size="lg" full icon={Check} disabled={n <= 0} onClick={() => void save()}>{t('common.done')}</Button>
+    </Sheet>
   );
 }
