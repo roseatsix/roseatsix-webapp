@@ -5,7 +5,7 @@ const L = (text: string, confidence = 92): OcrLine => ({ text, confidence });
 
 describe('receipt parsing', () => {
   it('reads amounts in IDR and decimal styles', () => {
-    expect(trailingAmount('Telur 1 kg 29.000')).toEqual({ value: 29000, rest: 'Telur 1 kg' });
+    expect(trailingAmount('Telur 1 kg 29.000')).toMatchObject({ value: 29000, rest: 'Telur 1 kg' });
     expect(trailingAmount('Tissue Rp19,500')?.value).toBe(19500);
     expect(trailingAmount('DISKON -5.000')?.value).toBe(-5000);
     expect(trailingAmount('Coffee 3.50', 2)?.value).toBe(3.5);
@@ -38,6 +38,23 @@ describe('receipt parsing', () => {
     expect(new Date(d.date!).getMonth()).toBe(11);
     expect(d.items.map((i) => [i.name, i.qty, i.price, i.flagged])).toEqual([['Sate ayam', 2, 48000, false], ['Sate kambing', 3, 70000, true]]);
     expect([d.tax, d.service, d.discount, d.total]).toEqual([11800, 5900, 10000, 125700]);
+    expect(addsUp(d)).toBe(true);
+  });
+
+  it('ignores postcodes, phone numbers, ids and counts; fixes misread digits', () => {
+    const d = parseReceipt([
+      L('INDOMARET PURI INDAH'), L('PT INDOMARCO PRISMATAMA'), L('Jl. Puri Indah Raya Blok A1'), L('Jakarta Barat 11610'),
+      L('Telp 021-58301234'), L('NPWP 01.337.994.6-092.000'), L('No. 2312-0045 Kasir: Dewi'), L('08/12/26 19:05'),
+      L('10012345 POCARI SWEAT 500 12.500'), L('ROTI SARI ROTI 16.0O0', 80), L('SUSU UHT 2 x 9.000 18.000'), L('Telur ayam 1kg'),
+      L('29.000'), L('l$#%& 4.000', 40), L('TOTAL ITEM 5'), L('T0TAL 75.500'), L('TUNAI 100.000'), L('KEMBALI 24.500'),
+      L('Call 08123456789'), L('Layanan Konsumen 1500-280'), L('PPN 7.480')
+    ]);
+    expect(d.merchant).toBe('Indomaret Puri Indah');
+    expect(new Date(d.date!)).toEqual(new Date(2026, 11, 8, 19, 5));
+    expect(d.items.map((i) => [i.name, i.qty, i.price, i.flagged])).toEqual([
+      ['Pocari Sweat 500', 1, 12500, false], ['Roti Sari Roti', 1, 16000, true], ['Susu Uht', 2, 18000, false], ['Telur ayam 1kg', 1, 29000, false]
+    ]);
+    expect(d.total).toBe(75500);
     expect(addsUp(d)).toBe(true);
   });
 

@@ -26,7 +26,6 @@ import { BudgetsPage, MonthPage } from './features/money/MonthPages';
 import { TransactionsTable } from './features/money/TransactionsTable';
 import { SubDetail, SubForm } from './features/money/SubPages';
 import { SplitDetail, SplitEditor, SplitsList } from './features/money/SplitPages';
-import { SharedSplit } from './features/money/SharedSplit';
 import { ScanReceipt } from './features/money/ScanPages';
 import { TxDetail, TxForm } from './features/money/TxPages';
 import { WideOnly } from './screens/WideOnly';
@@ -175,10 +174,9 @@ function Gate() {
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/s/:id" element={<PreUnlockAppearance>{() => <SharedSplit />}</PreUnlockAppearance>} />
-        <Route path="*" element={<AuthProvider><Gate /></AuthProvider>} />
-      </Routes>
+      <AuthProvider>
+        <Gate />
+      </AuthProvider>
     </BrowserRouter>
   );
 }

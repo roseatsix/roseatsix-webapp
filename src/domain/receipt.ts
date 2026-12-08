@@ -32,16 +32,41 @@ export interface ReceiptDraft {
 
 export const LOW_CONFIDENCE = 70;
 
-const TOTAL = /\b(grand\s*total|total\s*(belanja|bayar|harga)?|jumlah|amount\s*due|tagihan)\b/i;
+const TOTAL = /\b(grand\s*t[o0]ta[l1i]|t[o0]ta[l1i](\s*(belanja|bayar|harga|tagihan))?|jumlah(\s*bayar)?|amount\s*due|tagihan)\b/i;
+/** "Total item 6", "Jumlah qty" — counts, not money. */
+const COUNT = /\b(t[o0]ta[l1i]|jumlah|jml)\s*(item|qty|barang|brg|pcs)\b/i;
 const SUBTOTAL = /\b(sub\s*-?\s*total|subtotal)\b/i;
 const TAX = /\b(ppn|pb1|pajak|tax|vat)\b/i;
 const SERVICE = /\b(service|servis|layanan|svc)\b/i;
 const DISCOUNT = /\b(disc|diskon|discount|potongan|hemat|promo|voucher)\b/i;
-const SKIP = /\b(tunai|cash|kembali|kembalian|change|bayar|debit|kredit|credit|card|kartu|qris|gopay|ovo|dana|shopeepay|npwp|telp|tel|phone|kasir|cashier|struk|receipt|terima\s*kasih|thank|member|poin|point|items?\s*:|qty\s*:|total\s*item|no\.?\s*\d+|jl|jalan|tgl|tanggal|date|alamat)\b/i;
+const SKIP = new RegExp('\\b(' + [
+  'tunai', 'cash', 'kembali', 'kembalian', 'change', 'bayar', 'pembayaran', 'debit', 'kredit', 'credit', 'card', 'kartu', 'qris', 'gopay', 'ovo', 'dana', 'shopeepay', 'linkaja', 'edc',
+  'npwp', 'telp', 'tlp', 'tel', 'phone', 'hp', 'wa', 'whatsapp', 'fax', 'email', 'www', 'http', 'kode\\s*pos', 'kel', 'kec', 'kab', 'kota', 'prov', 'rt', 'rw', 'blok', 'ruko', 'gedung', 'lt',
+  'jl', 'jln', 'jalan', 'alamat', 'pt', 'cv', 'tbk', 'kasir', 'cashier', 'shift', 'pos', 'terminal', 'station', 'trx', 'ref', 'id', 'no', 'nomor', 'invoice', 'inv', 'order', 'bill', 'meja', 'table',
+  'pax', 'tamu', 'guest', 'waiter', 'server', 'struk', 'receipt', 'mid', 'tid', 'batch', 'appr', 'approval', 'auth', 'sn', 'serial', 'terima\\s*kasih', 'thank', 'member', 'poin', 'point', 'saldo',
+  'balance', 'tgl', 'tanggal', 'date', 'jam', 'time', 'waktu', 'items?\\s*:', 'qty\\s*:'
+].join('|') + ')\\b', 'i');
 const MONEY = /(-?)\s*(?:rp\.?\s*)?(\d{1,3}(?:[.,]\d{3})+|\d+)(?:([.,])(\d{1,2}))?\s*(-?)$/i;
 
+/**
+ * OCR misreads in the price at the end of a line: letters that look like digits ("16.0O0",
+ * "2l.500", "S.000"), a space after the thousands dot ("16. 000"), "Rp" stuck to the number.
+ */
+export function fixAmount(line: string): { text: string; fixed: boolean } {
+  let t = line.replace(/(\d)([.,])\s+(\d{3})(?!\d)/g, '$1$2$3');
+  const m = t.match(/(\S+)\s*$/);
+  if (!m) return { text: t, fixed: false };
+  const tok = m[1];
+  const digits = (tok.match(/\d/g) ?? []).length;
+  if (!/^-?(?:rp\.?)?[\dOoDIl|iSsBZ.,]+-?$/i.test(tok) || digits < 2 || /^[a-z]+$/i.test(tok.replace(/^rp\.?/i, ''))) return { text: t, fixed: false };
+  const body = tok.replace(/^(-?)(rp\.?)?/i, '$1');
+  const fixedBody = body.replace(/[OoD]/g, '0').replace(/[Il|i]/g, '1').replace(/[Ss]/g, '5').replace(/B/g, '8').replace(/Z/g, '2');
+  if (fixedBody === body) return { text: t, fixed: false };
+  return { text: `${t.slice(0, t.length - m[0].length).trimEnd()} ${fixedBody}`.trim(), fixed: true };
+}
+
 /** Number at the end of a line, in whole currency units (decimals kept when the currency has them). */
-export function trailingAmount(line: string, digits = 0): { value: number; rest: string } | null {
+export function trailingAmount(line: string, digits = 0): { value: number; rest: string; grouped: boolean; raw: string } | null {
   const m = line.trim().match(MONEY);
   if (!m) return null;
   const whole = Number(m[2].replace(/[.,]/g, ''));
@@ -53,7 +78,7 @@ export function trailingAmount(line: string, digits = 0): { value: number; rest:
     else value = Number(`${m[2]}${m[4]}`.replace(/[.,]/g, ''));
   }
   const neg = m[1] === '-' || m[5] === '-';
-  return { value: neg ? -value : value, rest: line.trim().slice(0, m.index).trim() };
+  return { value: neg ? -value : value, rest: line.trim().slice(0, m.index).trim(), grouped: /[.,]\d{3}/.test(m[2]), raw: m[2] };
 }
 
 const DATE = /\b(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})\b/;
@@ -96,65 +121,86 @@ function splitQty(rest: string, digits: number): { name: string; qty: number; un
   return { name: rest.trim(), qty: 1, unit: null };
 }
 
-const clean = (s: string) => s.replace(/[|_*~=#]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+const clean = (s: string) => s.replace(/[|_*~=#;]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
 const titleCase = (s: string) => (s === s.toUpperCase() ? s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()) : s);
+const letters = (s: string) => (s.match(/\p{L}/gu) ?? []).length;
+/** Looks like words: a 3+ letter word, and mostly letters. */
+const wordy = (s: string) => /\p{L}{3,}/u.test(s) && letters(s) / Math.max(1, s.replace(/\s/g, '').length) >= 0.5;
+/** Phone numbers, ids, postcodes: no thousands dots and a leading 0, or 7+ digits. */
+const idLike = (a: { raw: string; grouped: boolean }) => !a.grouped && (/^0\d{2,}/.test(a.raw) || a.raw.length >= 7);
 
 export function parseReceipt(raw: OcrLine[], digits = 0): ReceiptDraft {
-  const lines = raw.map((l) => ({ ...l, text: clean(l.text) })).filter((l) => l.text.length > 0);
-  const out: ReceiptDraft = { merchant: '', date: findDate(lines.map((l) => l.text)), items: [], tax: 0, service: 0, discount: 0, total: 0, totalFound: false };
+  const lines = raw
+    .map((l) => {
+      const f = fixAmount(clean(l.text));
+      return { ...l, text: f.text, fixed: f.fixed };
+    })
+    .filter((l) => l.text.length > 0);
+  const texts = lines.map((l) => l.text);
+  const out: ReceiptDraft = { merchant: '', date: findDate(texts), items: [], tax: 0, service: 0, discount: 0, total: 0, totalFound: false };
 
-  // Merchant: first line with letters that isn't an address/phone/date line.
-  const merchantLine = lines.slice(0, 5).find((l) => /[a-z]{3,}/i.test(l.text) && !/\d{4,}|jl\.?|jalan|telp|npwp|www|http/i.test(l.text) && !trailingAmount(l.text));
-  out.merchant = merchantLine ? titleCase(merchantLine.text) : '';
+  // Most receipts print "16.000"; then a bare "13720" (postcode) or "1234567" (id) is not a price.
+  const amounts = lines.map((l) => trailingAmount(l.text, digits));
+  const groupedStyle = amounts.filter((a) => a?.grouped).length >= 2;
+  const priceLike = (a: NonNullable<ReturnType<typeof trailingAmount>>) => !idLike(a) && (a.grouped || !groupedStyle || Math.abs(a.value) < 1000) && Math.abs(a.value) > 0;
 
-  let pendingName: OcrLine | null = null;
+  // Header (shop name, address, phone, date): up to the first date line in the top half, else up to
+  // the first line that reads like an item.
+  const dateAt = lines.findIndex((l, i) => i < lines.length / 2 && (DATE.test(l.text) || DATE_WORD.test(l.text)));
+  const firstItem = lines.findIndex((_l, i) => amounts[i] && priceLike(amounts[i]!) && amounts[i]!.grouped && wordy(amounts[i]!.rest) && !SKIP.test(amounts[i]!.rest) && !TOTAL.test(amounts[i]!.rest));
+  const headerEnd = dateAt >= 0 ? dateAt + 1 : Math.max(0, firstItem);
+
+  const merchantLine = lines.slice(0, Math.max(3, headerEnd)).find((l) => wordy(l.text) && !SKIP.test(l.text) && !/\d{4,}/.test(l.text) && !DATE.test(l.text));
+  out.merchant = merchantLine ? titleCase(merchantLine.text.replace(/[^\p{L}\p{N}&'.\- ]/gu, '').trim()) : '';
+
+  let pendingName: (typeof lines)[number] | null = null;
   let afterTotal = false;
-  for (const l of lines) {
-    const amt = trailingAmount(l.text, digits);
+  lines.forEach((l, i) => {
+    const amt = amounts[i];
+    const header = i < headerEnd;
     if (!amt || (amt.rest === '' && !pendingName)) {
-      // A name on its own line; its price may follow on the next ("5 x 3.200   16.000").
-      if (!amt && /[a-z]{2,}/i.test(l.text) && !SKIP.test(l.text) && !TOTAL.test(l.text) && l !== merchantLine && !DATE.test(l.text)) pendingName = l;
-      continue;
+      // A name on its own line; its price may follow on the next ("2 x 24.000   48.000").
+      if (!header && !afterTotal && !amt && wordy(l.text) && !SKIP.test(l.text) && !TOTAL.test(l.text) && !DATE.test(l.text)) pendingName = l;
+      return;
     }
     const label = amt.rest;
-    if (SUBTOTAL.test(label)) continue;
-    if (TAX.test(label)) { out.tax = Math.abs(amt.value); continue; }
-    if (SERVICE.test(label)) { out.service = Math.abs(amt.value); continue; }
+    // After the total: payment, change, tax info (already in the prices), customer service lines.
+    if (afterTotal || COUNT.test(label) || SUBTOTAL.test(label)) return;
+    if (!priceLike(amt)) return;
+    if (TAX.test(label)) { out.tax = Math.abs(amt.value); return; }
+    if (SERVICE.test(label)) { out.service = Math.abs(amt.value); return; }
     if (TOTAL.test(label)) {
       if (!out.totalFound) { out.total = Math.abs(amt.value); out.totalFound = true; }
       afterTotal = true;
-      continue;
+      return;
     }
-    if (DISCOUNT.test(label) || amt.value < 0) { out.discount += Math.abs(amt.value); continue; }
-    if (afterTotal || SKIP.test(label) || DATE_WORD.test(l.text)) continue;
-    if (DATE.test(label) || /^\d+$/.test(label.replace(/\s/g, ''))) {
-      // "5 x 3.200 16.000" under a name line.
-      const q = label.match(/^(\d{1,3})\s*[xX×@]\s*([\d.,]+)$/);
-      if (q && pendingName) {
-        const unit = trailingAmount(q[2], digits)?.value ?? 0;
-        out.items.push(item(pendingName.text, Number(q[1]), unit, amt.value, Math.min(pendingName.confidence, l.confidence)));
-        pendingName = null;
-      }
-      continue;
+    if (header) return;
+    if (DISCOUNT.test(label) || amt.value < 0) { out.discount += Math.abs(amt.value); return; }
+    if (SKIP.test(label) || DATE.test(label) || DATE_WORD.test(l.text)) return;
+    const qtyOnly = label.match(/^(\d{1,3})\s*[xX×@]\s*((?:rp\.?\s*)?[\d.,]+)$/i);
+    if ((qtyOnly || /^[\d\s]*$/.test(label)) && pendingName) {
+      // "2 x 24.000   48.000" under a name line.
+      const unit = qtyOnly ? (trailingAmount(qtyOnly[2], digits)?.value ?? null) : null;
+      out.items.push(item(pendingName.text, qtyOnly ? Number(qtyOnly[1]) : 1, unit, amt.value, Math.min(pendingName.confidence, l.confidence), l.fixed));
+      pendingName = null;
+      return;
     }
     const q = splitQty(label, digits);
-    if (!/[a-z]{2,}/i.test(q.name) && pendingName) {
-      const pq = label.match(/^(\d{1,3})\s*[xX×@]\s*([\d.,]+)$/);
-      out.items.push(item(pendingName.text, pq ? Number(pq[1]) : 1, pq ? (trailingAmount(pq[2], digits)?.value ?? null) : null, amt.value, Math.min(pendingName.confidence, l.confidence)));
-      pendingName = null;
-      continue;
-    }
-    if (!/[a-z]{2,}/i.test(q.name)) continue;
-    out.items.push(item(q.name, q.qty, q.unit, amt.value, l.confidence));
+    const name = q.name.replace(/^\d{4,}\s+/, '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N})]+$/gu, '');
+    if (!wordy(name)) return;
+    out.items.push(item(name, q.qty, q.unit, amt.value, l.confidence, l.fixed));
     pendingName = null;
-  }
+  });
+  if (out.totalFound) out.items = out.items.filter((x) => x.price <= out.total);
   if (!out.totalFound) out.total = receiptSum(out);
   return out;
 }
 
-function item(name: string, qty: number, unit: number | null, price: number, confidence: number): ReceiptItem {
+function item(name: string, qty: number, unit: number | null, price: number, confidence: number, fixed = false): ReceiptItem {
   const mathOk = unit === null || Math.abs(unit * qty - price) < 1;
-  return { name: titleCase(name.replace(/\s*[xX×]\s*$/, '').trim()), qty: Math.max(1, qty), price, flagged: confidence < LOW_CONFIDENCE || !mathOk };
+  const clean = name.replace(/\s*[xX×]\s*$/, '').trim();
+  const unsure = letters(clean) / Math.max(1, clean.replace(/\s/g, '').length) < 0.7;
+  return { name: titleCase(clean), qty: Math.max(1, qty), price, flagged: confidence < LOW_CONFIDENCE || !mathOk || fixed || unsure };
 }
 
 export const itemsSum = (d: Pick<ReceiptDraft, 'items'>) => d.items.reduce((a, i) => a + i.price, 0);

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { Check, CircleCheck, Image as ImageIcon, PackageMinus, Plus, TriangleAlert, WandSparkles, X, Zap, ZapOff } from 'lucide-react';
+import { Camera as CameraIcon, Check, CircleCheck, Image as ImageIcon, PackageMinus, Plus, TriangleAlert, WandSparkles, X, Zap, ZapOff } from 'lucide-react';
 import { useNow } from '../../app/data';
 import { SubPage, useBack } from '../../app/layout';
 import { useReady } from '../../app/session';
@@ -185,7 +185,7 @@ function ReviewPage({ review: r, setReview, onRetake }: { review: Review; setRev
   const cats = useFinanceCategories();
   const all = useAllTransactions();
   const methodLabel = useMethodLabel();
-  const [sheet, setSheet] = useState<{ kind: 'line'; id: string | null } | { kind: 'merchant' | 'date' | 'method' | 'category' | 'total' | 'tax' | 'service' | 'discount' } | null>(null);
+  const [sheet, setSheet] = useState<{ kind: 'line'; id: string | null } | { kind: 'merchant' | 'date' | 'method' | 'category' | 'total' | 'tax' | 'service' | 'discount' | 'photo' } | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (p: Partial<Review>) => setReview({ ...r, ...p });
   const draft = { items: r.lines.map((l) => ({ name: l.name, qty: l.qty, price: l.total, flagged: !!l.check })), tax: r.tax, service: r.service, discount: r.discount, total: r.total, merchant: r.merchant, date: r.at, totalFound: true };
@@ -225,7 +225,7 @@ function ReviewPage({ review: r, setReview, onRetake }: { review: Review; setRev
 
   const header = (
     <div className="flex items-center gap-4">
-      <button type="button" onClick={onRetake} aria-label={t('scan.retake')} className="h-28 w-[84px] shrink-0 overflow-hidden rounded-[10px] border-0 bg-white p-0 shadow-[0_8px_22px_-10px_rgba(0,0,0,.35)]">
+      <button type="button" onClick={() => setSheet({ kind: 'photo' })} aria-label={t('scan.viewPhoto')} className="h-28 w-[84px] shrink-0 overflow-hidden rounded-[10px] border-0 bg-white p-0 shadow-[0_8px_22px_-10px_rgba(0,0,0,.35)]">
         <img src={r.photo.url} alt="" className="size-full object-cover" />
       </button>
       <div className="min-w-0 flex-1">
@@ -328,6 +328,15 @@ function ReviewPage({ review: r, setReview, onRetake }: { review: Review; setRev
           <input type="time" value={toTimeInput(r.at)} aria-label={t('money.time')} onChange={(e) => e.target.value && set({ at: fromInputs(toDateInput(r.at), e.target.value) })}
             className="tnum h-14 rounded-full border-0 bg-bg px-5 text-[17px] font-semibold text-ink outline-none" />
           <Button size="lg" full icon={Check} onClick={() => setSheet(null)}>{t('common.done')}</Button>
+        </Sheet>
+      )}
+      {sheet?.kind === 'photo' && (
+        <Sheet onClose={() => setSheet(null)} label={t('money.receipt')}>
+          <SheetHeader title={t('money.receipt')} onClose={() => setSheet(null)} />
+          <div className="max-h-[65vh] overflow-auto rounded-[18px] bg-bg">
+            <img src={r.photo.url} alt="" className="block w-full" />
+          </div>
+          <Button variant="soft" size="lg" full icon={CameraIcon} onClick={onRetake}>{t('scan.retake')}</Button>
         </Sheet>
       )}
       {sheet?.kind === 'method' && <MethodSheet value={r.method} options={methods} onPick={(method) => { set({ method }); setSheet(null); }} onClose={() => setSheet(null)} />}

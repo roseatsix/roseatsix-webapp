@@ -99,6 +99,8 @@ export interface SplitShop {
   servicePct: number;
   /** Amount off, spread over people by their item share. */
   discount: number;
+  /** Who paid this shop's bill (default Me). */
+  paidBy?: string;
 }
 export interface Split extends Shared {
   title: string;
@@ -107,8 +109,8 @@ export interface Split extends Shared {
   /** People in this split; 'me' is always there. */
   people: string[];
   shops: SplitShop[];
-  payments: { personId: string; paidAt: number }[];
-  shareId?: string | null;
+  /** Settled transfers: `personId` paid `to` (default Me) back. */
+  payments: { personId: string; to?: string; paidAt: number }[];
   /** Your share, saved as an expense. */
   expenseId?: string | null;
 }
@@ -273,13 +275,62 @@ export function computeSplit(split: Pick<Split, 'people' | 'shops'>, digits = 0)
   return { items: roundTo(items, digits), tax: roundTo(tax, digits), service: roundTo(service, digits), discount: roundTo(discount, digits), total, byPerson, unassigned: roundTo(unassigned, digits) };
 }
 
-/** What others owe you (you paid): everyone but Me who hasn't been marked paid. */
-export function owedToMe(split: Split, digits = 0): number {
-  const r = computeSplit(split, digits);
-  return [...r.byPerson].filter(([p]) => p !== ME && !split.payments.some((x) => x.personId === p)).reduce((s, [, v]) => s + v, 0);
+export interface Transfer {
+  from: string;
+  to: string;
+  amount: number;
+  paid: boolean;
 }
 
-export const isSettled = (split: Split) => split.people.every((p) => p === ME || split.payments.some((x) => x.personId === p));
+export const payerOf = (shop: SplitShop) => shop.paidBy ?? ME;
+
+/**
+ * Who pays whom: each shop's payer is owed that shop's bill, everyone owes their share, and the
+ * balances are settled with the fewest transfers (largest debt to largest credit). Items nobody is
+ * assigned to stay with the shop's payer.
+ */
+export function settle(split: Pick<Split, 'people' | 'shops' | 'payments'>, digits = 0): Transfer[] {
+  const r = computeSplit(split, digits);
+  const credit = new Map<string, number>();
+  for (const shop of split.shops) {
+    const sub = shop.items.reduce((a, i) => a + i.price, 0);
+    if (sub <= 0) continue;
+    const factor = (sub + (sub * (shop.taxPct + shop.servicePct)) / 100 - shop.discount) / sub;
+    const assigned = shop.items.filter((i) => i.people.some((p) => p.share > 0)).reduce((a, i) => a + i.price, 0) * factor;
+    const payer = split.people.includes(payerOf(shop)) ? payerOf(shop) : ME;
+    credit.set(payer, (credit.get(payer) ?? 0) + assigned);
+  }
+  const owed = [...r.byPerson.values()].reduce((a, v) => a + v, 0);
+  const rounded = new Map([...credit].map(([p, v]) => [p, roundTo(v, digits)]));
+  const diff = roundTo(owed - [...rounded.values()].reduce((a, v) => a + v, 0), digits);
+  const first = [...rounded.keys()][0];
+  if (first !== undefined && diff !== 0) rounded.set(first, roundTo(rounded.get(first)! + diff, digits));
+  const net = split.people.map((p) => ({ p, v: roundTo((rounded.get(p) ?? 0) - (r.byPerson.get(p) ?? 0), digits) }));
+  const debtors = net.filter((x) => x.v < 0).map((x) => ({ ...x, v: -x.v })).sort((a, b) => b.v - a.v);
+  const creditors = net.filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
+  const out: Transfer[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < debtors.length && j < creditors.length) {
+    const amount = roundTo(Math.min(debtors[i].v, creditors[j].v), digits);
+    if (amount > 0) {
+      const from = debtors[i].p;
+      const to = creditors[j].p;
+      out.push({ from, to, amount, paid: split.payments.some((x) => x.personId === from && (x.to ?? ME) === to) });
+    }
+    debtors[i].v = roundTo(debtors[i].v - amount, digits);
+    creditors[j].v = roundTo(creditors[j].v - amount, digits);
+    if (debtors[i].v <= 0) i++;
+    if (creditors[j].v <= 0) j++;
+  }
+  return out;
+}
+
+/** Not yet paid back to you. */
+export const owedToMe = (split: Split, digits = 0) => settle(split, digits).filter((x) => x.to === ME && !x.paid).reduce((a, x) => a + x.amount, 0);
+/** You still have to pay back. */
+export const iOwe = (split: Split, digits = 0) => settle(split, digits).filter((x) => x.from === ME && !x.paid).reduce((a, x) => a + x.amount, 0);
+export const isSettled = (split: Split, digits = 0) => computeSplit(split, digits).total > 0 && settle(split, digits).every((x) => x.paid);
 
 /** Fraction digits of a currency (IDR 0, USD 2). */
 export const currencyDigits = (currency: string) => new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;

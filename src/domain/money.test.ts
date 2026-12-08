@@ -113,6 +113,36 @@ describe('bill splitting', () => {
   });
 });
 
+describe('settling up across shops', () => {
+  const eq = (...ids: string[]) => ids.map((personId) => ({ personId, share: 1 }));
+  const base = { title: 'Trip', date: 0, currency: 'IDR', tags: [], links: [] };
+  it('each shop has its own payer; balances become the fewest transfers', async () => {
+    const { settle, iOwe } = await import('./money');
+    const s: Split = { ...base, people: [ME, 'b', 'c'], payments: [], shops: [
+      { id: '1', name: 'Dinner', paidBy: 'b', taxPct: 0, servicePct: 0, discount: 0, items: [{ id: 'x', name: 'Food', qty: 1, price: 90000, people: eq(ME, 'b', 'c') }] },
+      { id: '2', name: 'Coffee', paidBy: ME, taxPct: 0, servicePct: 0, discount: 0, items: [{ id: 'y', name: 'Kopi', qty: 1, price: 30000, people: eq(ME, 'b', 'c') }] }
+    ] };
+    // Me: paid 30k, owes 40k → -10k. b: paid 90k, owes 40k → +50k. c: -40k.
+    expect(settle(s).map((x) => [x.from, x.to, x.amount])).toEqual([['c', 'b', 40000], [ME, 'b', 10000]]);
+    expect(iOwe(s)).toBe(10000);
+    expect(owedToMe(s)).toBe(0);
+    const paid = { ...s, payments: [{ personId: 'c', to: 'b', paidAt: 1 }, { personId: ME, to: 'b', paidAt: 2 }] };
+    expect(isSettled(paid)).toBe(true);
+  });
+
+  it('half shares, people with nothing, unassigned items stay with the payer', async () => {
+    const { settle } = await import('./money');
+    const s: Split = { ...base, people: [ME, 'b', 'z'], payments: [], shops: [
+      { id: '1', name: 'Cafe', taxPct: 0, servicePct: 0, discount: 0, items: [
+        { id: 'x', name: 'Cake', qty: 1, price: 30000, people: [{ personId: ME, share: 1 }, { personId: 'b', share: 0.5 }] },
+        { id: 'y', name: 'Mystery', qty: 1, price: 5000, people: [] }
+      ] }
+    ] };
+    expect(computeSplit(s).byPerson.get('b')).toBe(10000);
+    expect(settle(s).map((x) => [x.from, x.to, x.amount])).toEqual([['b', ME, 10000]]);
+  });
+});
+
 describe('amount input', () => {
   it('reads typed amounts', async () => {
     const { parseAmount } = await import('./money');

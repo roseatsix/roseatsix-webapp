@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Link, useNavigate, useParams } from 'react-router';
-import { Check, ChevronRight, Copy, Link2, Link2Off, Minus, PenLine, Plus, Store, Trash2, Users, X } from 'lucide-react';
+import { ArrowRight, Check, ChevronRight, Copy, ImageDown, Minus, PenLine, Plus, Share2, Store, Trash2, UserMinus, Users, X } from 'lucide-react';
 import { useNow } from '../../app/data';
 import { SubPage } from '../../app/layout';
-import { useReady } from '../../app/session';
+import { useReady, useUser } from '../../app/session';
 import { useSettings } from '../../app/settings';
 import { useToast } from '../../app/toast';
 import { ConfirmDialog, Sheet, SheetHeader } from '../../components/Sheet';
@@ -13,12 +13,11 @@ import { Button, Chip, ChipRow, IconButton, MoreLink, SectionTitle } from '../..
 import { newId } from '../../db/ops';
 import type { LocalRecord } from '../../db/types';
 import { CATEGORY_PALETTE } from '../../domain/types';
-import { computeSplit, currencyDigits, isSettled, ME, owedToMe, parseAmount, type Person, type Split, type SplitItem, type SplitShop, type Transaction } from '../../domain/money';
+import { computeSplit, currencyDigits, iOwe, isSettled, ME, owedToMe, parseAmount, payerOf, settle, type Person, type Split, type SplitItem, type SplitShop, type Transaction } from '../../domain/money';
 import { shareText, snapshotOf } from '../../domain/share';
-import { firestore } from '../../firebase/init';
-import { fmtDay, fmtMoney, fmtNumber } from '../../i18n/format';
+import { fmtDate, fmtDay, fmtMoney, fmtNumber } from '../../i18n/format';
 import { useIsDesktop } from '../../screens/useIsDesktop';
-import { publishShare, revokeShare } from '../../sync/shares';
+import { renderSplitImage } from './splitImage';
 import { usePeople, useSplit, useSplits } from './data';
 import { BigNumber, MoneyCard, shortDate } from './parts';
 
@@ -40,108 +39,153 @@ function useNames() {
   return (id: string) => (id === ME ? t('splits.me') : (people.byId.get(id)?.data.name ?? '?'));
 }
 
-/** Share link and Copy text for a split (M08, Money tab). */
-function useShareActions(rec: LocalRecord<Split> | null | undefined) {
+/** For what others see (photo, text): your first name instead of "Me". */
+function useOutsideNames() {
   const { t } = useTranslation();
-  const { repo, uid } = useReady();
-  const toast = useToast();
   const names = useNames();
+  const user = useUser() as { displayName?: string | null } | null | undefined;
+  const mine = user?.displayName?.trim().split(/\s+/)[0] || t('splits.me');
+  return (id: string) => (id === ME ? mine : names(id));
+}
+
+/** "You pay Budi", "Aisyah pays you", "Aisyah pays Budi". */
+function usePaysLabel() {
+  const { t } = useTranslation();
+  const names = useNames();
+  return (from: string, to: string) => (from === ME ? t('splits.youPay', { to: names(to) }) : to === ME ? t('splits.paysYou', { from: names(from) }) : t('splits.pays', { from: names(from), to: names(to) }));
+}
+
+/** Share photo and Copy text for a split (M08, Money tab). */
+function useShareActions(rec: LocalRecord<Split>) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const names = useOutsideNames();
   const [busy, setBusy] = useState(false);
-  if (!rec) return null;
-  const digits = currencyDigits(rec.data.currency);
-  const copy = async (text: string, done: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      toast({ text: done });
-    } catch {
-      toast({ text: text.slice(0, 80) });
-    }
-  };
+  const s = rec.data;
+  const digits = currencyDigits(s.currency);
+  const money = (n: number) => fmtMoney(n, s.currency);
+  const snap = () => snapshotOf(s, names, digits);
+  const labels = { total: t('splits.total'), paid: t('splits.paid'), paidBy: (name: string) => t('splits.paidBy', { name }), pays: (from: string, to: string) => t('splits.pays', { from, to }) };
   return {
     busy,
-    shared: !!rec.data.shareId,
-    async link() {
+    async photo() {
       if (busy) return;
-      if (!navigator.onLine) return toast({ text: t('sync.offline') });
       setBusy(true);
       try {
-        const snap = snapshotOf(rec.data, names, digits);
-        if (rec.data.shareId) await revokeShare(firestore, rec.data.shareId).catch(() => undefined);
-        const { id, url } = await publishShare(firestore, uid, snap);
-        await repo.put<Split>('splits', rec.id, { ...rec.data, shareId: id });
-        if (navigator.share) await navigator.share({ title: rec.data.title, url }).catch(() => copy(url, t('splits.linkCopied')));
-        else await copy(url, t('splits.linkCopied'));
-      } catch {
-        toast({ text: t('splits.linkFailed') });
+        const blob = await renderSplitImage(snap(), {
+          ...labels, date: fmtDate(s.date, { day: 'numeric', month: 'long', year: 'numeric' }), settle: t('splits.settleUp'), shares: t('splits.shares'),
+          tax: t('splits.tax'), service: t('splits.service'), discount: t('splits.discount'), nobody: t('splits.nobody')
+        }, money, fmtNumber);
+        const file = new File([blob], `${(s.title || 'split').replace(/[^\p{L}\p{N}]+/gu, '-')}.png`, { type: 'image/png' });
+        if (navigator.canShare?.({ files: [file] })) {
+          await navigator.share({ files: [file], title: s.title }).catch(() => undefined);
+        } else {
+          const url = URL.createObjectURL(file);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = file.name;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 10_000);
+          toast({ text: t('splits.photoSaved') });
+        }
       } finally {
         setBusy(false);
       }
     },
-    async revoke() {
-      if (!rec.data.shareId) return;
+    async text() {
+      const txt = shareText(snap(), money, labels);
       try {
-        await revokeShare(firestore, rec.data.shareId);
-        await repo.put<Split>('splits', rec.id, { ...rec.data, shareId: null });
-        toast({ text: t('splits.revoked') });
+        await navigator.clipboard.writeText(txt);
+        toast({ text: t('splits.textCopied') });
       } catch {
-        toast({ text: t('splits.linkFailed') });
+        toast({ text: txt.slice(0, 80) });
       }
-    },
-    text() {
-      const snap = snapshotOf(rec.data, names, digits);
-      void copy(shareText(snap, (n) => fmtMoney(n, rec.data.currency), { total: t('splits.total'), paid: t('splits.paid'), me: t('splits.me') }), t('splits.textCopied'));
     }
   };
 }
 
 function ShareButtons({ rec, compact }: { rec: LocalRecord<Split>; compact?: boolean }) {
   const { t } = useTranslation();
-  const share = useShareActions(rec)!;
+  const share = useShareActions(rec);
+  const canShare = typeof navigator !== 'undefined' && !!navigator.share;
   return (
     <div className="flex flex-wrap gap-2.5">
-      <Button icon={Link2} disabled={share.busy} className={compact ? 'h-12' : 'flex-1'} onClick={() => void share.link()}>{t('splits.shareLink')}</Button>
-      <Button variant="soft" icon={Copy} className={`${compact ? 'h-12 bg-bg' : 'flex-1'}`} onClick={share.text}>{t('splits.copyText')}</Button>
-      {rec.data.shareId && !compact && <Button variant="soft" icon={Link2Off} className="flex-1" onClick={() => void share.revoke()}>{t('splits.revoke')}</Button>}
+      <Button icon={canShare ? Share2 : ImageDown} disabled={share.busy} className={compact ? 'h-12' : 'flex-1'} onClick={() => void share.photo()}>{t('splits.sharePhoto')}</Button>
+      <Button variant="soft" icon={Copy} className={`${compact ? 'h-12 bg-bg' : 'flex-1'}`} onClick={() => void share.text()}>{t('splits.copyText')}</Button>
     </div>
   );
 }
 
-/** Who owes you: tap a person to mark paid / not paid. */
-function PeopleList({ rec }: { rec: LocalRecord<Split> }) {
+/** Each person's share of the bill. */
+function SharesList({ rec }: { rec: LocalRecord<Split> }) {
   const { t } = useTranslation();
-  const { repo } = useReady();
   const names = useNames();
   const s = rec.data;
   const r = computeSplit(s, currencyDigits(s.currency));
-  const toggle = (p: string) => {
-    const paid = s.payments.some((x) => x.personId === p);
-    void repo.put<Split>('splits', rec.id, { ...s, payments: paid ? s.payments.filter((x) => x.personId !== p) : [...s.payments, { personId: p, paidAt: Date.now() }] });
-  };
   return (
     <section className="rounded-[26px] bg-(--in) px-[18px] py-1.5">
       {s.people.map((p) => {
-        const paid = p === ME || s.payments.some((x) => x.personId === p);
-        const body = (
-          <>
+        const paidShops = s.shops.filter((sh) => payerOf(sh) === p && sh.items.length > 0);
+        return (
+          <div key={p} className="flex min-h-16 items-center gap-3.5 border-0 border-b border-solid border-ln last:border-b-0">
             <Avatar id={p} name={names(p)} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[16px] font-semibold">{names(p)}</span>
-              <span className={`tnum mt-px block text-[13px] ${paid ? 'text-ok' : 'text-mut'}`}>{t(paid ? 'splits.paid' : 'splits.notPaid')}</span>
+              {paidShops.length > 0 && <span className="mt-px block truncate text-[13px] text-mut">{t('splits.paidFor', { shops: paidShops.map((x) => x.name || t('splits.shop')).join(', ') })}</span>}
             </span>
-            <span className={`tnum text-[15px] font-bold whitespace-nowrap ${paid ? 'text-ok' : ''}`}>{p === ME ? t('splits.yourShare') : fmtMoney(r.byPerson.get(p) ?? 0, s.currency)}</span>
-          </>
-        );
-        const cls = 'flex min-h-16 w-full items-center gap-3.5 border-0 border-b border-solid border-ln bg-transparent p-0 text-left text-ink last:border-b-0';
-        return p === ME ? <div key={p} className={cls}>{body}</div> : (
-          <button key={p} type="button" aria-pressed={paid} onClick={() => toggle(p)} className={cls}>{body}</button>
+            <span className="tnum text-[15px] font-bold whitespace-nowrap">{fmtMoney(r.byPerson.get(p) ?? 0, s.currency)}</span>
+          </div>
         );
       })}
     </section>
   );
 }
 
-const shopSub = (t: TFunction, shop: SplitShop) =>
-  [t('splits.itemsN', { count: shop.items.length }), shop.taxPct || shop.servicePct ? t('splits.taxService') : ''].filter(Boolean).join(', ');
+/** Who pays whom: tap a transfer to mark it paid / not paid. */
+function SettleList({ rec }: { rec: LocalRecord<Split> }) {
+  const { t } = useTranslation();
+  const { repo } = useReady();
+  const names = useNames();
+  const pays = usePaysLabel();
+  const s = rec.data;
+  const transfers = settle(s, currencyDigits(s.currency));
+  const toggle = (from: string, to: string, paid: boolean) => {
+    const same = (x: Split['payments'][number]) => x.personId === from && (x.to ?? ME) === to;
+    void repo.put<Split>('splits', rec.id, { ...s, payments: paid ? s.payments.filter((x) => !same(x)) : [...s.payments, { personId: from, to, paidAt: Date.now() }] });
+  };
+  if (transfers.length === 0) return <p className="m-0 py-3 text-[15px] font-bold text-mut">{t('splits.nothingToSettle')}</p>;
+  return (
+    <section className="rounded-[26px] bg-(--in) px-[18px] py-1.5">
+      {transfers.map((x) => (
+        <button key={`${x.from}>${x.to}`} type="button" aria-pressed={x.paid} onClick={() => toggle(x.from, x.to, x.paid)}
+          className="flex min-h-16 w-full items-center gap-2.5 border-0 border-b border-solid border-ln bg-transparent p-0 text-left text-ink last:border-b-0">
+          <Avatar id={x.from} name={names(x.from)} size={34} />
+          <ArrowRight size={18} className="shrink-0 text-mut" />
+          <Avatar id={x.to} name={names(x.to)} size={34} />
+          <span className="min-w-0 flex-1 pl-1">
+            <span className="block truncate text-[16px] font-semibold">{pays(x.from, x.to)}</span>
+            <span className={`tnum mt-px inline-flex items-center gap-1 text-[13px] ${x.paid ? 'text-ok' : 'text-mut'}`}>{x.paid && <Check size={14} />}{t(x.paid ? 'splits.paid' : 'splits.notPaid')}</span>
+          </span>
+          <span className={`tnum text-[15px] font-bold whitespace-nowrap ${x.paid ? 'text-ok' : ''}`}>{fmtMoney(x.amount, s.currency)}</span>
+        </button>
+      ))}
+    </section>
+  );
+}
+
+/** "owed to you" or "you owe" for the split. */
+function Balance({ s }: { s: Split }) {
+  const { t } = useTranslation();
+  const digits = currencyDigits(s.currency);
+  const owed = owedToMe(s, digits);
+  const owe = iOwe(s, digits);
+  return owe > 0 && owed === 0
+    ? <BigNumber value={fmtMoney(owe, s.currency)} sub={t('splits.youOwe')} />
+    : <BigNumber value={fmtMoney(owed, s.currency)} sub={t('splits.owedToYou')} />;
+}
+
+const shopSub = (t: TFunction, shop: SplitShop, names: (id: string) => string) =>
+  [t('splits.paidBy', { name: names(payerOf(shop)) }), t('splits.itemsN', { count: shop.items.length }), shop.taxPct || shop.servicePct ? t('splits.taxService') : ''].filter(Boolean).join(' · ');
 
 /** Money tab, Splits segment: the latest open split, its shops and people. */
 export function SplitsPane() {
@@ -161,13 +205,14 @@ export function SplitsPane() {
   const s = cur.data;
   const digits = currencyDigits(s.currency);
   const r = computeSplit(s, digits);
+  const transfers = settle(s, digits);
   const card = (
     <MoneyCard>
       <Link to={`/money/splits/${cur.id}`} className="text-ink no-underline">
         <div className="text-[17px] font-bold">{s.title}</div>
         <div className="mt-0.5 text-[14px] text-mut">{t('splits.meta', { date: shortDate(s.date), shops: t('splits.shopsN', { count: s.shops.length }), people: t('splits.peopleN', { count: s.people.length }) })}</div>
       </Link>
-      <BigNumber value={fmtMoney(owedToMe(s, digits), s.currency)} sub={t('splits.owedToYou')} />
+      <Balance s={s} />
       <ShareButtons rec={cur} compact />
     </MoneyCard>
   );
@@ -182,7 +227,7 @@ export function SplitsPane() {
             <span className="flex w-[26px] shrink-0 justify-center text-acc"><Store size={22} /></span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[16px] font-semibold">{shop.name}</span>
-              <span className="tnum mt-px block truncate text-[13px] text-mut">{shopSub(t, shop)}</span>
+              <span className="tnum mt-px block truncate text-[13px] text-mut">{shopSub(t, shop, names)}</span>
             </span>
             <span className="tnum text-[15px] font-bold whitespace-nowrap">{fmtMoney(Math.round(total * 10 ** digits) / 10 ** digits, s.currency)}</span>
           </Link>
@@ -190,15 +235,16 @@ export function SplitsPane() {
       })}
       <SectionTitle title={t('splits.people')} />
       {s.people.map((p) => {
-        const paid = p === ME || s.payments.some((x) => x.personId === p);
+        const owes = transfers.some((x) => x.from === p && !x.paid);
+        const gets = transfers.some((x) => x.to === p && !x.paid);
         return (
           <div key={p} className="flex min-h-16 items-center gap-3.5 border-0 border-b border-solid border-ln last:border-b-0">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--acc)_16%,var(--card))] text-[16px] font-extrabold text-acc">{names(p).charAt(0).toUpperCase()}</span>
             <span className="flex-1 truncate text-[16px] font-semibold">{names(p)}</span>
             <span className="tnum text-[15px] font-bold">{fmtMoney(r.byPerson.get(p) ?? 0, s.currency)}</span>
-            <span className={`inline-flex w-[78px] items-center justify-end gap-[5px] text-[13.5px] font-bold ${p === ME ? 'text-mut' : paid ? 'text-ok' : 'text-warn'}`}>
-              {p !== ME && paid && <Check size={16} />}
-              {p === ME ? t('splits.you') : t(paid ? 'splits.paid' : 'splits.owes')}
+            <span className={`inline-flex w-[92px] items-center justify-end gap-[5px] text-[13.5px] font-bold ${owes ? 'text-warn' : gets ? 'text-acc' : 'text-ok'}`}>
+              {!owes && !gets && <Check size={16} />}
+              {t(owes ? 'splits.owes' : gets ? 'splits.getsBack' : 'splits.settledUp')}
             </span>
           </div>
         );
@@ -231,7 +277,11 @@ export function SplitsList() {
         <span className="block truncate text-[16px] font-semibold">{s.data.title}</span>
         <span className="tnum mt-px block truncate text-[13px] text-mut">{`${shortDate(s.data.date)} · ${t('splits.peopleN', { count: s.data.people.length })}`}</span>
       </span>
-      {!done && <span className="tnum text-[15px] font-bold whitespace-nowrap">{fmtMoney(owedToMe(s.data, currencyDigits(s.data.currency)), s.data.currency)}</span>}
+      {!done && (() => {
+        const d = currencyDigits(s.data.currency);
+        const owe = iOwe(s.data, d);
+        return <span className={`tnum text-[15px] font-bold whitespace-nowrap ${owe > 0 ? 'text-warn' : ''}`}>{fmtMoney(owe > 0 ? -owe : owedToMe(s.data, d), s.data.currency)}</span>;
+      })()}
       <ChevronRight size={20} className="shrink-0 text-mut" />
     </Link>
   );
@@ -289,7 +339,6 @@ export function SplitDetail() {
         onConfirm={() => {
           setSheet(null);
           void (async () => {
-            if (s.shareId) await revokeShare(firestore, s.shareId).catch(() => undefined);
             await repo.remove('splits', rec.id);
             navigate('/money/splits', { replace: true });
           })();
@@ -304,8 +353,10 @@ export function SplitDetail() {
           <AssignMatrix rec={rec} />
           <div className="rounded-[30px] bg-card p-[26px] [--in:var(--bg)]">
             {head}
-            <SectionTitle title={t('splits.whoOwes')} />
-            <PeopleList rec={rec} />
+            <SectionTitle title={t('splits.settleUp')} />
+            <SettleList rec={rec} />
+            <SectionTitle title={t('splits.shares')} />
+            <SharesList rec={rec} />
             <div className="mt-5"><ShareButtons rec={rec} /></div>
           </div>
         </div>
@@ -316,8 +367,10 @@ export function SplitDetail() {
   return (
     <SubPage title={s.title} back="/money?seg=split" actions={actions}>
       {head}
-      <SectionTitle title={t('splits.whoOwes')} />
-      <PeopleList rec={rec} />
+      <SectionTitle title={t('splits.settleUp')} />
+      <SettleList rec={rec} />
+      <SectionTitle title={t('splits.shares')} />
+      <SharesList rec={rec} />
       <SectionTitle title={t('splits.items')} action={<MoreLink to={`/money/splits/${rec.id}/assign`}>{t('splits.assign')}</MoreLink>} />
       <section className="rounded-[26px] bg-(--in) px-[18px] py-1.5">
         {s.shops.flatMap((shop) => shop.items).map((it) => (
@@ -325,7 +378,7 @@ export function SplitDetail() {
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[16px] font-semibold">{it.qty > 1 ? `${it.name} × ${it.qty}` : it.name}</span>
               <span className="mt-px block truncate text-[13px] text-mut">
-                {it.people.length === 0 ? t('splits.nobody') : it.people.length === s.people.length && s.people.length > 2 ? t('splits.everyone') : it.people.map((p) => names(p.personId)).join(', ')}
+                {it.people.length === 0 ? t('splits.nobody') : it.people.length === s.people.length && s.people.length > 2 ? t('splits.everyone') : it.people.map((p) => (p.share === 1 ? names(p.personId) : `${names(p.personId)} × ${fmtNumber(p.share)}`)).join(', ')}
               </span>
             </span>
             <span className="tnum text-[15px] font-bold">{fmtNumber(it.price)}</span>
@@ -426,7 +479,7 @@ export function SplitEditor() {
       void repo.get<Split>('splits', id).then((r) => r && !r.deleted && setS(r.data));
       return;
     }
-    setS({ title: '', date: Date.now(), currency: settings.currency || 'IDR', people: [ME], shops: [emptyShop()], payments: [], tags: [], links: [], shareId: null, expenseId: null });
+    setS({ title: '', date: Date.now(), currency: settings.currency || 'IDR', people: [ME], shops: [emptyShop()], payments: [], tags: [], links: [], expenseId: null });
     setSheet({ kind: 'shop', shopId: '' });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, repo]);
@@ -477,7 +530,7 @@ export function SplitEditor() {
       <div className="max-w-[640px]">
         <ChipRow>
           {s.people.map((p) => <Chip key={p} on={!!selItem?.it.people.some((x) => x.personId === p)} onClick={() => tapPerson(p)}>{names(p)}</Chip>)}
-          <Chip icon={Plus} onClick={() => setSheet({ kind: 'person' })}>{t('splits.addPerson')}</Chip>
+          <Chip icon={Users} onClick={() => setSheet({ kind: 'person' })}>{t('splits.people')}</Chip>
         </ChipRow>
         <div className="mt-3 mb-1 text-[14px] font-semibold text-mut">{t('splits.tapHint')}</div>
 
@@ -485,8 +538,10 @@ export function SplitEditor() {
           <div key={shop.id}>
             <button type="button" onClick={() => setSheet({ kind: 'shop', shopId: shop.id })}
               className="mt-5 mb-1.5 flex min-h-11 w-full items-center gap-2 border-0 bg-transparent p-0 text-left text-ink">
-              <h2 className="m-0 min-w-0 flex-1 truncate text-[21px] font-extrabold tracking-[-0.02em]">{shop.name || t('splits.shop')}</h2>
-              <span className="text-[15px] font-bold text-mut">{[t('splits.taxPct', { n: shop.taxPct }), t('splits.servicePct', { n: shop.servicePct })].join(' · ')}</span>
+              <span className="min-w-0 flex-1">
+                <h2 className="m-0 truncate text-[21px] font-extrabold tracking-[-0.02em]">{shop.name || t('splits.shop')}</h2>
+                <span className="block truncate text-[14px] font-bold text-mut">{[t('splits.paidBy', { name: names(payerOf(shop)) }), shop.taxPct ? t('splits.taxPct', { n: shop.taxPct }) : '', shop.servicePct ? t('splits.servicePct', { n: shop.servicePct }) : ''].filter(Boolean).join(' · ')}</span>
+              </span>
               <PenLine size={18} className="shrink-0 text-mut" />
             </button>
             {shop.items.map((it) => {
@@ -500,9 +555,9 @@ export function SplitEditor() {
                   </button>
                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                     {it.people.length === 0 && <span className="text-[14px] font-bold text-warn">{t('splits.nobody')}</span>}
-                    {it.people.map((x) => <span key={x.personId} className={tag}>{names(x.personId)}{!equal && <span className="text-mut">{`× ${x.share}`}</span>}</span>)}
+                    {it.people.map((x) => <span key={x.personId} className={tag}>{names(x.personId)}{!equal && <span className="text-mut">{`× ${fmtNumber(x.share)}`}</span>}</span>)}
                     <span className="flex-1" />
-                    {it.people.length > 1 && (
+                    {it.people.length > 0 && (
                       <button type="button" onClick={() => setSheet({ kind: 'shares', shopId: shop.id, itemId: it.id })} className="min-h-11 border-0 bg-transparent px-1 text-[14px] font-extrabold text-acc">
                         {t(equal ? 'splits.equal' : 'splits.custom')}
                       </button>
@@ -523,12 +578,17 @@ export function SplitEditor() {
       </div>
 
       {sheet?.kind === 'person' && (
-        <PersonSheet have={s.people} people={people.list} onClose={() => setSheet(null)}
-          onPick={(p) => { upd({ people: [...s.people, p] }); setSheet(null); }} />
+        <PersonSheet have={s.people} people={people.list} names={names} onClose={() => setSheet(null)}
+          onPick={(p) => upd({ people: [...s.people, p] })}
+          onRemove={(p) => upd({
+            people: s.people.filter((x) => x !== p),
+            shops: s.shops.map((sh) => ({ ...sh, paidBy: payerOf(sh) === p ? ME : sh.paidBy, items: sh.items.map((it) => ({ ...it, people: it.people.filter((x) => x.personId !== p) })) })),
+            payments: s.payments.filter((x) => x.personId !== p && x.to !== p)
+          })} />
       )}
       {sheet?.kind === 'shop' && sheet.shopId && (() => {
         const shop = s.shops.find((x) => x.id === sheet.shopId);
-        return shop ? <ShopSheet shop={shop} digits={digits} currency={s.currency} canRemove={s.shops.length > 1} onClose={() => setSheet(null)}
+        return shop ? <ShopSheet shop={shop} people={s.people} names={names} digits={digits} currency={s.currency} canRemove={s.shops.length > 1} onClose={() => setSheet(null)}
           onSave={(sh) => { updShop(shop.id, () => sh); setSheet(null); }}
           onRemove={() => { upd({ shops: s.shops.filter((x) => x.id !== shop.id) }); setSheet(null); }} /> : null;
       })()}
@@ -537,7 +597,7 @@ export function SplitEditor() {
           onSave={(it) => {
             if (sheet.itemId) updItem(sheet.shopId, sheet.itemId, () => it);
             else {
-              updShop(sheet.shopId, (sh) => ({ ...sh, items: [...sh.items, { ...it, people: s.people.map((p) => ({ personId: p, share: 1 })) }] }));
+              updShop(sheet.shopId, (sh) => ({ ...sh, items: [...sh.items, { ...it, people: [] }] }));
               setSel(it.id);
             }
             setSheet(null);
@@ -546,13 +606,13 @@ export function SplitEditor() {
       )}
       {sheet?.kind === 'shares' && (() => {
         const it = s.shops.find((x) => x.id === sheet.shopId)?.items.find((x) => x.id === sheet.itemId);
-        return it ? <SharesSheet item={it} names={names} onClose={() => setSheet(null)} onSave={(peopleShares) => { updItem(sheet.shopId, it.id, (x) => ({ ...x, people: peopleShares })); setSheet(null); }} /> : null;
+        return it ? <SharesSheet item={it} people={s.people} names={names} onClose={() => setSheet(null)} onSave={(peopleShares) => { updItem(sheet.shopId, it.id, (x) => ({ ...x, people: peopleShares })); setSheet(null); }} /> : null;
       })()}
     </SubPage>
   );
 }
 
-function PersonSheet({ have, people, onPick, onClose }: { have: string[]; people: LocalRecord<Person>[]; onPick: (id: string) => void; onClose: () => void }) {
+function PersonSheet({ have, people, names, onPick, onRemove, onClose }: { have: string[]; people: LocalRecord<Person>[]; names: (id: string) => string; onPick: (id: string) => void; onRemove: (id: string) => void; onClose: () => void }) {
   const { t } = useTranslation();
   const { repo } = useReady();
   const [name, setName] = useState('');
@@ -560,32 +620,44 @@ function PersonSheet({ have, people, onPick, onClose }: { have: string[]; people
   const add = async () => {
     const n = name.trim();
     if (!n) return;
+    setName('');
     const same = people.find((p) => p.data.name.toLowerCase() === n.toLowerCase());
-    if (same) return onPick(same.id);
+    if (same) return have.includes(same.id) ? undefined : onPick(same.id);
     const id = newId();
     await repo.put<Person>('people', id, { name: n, payInfo: '' });
     onPick(id);
   };
   return (
-    <Sheet onClose={onClose} label={t('splits.addPerson')}>
-      <SheetHeader title={t('splits.addPerson')} onClose={onClose} />
-      {left.length > 0 && <ChipRow wrap>{left.map((p) => <Chip key={p.id} onClick={() => onPick(p.id)}>{p.data.name}</Chip>)}</ChipRow>}
+    <Sheet onClose={onClose} label={t('splits.people')}>
+      <SheetHeader title={t('splits.people')} onClose={onClose} />
+      <section className="rounded-[26px] bg-bg px-[18px] py-1">
+        {have.map((p) => (
+          <div key={p} className="flex min-h-14 items-center gap-3 border-0 border-b border-solid border-ln last:border-b-0">
+            <Avatar id={p} name={names(p)} size={34} />
+            <span className="flex-1 truncate text-[16px] font-semibold">{names(p)}</span>
+            {p !== ME && <IconButton icon={UserMinus} size={20} label={t('splits.removePerson', { name: names(p) })} className="text-mut" onClick={() => onRemove(p)} />}
+          </div>
+        ))}
+      </section>
+      {left.length > 0 && <ChipRow wrap>{left.map((p) => <Chip key={p.id} icon={Plus} onClick={() => onPick(p.id)}>{p.data.name}</Chip>)}</ChipRow>}
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); void add(); }}>
-        <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder={t('splits.name')} aria-label={t('splits.name')}
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('splits.name')} aria-label={t('splits.name')}
           className="h-[52px] min-w-0 flex-1 rounded-full border-0 bg-bg px-5 text-[17px] font-semibold text-ink outline-none" />
-        <Button type="submit" disabled={!name.trim()}>{t('common.add')}</Button>
+        <Button type="submit" icon={Plus} disabled={!name.trim()}>{t('common.add')}</Button>
       </form>
+      <Button size="lg" full icon={Check} onClick={onClose}>{t('common.done')}</Button>
     </Sheet>
   );
 }
 
 const pctField = 'tnum w-20 rounded-full border-0 bg-card px-3 py-2 text-right text-[17px] font-bold text-ink outline-none';
-function ShopSheet({ shop, digits, currency, canRemove, onSave, onRemove, onClose }: { shop: SplitShop; digits: number; currency: string; canRemove: boolean; onSave: (s: SplitShop) => void; onRemove: () => void; onClose: () => void }) {
+function ShopSheet({ shop, people, names, digits, currency, canRemove, onSave, onRemove, onClose }: { shop: SplitShop; people: string[]; names: (id: string) => string; digits: number; currency: string; canRemove: boolean; onSave: (s: SplitShop) => void; onRemove: () => void; onClose: () => void }) {
   const { t } = useTranslation();
   const [name, setName] = useState(shop.name);
   const [tax, setTax] = useState(shop.taxPct ? String(shop.taxPct) : '');
   const [service, setService] = useState(shop.servicePct ? String(shop.servicePct) : '');
   const [discount, setDiscount] = useState(shop.discount ? fmtNumber(shop.discount) : '');
+  const [paidBy, setPaidBy] = useState(people.includes(payerOf(shop)) ? payerOf(shop) : ME);
   const pct = (v: string) => Math.min(100, Math.max(0, Number(v.replace(',', '.')) || 0));
   const line = 'flex min-h-14 items-center gap-3 rounded-[22px] bg-bg px-5';
   return (
@@ -593,6 +665,10 @@ function ShopSheet({ shop, digits, currency, canRemove, onSave, onRemove, onClos
       <SheetHeader title={t('splits.shop')} onClose={onClose} />
       <input autoFocus={!shop.name} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('splits.shopName')} aria-label={t('splits.shopName')}
         className="h-14 rounded-full border-0 bg-bg px-5 text-[17px] font-semibold text-ink outline-none" />
+      <div>
+        <div className="mb-2 text-[14px] font-bold text-mut">{t('splits.whoPaid')}</div>
+        <ChipRow wrap>{people.map((p) => <Chip key={p} small on={paidBy === p} onClick={() => setPaidBy(p)}>{names(p)}</Chip>)}</ChipRow>
+      </div>
       <label className={line}><span className="flex-1 text-[16px] font-semibold">{t('splits.tax')}</span><input inputMode="decimal" value={tax} onChange={(e) => setTax(e.target.value)} placeholder="0" className={pctField} /><span className="font-bold text-mut">%</span></label>
       <label className={line}><span className="flex-1 text-[16px] font-semibold">{t('splits.service')}</span><input inputMode="decimal" value={service} onChange={(e) => setService(e.target.value)} placeholder="0" className={pctField} /><span className="font-bold text-mut">%</span></label>
       <label className={line}><span className="flex-1 text-[16px] font-semibold">{t('splits.discount')}</span>
@@ -600,7 +676,7 @@ function ShopSheet({ shop, digits, currency, canRemove, onSave, onRemove, onClos
       </label>
       <div className="flex gap-2.5">
         {canRemove && <Button variant="danger" icon={X} onClick={onRemove}>{t('common.remove')}</Button>}
-        <Button size="lg" className="flex-1" icon={Check} onClick={() => onSave({ ...shop, name: name.trim(), taxPct: pct(tax), servicePct: pct(service), discount: parseAmount(discount, digits) })}>{t('common.done')}</Button>
+        <Button size="lg" className="flex-1" icon={Check} onClick={() => onSave({ ...shop, name: name.trim(), paidBy, taxPct: pct(tax), servicePct: pct(service), discount: parseAmount(discount, digits) })}>{t('common.done')}</Button>
       </div>
     </Sheet>
   );
@@ -635,9 +711,11 @@ function ItemSheet({ item, digits, currency, onSave, onRemove, onClose }: { item
   );
 }
 
-function SharesSheet({ item, names, onSave, onClose }: { item: SplitItem; names: (id: string) => string; onSave: (p: SplitItem['people']) => void; onClose: () => void }) {
+/** Shares per person for one item: half steps, 0 = not on this item. */
+function SharesSheet({ item, people, names, onSave, onClose }: { item: SplitItem; people: string[]; names: (id: string) => string; onSave: (p: SplitItem['people']) => void; onClose: () => void }) {
   const { t } = useTranslation();
-  const [shares, setShares] = useState(item.people);
+  const [shares, setShares] = useState(() => people.map((p) => ({ personId: p, share: item.people.find((x) => x.personId === p)?.share ?? 0 })));
+  const step = (i: number, d: number) => setShares(shares.map((y, j) => (j === i ? { ...y, share: Math.min(20, Math.max(0, y.share + d)) } : y)));
   return (
     <Sheet onClose={onClose} label={t('splits.shares')}>
       <SheetHeader title={item.name} onClose={onClose} />
@@ -645,16 +723,16 @@ function SharesSheet({ item, names, onSave, onClose }: { item: SplitItem; names:
         {shares.map((x, i) => (
           <div key={x.personId} className="flex min-h-16 items-center gap-3 border-0 border-b border-solid border-ln last:border-b-0">
             <Avatar id={x.personId} name={names(x.personId)} size={34} />
-            <span className="flex-1 truncate text-[16px] font-semibold">{names(x.personId)}</span>
-            <IconButton icon={Minus} size={18} label={t('splits.less', { name: names(x.personId) })} className={x.share <= 1 ? 'invisible' : ''} onClick={() => setShares(shares.map((y, j) => (j === i ? { ...y, share: Math.max(1, y.share - 1) } : y)))} />
-            <span className="tnum w-8 text-center text-[17px] font-extrabold">{x.share}</span>
-            <IconButton icon={Plus} size={18} label={t('splits.more', { name: names(x.personId) })} onClick={() => setShares(shares.map((y, j) => (j === i ? { ...y, share: Math.min(20, y.share + 1) } : y)))} />
+            <span className={`flex-1 truncate text-[16px] font-semibold ${x.share === 0 ? 'text-mut' : ''}`}>{names(x.personId)}</span>
+            <IconButton icon={Minus} size={18} label={t('splits.less', { name: names(x.personId) })} className={x.share <= 0 ? 'invisible' : ''} onClick={() => step(i, -0.5)} />
+            <span className="tnum w-10 text-center text-[17px] font-extrabold">{fmtNumber(x.share)}</span>
+            <IconButton icon={Plus} size={18} label={t('splits.more', { name: names(x.personId) })} onClick={() => step(i, 0.5)} />
           </div>
         ))}
       </section>
       <div className="flex gap-2.5">
-        <Button variant="soft" className="flex-1" onClick={() => setShares(shares.map((y) => ({ ...y, share: 1 })))}>{t('splits.equal')}</Button>
-        <Button size="lg" className="flex-1" icon={Check} onClick={() => onSave(shares)}>{t('common.done')}</Button>
+        <Button variant="soft" className="flex-1" onClick={() => setShares(shares.map((y) => ({ ...y, share: y.share > 0 ? 1 : 0 })))}>{t('splits.equal')}</Button>
+        <Button size="lg" className="flex-1" icon={Check} onClick={() => onSave(shares.filter((y) => y.share > 0))}>{t('common.done')}</Button>
       </div>
     </Sheet>
   );
