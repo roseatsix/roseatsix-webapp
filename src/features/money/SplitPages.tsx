@@ -20,6 +20,7 @@ import { useIsDesktop } from '../../screens/useIsDesktop';
 import { renderSplitImage } from './splitImage';
 import { usePeople, useSplit, useSplits } from './data';
 import { BigNumber, MoneyCard, shortDate } from './parts';
+import { Backlinks } from '../search/links';
 
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 const avatarColour = (id: string) => (id === ME ? '#E0527A' : CATEGORY_PALETTE[hash(id) % CATEGORY_PALETTE.length]);
@@ -334,6 +335,7 @@ export function SplitDetail() {
           <div className="rounded-[30px] bg-card p-[26px] [--in:var(--bg)]">
             {head}
             <WhoOwes rec={rec} />
+            <Backlinks collection="splits" id={rec.id} />
             <div className="mt-5"><ShareButtons rec={rec} /></div>
           </div>
         </div>
@@ -346,6 +348,7 @@ export function SplitDetail() {
       {head}
       <WhoOwes rec={rec} />
       <ShopsList rec={rec} />
+      <Backlinks collection="splits" id={rec.id} />
       <div className="mt-6"><ShareButtons rec={rec} /></div>
       {sheets}
     </SubPage>

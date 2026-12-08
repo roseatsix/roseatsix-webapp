@@ -25,6 +25,7 @@ import { addPurchase, ItemPickerSheet, PurchaseSheet, type Purchase } from '../h
 import type { Batch } from '../../domain/inventory';
 import { unitLabel } from '../home/parts';
 import { moneyIcon } from './icons';
+import { Backlinks } from '../search/links';
 
 /** Label of a stored method: built-in ids are translated, the user's own names shown as typed. */
 export function useMethodLabel() {
@@ -348,6 +349,7 @@ export function TxBody({ rec }: { rec: LocalRecord<Transaction> }) {
           {x.note || t('money.addNote')}
         </button>
       )}
+      <Backlinks collection="transactions" id={rec.id} />
     </div>
   );
 }

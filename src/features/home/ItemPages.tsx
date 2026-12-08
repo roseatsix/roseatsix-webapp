@@ -28,6 +28,7 @@ import { ITEM_ICON_CHOICES, homeIcon } from './icons';
 import { printLabel } from './labels';
 import { ExpiryBadge, ItemRow, itemIcon, unitLabel, useExpiryLabel } from './parts';
 import { PlacePicker } from './PlacePages';
+import { Backlinks } from '../search/links';
 
 const UNITS = ['pcs', 'kg', 'L', 'pack'];
 const REPLACE = [null, 30, 90, 180, 365];
@@ -321,6 +322,7 @@ export function ItemBody({ rec, inv }: { rec: LocalRecord<Item>; inv: Inventory 
         </>
       )}
 
+      <Backlinks collection="items" id={rec.id} />
       {sheet?.kind === 'batch' && <BatchSheet item={rec} inv={inv} batch={sheet.id ? batches.find((b) => b.id === sheet.id) ?? null : null} onClose={() => setSheet(null)} />}
     </div>
   );

@@ -6,19 +6,31 @@ import { Sheet, SheetHeader } from '../../components/Sheet';
 import { Button, Chip, ChipRow, Group, SectionTitle } from '../../components/ui';
 import { isOverdue } from '../../domain/tasks';
 import type { Link } from '../../domain/types';
+import type { ModuleId } from '../../db/types';
+import { moduleOn, useSettings } from '../../app/settings';
+import { useAllTransactions, useSplits, useSubscriptions } from '../money/data';
+import { useInventory } from '../home/data';
+import { useLinkInfo, type LinkInfo } from './links';
 import { fmtDay, fmtTime } from '../../i18n/format';
 import { entryTitle } from '../journal/entryModel';
 import { CheckCircle } from '../tasks/taskParts';
 
-type Mod = 'all' | 'journal' | 'tasks';
+type Mod = 'all' | 'journal' | 'tasks' | 'money' | 'home';
+const CHIP_MODULE: Record<string, ModuleId> = { journal: 'journal', tasks: 'journal', money: 'money', home: 'home' };
 
-/** LK01: pick records to link (journal entries and tasks; later modules greyed). */
+/** LK01: pick records to link (journal entries, tasks, money and home; vault and notes greyed until built). */
 export function LinkPicker({ value, exclude, onDone, onClose, start = 'all' }: { value: Link[]; exclude?: Link; onDone: (links: Link[]) => void; onClose: () => void; start?: Mod }) {
   const { t } = useTranslation();
   const now = useNow();
   const entries = useAllEntries();
   const tasks = useTasks();
   const cats = useCategories();
+  const txs = useAllTransactions();
+  const splits = useSplits();
+  const subs = useSubscriptions();
+  const inv = useInventory();
+  const info = useLinkInfo();
+  const { settings } = useSettings();
   const [q, setQ] = useState('');
   const [mod, setMod] = useState<Mod>(start);
   const [sel, setSel] = useState<Link[]>(value);
@@ -29,7 +41,7 @@ export function LinkPicker({ value, exclude, onDone, onClose, start = 'all' }: {
 
   const groups = useMemo(() => {
     const out: { title: string; rows: { link: Link; title: string; sub: string }[] }[] = [];
-    if (mod !== 'journal')
+    if ((mod === 'all' || mod === 'tasks') && moduleOn(settings, 'journal'))
       out.push({
         title: t('nav.tasks'),
         rows: tasks
@@ -43,7 +55,7 @@ export function LinkPicker({ value, exclude, onDone, onClose, start = 'all' }: {
             sub: isOverdue(x.data, now) ? t('tasks.overdue') : x.data.dueAt !== null ? t('search.due', { day: `${fmtDay(t, x.data.dueAt, now).toLowerCase()}${x.data.allDay ? '' : ` ${fmtTime(x.data.dueAt)}`}` }) : t('cal.task')
           }))
       });
-    if (mod !== 'tasks')
+    if ((mod === 'all' || mod === 'journal') && moduleOn(settings, 'journal'))
       out.push({
         title: t('nav.journal'),
         rows: [...entries]
@@ -53,9 +65,22 @@ export function LinkPicker({ value, exclude, onDone, onClose, start = 'all' }: {
           .slice(0, 60)
           .map(({ e, title }) => ({ link: { collection: 'journalEntries', id: e.id }, title, sub: `${fmtDay(t, e.data.timestamp, now)}, ${fmtTime(e.data.timestamp)}` }))
       });
+    const rowsOf = (links: Link[]) =>
+      links.map((l) => info(l)).filter((x): x is LinkInfo => !!x && match(`${x.title} ${x.sub}`)).slice(0, 60).map((x) => ({ link: x.link, title: x.title, sub: x.sub }));
+    if ((mod === 'all' || mod === 'money') && moduleOn(settings, 'money'))
+      out.push({
+        title: t('nav.money'),
+        rows: rowsOf([
+          ...txs.map((x) => ({ collection: 'transactions', id: x.id })),
+          ...splits.map((x) => ({ collection: 'splits', id: x.id })),
+          ...subs.map((x) => ({ collection: 'subscriptions', id: x.id }))
+        ])
+      });
+    if ((mod === 'all' || mod === 'home') && moduleOn(settings, 'home'))
+      out.push({ title: t('nav.home'), rows: rowsOf(inv.items.map((x) => ({ collection: 'items', id: x.id }))) });
     return out.map((g) => ({ ...g, rows: g.rows.filter((r) => !exclude || key(r.link) !== key(exclude)) })).filter((g) => g.rows.length);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mod, q, tasks, entries, cats, now, t, sel]);
+  }, [mod, q, tasks, entries, cats, now, t, sel, txs, splits, subs, inv, info, settings]);
 
   return (
     <Sheet onClose={onClose} label={t('link.title')}>
@@ -66,9 +91,11 @@ export function LinkPicker({ value, exclude, onDone, onClose, start = 'all' }: {
           className="min-w-0 flex-1 border-0 bg-transparent p-0 text-[17px] font-semibold text-ink outline-none" />
       </label>
       <ChipRow>
-        {(['all', 'journal', 'tasks', 'money', 'home', 'vault', 'notes'] as const).map((m) => (
-          <Chip key={m} small on={mod === m} disabled={m !== 'all' && m !== 'journal' && m !== 'tasks'} onClick={() => setMod(m as Mod)}>{t(`search.m_${m}`)}</Chip>
-        ))}
+        {(['all', 'journal', 'tasks', 'money', 'home', 'vault', 'notes'] as const)
+          .filter((m) => !CHIP_MODULE[m] || moduleOn(settings, CHIP_MODULE[m]))
+          .map((m) => (
+            <Chip key={m} small on={mod === m} disabled={m === 'vault' || m === 'notes'} onClick={() => setMod(m as Mod)}>{t(`search.m_${m}`)}</Chip>
+          ))}
       </ChipRow>
       <div className="-mx-1 max-h-[46vh] overflow-y-auto px-1 [--in:var(--bg)]">
         {groups.map((g, i) => (

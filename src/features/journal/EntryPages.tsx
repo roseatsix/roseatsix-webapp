@@ -19,6 +19,7 @@ import { fromInputs, toDateInput, toTimeInput } from '../capture/inputs';
 import { draftFromEntry, emptyDraft, entryTitle, hasContent, saveDraft, type EntryDraft } from './entryModel';
 import { CategoryChips, InputControl, inputText, TagPicker } from './parts';
 import { LinkPicker } from '../search/LinkPicker';
+import { LinkRow, useLinkInfo, type LinkInfo } from '../search/links';
 import { useFiles } from '../../files/FilesProvider';
 import { Photo, PhotoStrip, usePhotoInput } from '../../files/PhotoPicker';
 
@@ -33,7 +34,6 @@ export function EntryForm() {
   const toast = useToast();
   const now = useNow();
   const cats = useCategories();
-  const tasks = useTasks();
   const [d, setD] = useState<EntryDraft>(() => (!id && takeDraft()) || { ...emptyDraft(params.get('cat')), at: params.get('at') ? Number(params.get('at')) : null });
   const [sheet, setSheet] = useState<'tags' | 'task' | null>(null);
   const [busy, setBusy] = useState(false);
@@ -54,7 +54,7 @@ export function EntryForm() {
   const set = (p: Partial<EntryDraft>) => setD((cur) => ({ ...cur, ...p }));
   const cat = d.catId ? cats.byId.get(d.catId) : undefined;
   const at = d.at ?? now;
-  const task = d.taskId ? tasks.find((x) => x.id === d.taskId) : undefined;
+  const linkInfo = useLinkInfo();
   const photo = usePhotoInput((p) => setD((cur) => ({ ...cur, photos: [...cur.photos, ...p] })));
 
   const save = async () => {
@@ -107,7 +107,10 @@ export function EntryForm() {
       <SectionTitle title={t('common.more')} />
       <Group>
         <Row icon={Tag} title={t('capture.tags')} sub={d.tags.join(', ') || undefined} chevron onClick={() => setSheet('tags')} />
-        <Row icon={LinkIcon} title={t('capture.linkTask')} sub={[task?.data.title, d.links.filter((l) => l.id !== d.taskId).length ? t('link.more', { n: d.links.filter((l) => l.id !== d.taskId).length }) : ''].filter(Boolean).join(', ') || undefined} chevron onClick={() => setSheet('task')} />
+        <Row icon={LinkIcon} title={t('link.title')} sub={(() => {
+          const all = [...(d.taskId ? [{ collection: 'tasks', id: d.taskId }] : []), ...d.links.filter((l) => l.id !== d.taskId)].map((l) => linkInfo(l)?.title).filter(Boolean);
+          return all.length ? [all[0], all.length > 1 ? t('link.more', { n: all.length - 1 }) : ''].filter(Boolean).join(', ') : undefined;
+        })()} chevron onClick={() => setSheet('task')} />
         <Row icon={Image} title={t('capture.photo')} sub={d.photos.length ? fmtNumber(d.photos.length) : undefined} chevron onClick={photo.open} />
       </Group>
       {photo.input}
@@ -121,7 +124,7 @@ export function EntryForm() {
         </Sheet>
       )}
       {sheet === 'task' && (
-        <LinkPicker start="tasks" exclude={id ? { collection: 'journalEntries', id } : undefined} onClose={() => setSheet(null)}
+        <LinkPicker exclude={id ? { collection: 'journalEntries', id } : undefined} onClose={() => setSheet(null)}
           value={[...(d.taskId ? [{ collection: 'tasks', id: d.taskId }] : []), ...d.links.filter((l) => l.id !== d.taskId)]}
           onDone={(links) => { set({ taskId: links.find((l) => l.collection === 'tasks')?.id ?? null, links }); setSheet(null); }} />
       )}
@@ -141,6 +144,7 @@ export function EntryBody({ rec }: { rec: LocalRecord<JournalEntry> }) {
   const e = rec.data;
   const cat = e.categoryId ? cats.byId.get(e.categoryId) : undefined;
   const task = e.taskId ? tasks.find((x) => x.id === e.taskId) : undefined;
+  const linkInfo = useLinkInfo();
   const values = useMemo(() => entryValues(e, cat?.data), [e, cat]);
   const title = entryTitle(e, cat?.data);
 
@@ -214,7 +218,7 @@ export function EntryBody({ rec }: { rec: LocalRecord<JournalEntry> }) {
         </Sheet>
       )}
 
-      {(task || e.tags.length > 0) && (
+      {(task || e.tags.length > 0 || (e.links ?? []).some((l) => l.id !== e.taskId && linkInfo(l))) && (
         <>
           <SectionTitle title={t('journal.linked')} />
           <Group>
@@ -228,6 +232,7 @@ export function EntryBody({ rec }: { rec: LocalRecord<JournalEntry> }) {
                 <ChevronRight size={20} className="shrink-0 text-mut" />
               </Link>
             )}
+            {(e.links ?? []).filter((l) => l.id !== e.taskId).map((l) => linkInfo(l)).filter((x): x is LinkInfo => !!x).map((x) => <LinkRow key={`${x.link.collection}/${x.link.id}`} info={x} />)}
             {e.tags.length > 0 && <Row icon={Tag} title={e.tags.join(', ')} to={`/tags/${encodeURIComponent(e.tags[0])}`} />}
           </Group>
         </>
