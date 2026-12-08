@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { resolveLang, type Lang } from '../i18n';
 import i18n from '../i18n';
-import type { LocalRecord, SettingsData, TodayCardId } from '../db/types';
+import type { LocalRecord, ModuleId, SettingsData, TodayCardId } from '../db/types';
 import { DEFAULT_NIGHT_THEME, DEFAULT_THEME, themeBySlug, type ThemeInfo } from '../theme/themes';
 import type { Repo } from '../db/repo';
 
@@ -99,6 +99,14 @@ export function PreUnlockAppearance({ children }: { children: (theme: ThemeInfo)
   const { theme } = useApplyAppearance(ui);
   return <>{children(theme)}</>;
 }
+
+/** Modules not built yet: greyed in Modules settings, always off. */
+export const LATER_MODULES: ModuleId[] = ['vault'];
+export const moduleOn = (s: SettingsData, id: ModuleId) => !LATER_MODULES.includes(id) && s.modules?.[id] !== false;
+/** The module each bottom tab belongs to (Today always shows). */
+export const TAB_MODULE: Record<string, ModuleId | null> = { '/': null, '/journal': 'journal', '/money': 'money', '/home': 'home', '/tools': 'tools' };
+/** Today cards that belong to a module. */
+export const CARD_MODULE: Partial<Record<TodayCardId, ModuleId>> = { spending: 'money', needsAttention: 'home' };
 
 export const TODAY_CARD_IDS: TodayCardId[] = ['nextUp', 'habits', 'daySummary', 'spending', 'needsAttention'];
 /** Phase 4+ cards: listed in Today cards settings, greyed, never shown on Today yet. */

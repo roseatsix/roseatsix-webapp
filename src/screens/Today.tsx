@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router';
 import { CalendarCheck, CalendarDays, Check, ChevronRight, CircleSmall, Flame, Repeat1 } from 'lucide-react';
 import { useCategories, useEntriesBetween, useEvents, useGoogleEvents, useHabits, useNow, useTasks } from '../app/data';
 import { TabPage } from '../app/layout';
-import { todayCardsOf, useSettings } from '../app/settings';
+import { CARD_MODULE, moduleOn, todayCardsOf, useSettings } from '../app/settings';
 import { iconByName } from '../components/iconNames';
 import { MoreLink, SectionTitle, Stat } from '../components/ui';
 import { dayKey, endOfDay, startOfDay } from '../domain/dates';
@@ -220,7 +220,7 @@ export function Today() {
   const now = useNow();
   const wide = useIsDesktop();
   const { settings } = useSettings();
-  const cards = todayCardsOf(settings).filter((c) => c.on);
+  const cards = todayCardsOf(settings).filter((c) => c.on && (!CARD_MODULE[c.id] || moduleOn(settings, CARD_MODULE[c.id]!)));
   const render = (id: string) =>
     id === 'nextUp' ? <NextUp now={now} /> : id === 'habits' ? <HabitsStrip now={now} /> : id === 'spending' ? <SpendingCard now={now} /> : id === 'needsAttention' ? <AttentionCard now={now} /> : <TodaySummary now={now} />;
   const subtitle = fmtDate(now, { weekday: 'long', day: 'numeric', month: 'long' });

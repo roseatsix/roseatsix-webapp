@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useReady } from './session';
+import { moduleOn, TAB_MODULE, useSettings } from './settings';
 
 /**
  * Phone gestures on tab pages (design/CHANGES.md):
@@ -23,8 +24,8 @@ function viewUrl(tab: string, i: number): string {
 }
 
 /** Where a swipe goes from this page: dir 1 = next (swipe left), -1 = previous. */
-export function swipeTarget(pathname: string, search: string, dir: 1 | -1): string | null {
-  const tab = TABS.indexOf(pathname as (typeof TABS)[number]);
+export function swipeTarget(pathname: string, search: string, dir: 1 | -1, tabs: readonly string[] = TABS): string | null {
+  const tab = tabs.indexOf(pathname);
   if (tab < 0) return null;
   const v = VIEWS[pathname];
   if (v) {
@@ -33,8 +34,8 @@ export function swipeTarget(pathname: string, search: string, dir: 1 | -1): stri
     if (next >= 0 && next < v.list.length) return viewUrl(pathname, next);
   }
   const t = tab + dir;
-  if (t < 0 || t >= TABS.length) return null;
-  const to = TABS[t];
+  if (t < 0 || t >= tabs.length) return null;
+  const to = tabs[t];
   // Entering the previous tab lands on its last view, so swiping back and forth is one strip.
   return dir === 1 ? to : viewUrl(to, (VIEWS[to]?.list.length ?? 1) - 1);
 }
@@ -88,8 +89,9 @@ export function usePageGestures(enabled: boolean, content: RefObject<HTMLElement
   const [doneAt, setDoneAt] = useState<number | null>(null);
   const stageRef = useRef(stage);
   stageRef.current = stage;
-  const loc = useRef({ pathname, search });
-  loc.current = { pathname, search };
+  const { settings } = useSettings();
+  const loc = useRef({ pathname, search, tabs: TABS as readonly string[] });
+  loc.current = { pathname, search, tabs: TABS.filter((x) => !TAB_MODULE[x] || moduleOn(settings, TAB_MODULE[x]!)) };
 
   // After a swipe: keep the scroll position, and slide the new view in from the side it came from.
   useLayoutEffect(() => {
@@ -144,7 +146,7 @@ export function usePageGestures(enabled: boolean, content: RefObject<HTMLElement
       }
       e.preventDefault();
       if (axis === 'x') {
-        const has = swipeTarget(loc.current.pathname, loc.current.search, mx < 0 ? 1 : -1);
+        const has = swipeTarget(loc.current.pathname, loc.current.search, mx < 0 ? 1 : -1, loc.current.tabs);
         dx = has ? mx : mx * 0.25;
         const c = el();
         const next = c ? movers(c, isView(has)) : [];
@@ -164,7 +166,7 @@ export function usePageGestures(enabled: boolean, content: RefObject<HTMLElement
         const c = el();
         const w = window.innerWidth;
         const dir: 1 | -1 = dx < 0 ? 1 : -1;
-        const to = swipeTarget(loc.current.pathname, loc.current.search, dir);
+        const to = swipeTarget(loc.current.pathname, loc.current.search, dir, loc.current.tabs);
         const commit = to && (Math.abs(dx) > w * 0.25 || Math.abs(dx) / dt > 0.5);
         place(commit ? -dir * w : 0, true);
         if (commit && to) {

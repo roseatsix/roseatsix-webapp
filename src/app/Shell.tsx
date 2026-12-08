@@ -6,6 +6,7 @@ import { BookOpen, House, Plus, Settings as Gear, Sun, Wallet, Wrench } from 'lu
 import { AppIcon } from '../components/Garden';
 import { useCapture } from '../features/capture/CaptureProvider';
 import { Kbd } from './layout';
+import { moduleOn, TAB_MODULE, useSettings } from './settings';
 
 const TABS = [
   { to: '/', key: 'nav.today', Icon: Sun },
@@ -40,6 +41,8 @@ export function Shell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const onTab = TAB_ROUTES.has(pathname);
+  const { settings } = useSettings();
+  const tabs = TABS.filter(({ to }) => !TAB_MODULE[to] || moduleOn(settings, TAB_MODULE[to]!));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -74,7 +77,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <Kbd k="N" onAccent />
         </button>
         <nav aria-label={t('nav.main')} className="flex flex-col gap-1.5">
-          {TABS.map(({ to, key, Icon }) => (
+          {tabs.map(({ to, key, Icon }) => (
             <NavLink key={to} to={to} end={to === '/'}
               className={({ isActive }) => `nv ${isActive ? 'on' : ''} flex h-[52px] items-center gap-3.5 rounded-full px-[18px] text-[16px] font-bold no-underline`}>
               <Icon size={22} />
@@ -99,7 +102,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </button>
           <nav aria-label={t('nav.main')}
             className="fixed inset-x-0 bottom-0 z-40 flex border-t border-ln bg-[color-mix(in_srgb,var(--card)_90%,transparent)] px-2.5 pt-2 pb-[max(22px,env(safe-area-inset-bottom))] backdrop-blur-[22px] lg:hidden">
-            {TABS.map(({ to, key, Icon }) => (
+            {tabs.map(({ to, key, Icon }) => (
               <NavLink key={to} to={to} end={to === '/'}
                 className={({ isActive }) => `tb ${isActive ? 'on' : ''} flex flex-1 flex-col items-center gap-[3px] text-[11.5px] font-bold no-underline`}>
                 <span className="ti flex h-[34px] w-[60px] items-center justify-center rounded-full"><Icon size={24} /></span>

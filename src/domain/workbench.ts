@@ -152,7 +152,7 @@ export function parseNumber(raw: string): number | null {
   let neg = false;
   if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
   if (s.startsWith('-')) { neg = !neg; s = s.slice(1); }
-  s = s.replace(/^rp\.?/i, '').replace(/%$/, '');
+  s = s.replace(/^rp\.?/i, '').replace(/%$/, '').replace(/[.,]-$/, '');
   if (!/^[\d.,]+$/.test(s) || !/\d/.test(s)) return null;
   const dot = s.lastIndexOf('.'), comma = s.lastIndexOf(',');
   let norm: string;
@@ -170,6 +170,30 @@ export function parseNumber(raw: string): number | null {
   const n = Number(norm);
   if (!Number.isFinite(n)) return null;
   return neg ? -n : n;
+}
+
+/** "-" (or a dash) stands for an empty amount in many reports; it counts as a value. */
+const PLACEHOLDER = /^[-–—]$/;
+
+/** A piece that runs across a divider with a single space near it is two values (e.g. "Persediaan 6"). */
+type Piece = { start: number; end: number; text: string; lo: number; hi: number };
+function splitAtDividers(segs: { start: number; end: number; text: string }[], div: number[]): Piece[] {
+  const out: Piece[] = [];
+  for (const s of segs) {
+    // lo/hi: the columns this piece may go to (a piece cut off at a divider stays on its side).
+    let cur: Piece = { ...s, lo: 0, hi: div.length };
+    for (const [di, d] of div.entries()) {
+      if (d <= cur.start || d >= cur.end) continue;
+      let cut = -1;
+      for (let k = 0; k <= 3 && cut < 0; k++)
+        for (const pos of [d - 1 - k, d - 1 + k]) if (pos > cur.start && pos < cur.end && cur.text[pos - cur.start] === ' ') { cut = pos; break; }
+      if (cut < 0) continue;
+      out.push({ start: cur.start, end: cut, text: cur.text.slice(0, cut - cur.start), lo: cur.lo, hi: di });
+      cur = { start: cut + 1, end: cur.end, text: cur.text.slice(cut + 1 - cur.start), lo: di + 1, hi: cur.hi };
+    }
+    out.push(cur);
+  }
+  return out;
 }
 
 const DATEISH = /^\d{1,4}[./-]\d{1,2}[./-]\d{1,4}$|^\d{1,2} \p{L}{3,} \d{2,4}$/u;
@@ -221,12 +245,26 @@ export function convertText(def: ConvertDef, text: string): ConvertResult {
     const row = cols.map(() => '');
     let ok = cols.length > 0;
     let filled = 0;
-    for (const s of segments(clean)) {
-      const i = cols.findIndex((_, k) => { const [a, b] = zone(k); return s.start >= a && s.end <= b; });
-      if (i < 0 || row[i]) { ok = false; break; }
+    for (const s of splitAtDividers(segments(clean), div)) {
+      // The column the value overlaps most (values often start a little before or after their label).
+      let i = -1, best = -Infinity;
+      cols.forEach((_, k) => {
+        if (k < s.lo || k > s.hi) return;
+        const [a, b] = zone(k);
+        const o = Math.min(s.end, b) - Math.max(s.start, a);
+        if (o > best) { best = o; i = k; }
+      });
+      if (i < 0) { ok = false; break; }
       const c = cols[i];
-      if (c.type === 'number' && parseNumber(s.text) === null) { ok = false; break; }
-      if (c.type === 'date' && !DATEISH.test(s.text)) { ok = false; break; }
+      const dash = PLACEHOLDER.test(s.text);
+      if (c.type === 'number' && !dash && parseNumber(s.text) === null) { ok = false; break; }
+      if (c.type === 'date' && !dash && !DATEISH.test(s.text)) { ok = false; break; }
+      if (row[i]) {
+        // Two pieces of text in one column (double space inside a description) join; numbers and dates can't.
+        if (c.type !== 'text') { ok = false; break; }
+        row[i] += ` ${s.text}`;
+        continue;
+      }
       row[i] = s.text;
       filled++;
     }

@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { useCategories } from '../../app/data';
 import { TabPage, SubPage } from '../../app/layout';
-import { useSettings, LATER_CARDS, todayCardsOf } from '../../app/settings';
+import { useSettings, CARD_MODULE, LATER_CARDS, LATER_MODULES, moduleOn, todayCardsOf } from '../../app/settings';
 import { useReady } from '../../app/session';
 import { useSyncStatus } from '../../app/useSync';
 import { ConfirmDialog } from '../../components/Sheet';
@@ -132,7 +132,8 @@ export function TodayCardsPage() {
       <Group>
         <ReorderList items={cards} keyOf={(c) => c.id} onChange={save}>
           {(c, grip) => {
-            const later = LATER_CARDS.includes(c.id);
+            const mod = CARD_MODULE[c.id];
+            const later = LATER_CARDS.includes(c.id) || (!!mod && !moduleOn(settings, mod));
             return (
               <div className={`flex min-h-16 items-center gap-3.5 border-0 border-b border-solid border-ln ${later ? 'later' : ''}`}>
                 {grip}
@@ -180,16 +181,20 @@ const MODULES: { id: ModuleId; icon: typeof BookOpen; key: string }[] = [
   { id: 'vault', icon: FileLock, key: 'settings.mod_vault' }
 ];
 
-/** ST03: modules on or off. Only Journal and tasks exists so far; the rest are greyed. */
+/** ST03: modules on or off; an off module leaves the tabs, Today, quick capture and search. Vault is greyed until it's built. */
 export function ModulesPage() {
   const { t } = useTranslation();
+  const { settings, update } = useSettings();
   return (
     <SubPage title={t('settings.modules')} back="/settings">
       <Group>
-        {MODULES.map((m) => (
-          <Row key={m.id} icon={m.icon} title={t(m.key)} className={m.id === 'journal' ? '' : 'later'}
-            right={<Switch on={m.id === 'journal'} disabled={m.id !== 'journal'} label={t(m.key)} onChange={() => {}} />} />
-        ))}
+        {MODULES.map((m) => {
+          const later = LATER_MODULES.includes(m.id);
+          return (
+            <Row key={m.id} icon={m.icon} title={t(m.key)} className={later ? 'later' : ''}
+              right={<Switch on={moduleOn(settings, m.id)} disabled={later} label={t(m.key)} onChange={(on) => void update({ modules: { ...settings.modules, [m.id]: on } })} />} />
+          );
+        })}
       </Group>
     </SubPage>
   );

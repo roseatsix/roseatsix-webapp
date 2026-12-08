@@ -51,6 +51,19 @@ describe('convert recipe', () => {
     expect(r.lines[6].removed).toEqual([36]);
   });
 
+  it('places values that start off their label, joins split text and takes dashes and ",-" amounts', () => {
+    const text = [HEADER,
+      'Kas  dan bank          4    1.250.300    980.120',
+      'Piutang usaha        5    842.110,-          -',
+      'Persediaan barang 16        512.900    498.030'].join(String.fromCharCode(10));
+    const r = convertText(recipe(), text);
+    expect(r.rows.slice(1)).toEqual([
+      ['Kas dan bank', '4', '1.250.300', '980.120'],
+      ['Piutang usaha', '5', '842.110,-', '-'],
+      ['Persediaan barang', '16', '512.900', '498.030']
+    ]);
+  });
+
   it('fills an empty first cell from the row above when asked', () => {
     const text = [HEADER,
       'Kas dan setara kas       4  1.250.300    980.120',

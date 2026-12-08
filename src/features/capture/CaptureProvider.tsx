@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
+import { moduleOn, useSettings } from '../../app/settings';
+import type { ModuleId } from '../../db/types';
 import { Banknote, ChevronRight, CircleCheck, PenLine, Receipt, ScanBarcode } from 'lucide-react';
 import { Sheet, SheetHeader } from '../../components/Sheet';
 import type { Icon } from '../../components/ui';
@@ -50,17 +52,18 @@ export function CaptureProvider({ children }: { children: ReactNode }) {
   );
 }
 
-const MENU: { kind: 'journal' | 'task' | 'expense' | 'scan' | 'receipt'; icon: Icon; later?: boolean }[] = [
-  { kind: 'journal', icon: PenLine },
-  { kind: 'task', icon: CircleCheck },
-  { kind: 'expense', icon: Banknote },
-  { kind: 'scan', icon: ScanBarcode },
-  { kind: 'receipt', icon: Receipt }
+const MENU: { kind: 'journal' | 'task' | 'expense' | 'scan' | 'receipt'; icon: Icon; mod: ModuleId; later?: boolean }[] = [
+  { kind: 'journal', icon: PenLine, mod: 'journal' },
+  { kind: 'task', icon: CircleCheck, mod: 'journal' },
+  { kind: 'expense', icon: Banknote, mod: 'money' },
+  { kind: 'scan', icon: ScanBarcode, mod: 'home' },
+  { kind: 'receipt', icon: Receipt, mod: 'money' }
 ];
 
 function CaptureSheet({ req, open, close }: { req: CaptureRequest; open: (r: CaptureRequest) => void; close: () => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { settings } = useSettings();
   const pick = (kind: (typeof MENU)[number]['kind']) => {
     if (kind === 'journal' || kind === 'task') return open({ kind });
     close();
@@ -74,7 +77,7 @@ function CaptureSheet({ req, open, close }: { req: CaptureRequest; open: (r: Cap
     <Sheet onClose={close} label={t('capture.title')}>
       <SheetHeader title={t('nav.new')} onClose={close} />
       <div className="flex flex-col">
-        {MENU.map((m) => (
+        {MENU.filter((m) => moduleOn(settings, m.mod)).map((m) => (
           <button key={m.kind} type="button" disabled={m.later} onClick={() => pick(m.kind)}
             className={`flex h-16 items-center gap-4 border-0 border-b border-solid border-ln bg-transparent px-1 text-left text-[18px] font-bold text-ink last:border-b-0 ${m.later ? 'later' : ''}`}>
             <span className="flex size-11 items-center justify-center rounded-full bg-[color-mix(in_srgb,var(--acc)_14%,var(--card))] text-acc"><m.icon size={22} /></span>

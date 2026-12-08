@@ -115,9 +115,17 @@ describe('shell and settings', () => {
     expect(el.querySelector('h1')?.textContent).toBe('Settings');
   });
 
-  it('greys later modules and Today cards; export and import are greyed', async () => {
+  it('greys Vault in modules; turning Money off removes its tab; export and import are greyed', async () => {
     await render('/settings/modules');
-    expect(el.querySelectorAll('.later').length).toBeGreaterThanOrEqual(4);
+    expect([...el.querySelectorAll('[role=switch]')].filter((x) => (x as HTMLButtonElement).disabled).map((x) => x.getAttribute('aria-label'))).toEqual(['Vault']);
+    expect(el.querySelectorAll('[role=switch][aria-checked=true]').length).toBe(4);
+    const money = el.querySelector('[role=switch][aria-label="Money"]') as HTMLElement;
+    await click(money);
+    await wait();
+    expect([...el.querySelectorAll('nav a')].map((a) => a.textContent)).not.toContain('Money');
+    await click(el.querySelector('[role=switch][aria-label="Money"]') as HTMLElement);
+    await wait();
+    expect([...el.querySelectorAll('nav a')].map((a) => a.textContent)).toContain('Money');
     await render('/settings/today');
     expect(el.textContent).toContain('Next up');
     expect(el.textContent).toContain('Spending');

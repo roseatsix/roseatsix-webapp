@@ -2,16 +2,20 @@ import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { BookOpen, CalendarDays, CalendarRange, CircleCheck, RotateCcw, Search, SearchX, Tag, X } from 'lucide-react';
+import { Banknote, BookOpen, CalendarDays, CalendarRange, CircleCheck, Package, Repeat, RotateCcw, Search, SearchX, Tag, Users, Wallet, X } from 'lucide-react';
 import { useAllEntries, useCategories, useEntry, useEvents, useNow, useTasks } from '../../app/data';
 import { SubPage } from '../../app/layout';
 import { useReady } from '../../app/session';
+import { moduleOn, useSettings } from '../../app/settings';
+import type { ModuleId } from '../../db/types';
 import { Sheet, SheetHeader } from '../../components/Sheet';
 import { Button, Chip, ChipRow, Group, Row, SectionTitle, type Icon } from '../../components/ui';
 import { addDays, startOfDay } from '../../domain/dates';
 import { SearchIndex, type SearchDoc, type SearchModule } from '../../domain/search';
 import { allTags } from '../../domain/tags';
-import { fmtDate, fmtDay, fmtTime } from '../../i18n/format';
+import { fmtDate, fmtDay, fmtMoney, fmtTime } from '../../i18n/format';
+import { useAllTransactions, useFinanceCategories, useSplits, useSubscriptions } from '../money/data';
+import { useInventory } from '../home/data';
 import { useIsDesktop } from '../../screens/useIsDesktop';
 import { useCapture } from '../capture/CaptureProvider';
 import { OptionRow } from '../capture/TaskSheet';
@@ -19,8 +23,11 @@ import { EntryBody } from '../journal/EntryPages';
 import { entryTitle } from '../journal/entryModel';
 import { TaskBody } from '../tasks/TaskDetail';
 
-type Mod = 'all' | 'journal' | 'tasks';
-const CHIPS: (Mod | 'money' | 'home' | 'vault' | 'notes')[] = ['all', 'journal', 'tasks', 'money', 'home', 'vault', 'notes'];
+type Mod = 'all' | 'journal' | 'tasks' | 'money' | 'home';
+const CHIPS: (Mod | 'vault' | 'notes')[] = ['all', 'journal', 'tasks', 'money', 'home', 'vault', 'notes'];
+const MODS: Mod[] = ['journal', 'tasks', 'money', 'home'];
+/** Settings module behind each chip (vault and notes aren't built yet). */
+const CHIP_MODULE: Record<string, ModuleId> = { journal: 'journal', tasks: 'journal', money: 'money', home: 'home', vault: 'vault', notes: 'vault' };
 type Range = 'any' | 'today' | 'week' | 'month' | 'year';
 const RECENT = 'recentSearches';
 
@@ -40,27 +47,52 @@ function useIndex() {
   const tasks = useTasks();
   const events = useEvents();
   const cats = useCategories();
+  const txs = useAllTransactions();
+  const fcats = useFinanceCategories();
+  const splits = useSplits();
+  const subs = useSubscriptions();
+  const inv = useInventory();
+  const { settings } = useSettings();
   return useMemo(() => {
+    const money = moduleOn(settings, 'money');
+    const home = moduleOn(settings, 'home');
+    const journal = moduleOn(settings, 'journal');
     const docs: SearchDoc[] = [
-      ...entries.map((e) => ({
+      ...(journal ? entries : []).map((e) => ({
         key: `journalEntries/${e.id}`, module: 'journal' as const, title: entryTitle(e.data, e.data.categoryId ? cats.byId.get(e.data.categoryId)?.data : undefined),
         text: [cats.byId.get(e.data.categoryId ?? '')?.data.name ?? '', e.data.text, ...e.data.promptAnswers.map((a) => a.answer)].join(' '), tags: e.data.tags, date: e.data.timestamp
       })),
-      ...tasks.map((x) => ({ key: `tasks/${x.id}`, module: 'tasks' as const, title: x.data.title, text: [x.data.notes, ...x.data.subtasks.map((s) => s.title)].join(' '), tags: x.data.tags, date: x.data.dueAt ?? x.data.doneAt })),
-      ...events.map((e) => ({ key: `events/${e.id}`, module: 'events' as const, title: e.data.title, text: `${e.data.location} ${e.data.notes}`, tags: e.data.tags, date: e.data.startAt }))
+      ...(journal ? tasks : []).map((x) => ({ key: `tasks/${x.id}`, module: 'tasks' as const, title: x.data.title, text: [x.data.notes, ...x.data.subtasks.map((s) => s.title)].join(' '), tags: x.data.tags, date: x.data.dueAt ?? x.data.doneAt })),
+      ...events.map((e) => ({ key: `events/${e.id}`, module: 'events' as const, title: e.data.title, text: `${e.data.location} ${e.data.notes}`, tags: e.data.tags, date: e.data.startAt })),
+      ...(money ? txs : []).map((x) => ({
+        key: `transactions/${x.id}`, module: 'money' as const, title: x.data.merchant || (x.data.categoryId ? fcats.byId.get(x.data.categoryId)?.data.name : '') || '',
+        text: [x.data.note, x.data.categoryId ? fcats.byId.get(x.data.categoryId)?.data.name : '', x.data.method].filter(Boolean).join(' '), tags: x.data.tags, date: x.data.occurredAt
+      })),
+      ...(money ? splits : []).map((x) => ({
+        key: `splits/${x.id}`, module: 'money' as const, title: x.data.title,
+        text: x.data.shops.flatMap((sh) => [sh.name, ...sh.items.map((i) => i.name)]).join(' '), tags: x.data.tags, date: x.data.date
+      })),
+      ...(money ? subs : []).map((x) => ({ key: `subscriptions/${x.id}`, module: 'money' as const, title: x.data.name, text: x.data.method, tags: x.data.tags, date: null })),
+      ...(home ? inv.items : []).map((x) => ({
+        key: `items/${x.id}`, module: 'home' as const, title: x.data.name,
+        text: [x.data.note, x.data.placeId ? inv.placeMap.get(x.data.placeId)?.name : '', x.data.categoryId ? inv.catById.get(x.data.categoryId)?.name : ''].filter(Boolean).join(' '), tags: x.data.tags, date: null
+      }))
     ];
     const idx = new SearchIndex();
     idx.replaceAll(docs);
-    return { idx, tags: allTags([...entries, ...tasks, ...events].map((r) => r.data)) };
-  }, [entries, tasks, events, cats]);
+    return { idx, tags: allTags(docs.map((d) => ({ tags: d.tags }))) };
+  }, [entries, tasks, events, cats, txs, fcats, splits, subs, inv, settings]);
 }
 
 const MOD_OF: Record<SearchModule, { icon: Icon; title: string }> = {
   journal: { icon: BookOpen, title: 'nav.journal' },
   tasks: { icon: CircleCheck, title: 'nav.tasks' },
   events: { icon: CalendarDays, title: 'cal.event' },
-  categories: { icon: Tag, title: 'journal.categories' }
+  categories: { icon: Tag, title: 'journal.categories' },
+  money: { icon: Wallet, title: 'nav.money' },
+  home: { icon: Package, title: 'nav.home' }
 };
+const COL_ICON: Record<string, Icon> = { transactions: Banknote, splits: Users, subscriptions: Repeat };
 
 /** SR01–SR03 / SRD1: search everything on this device, with module chips, tag and date filters, recent queries. */
 export function SearchPage() {
@@ -74,8 +106,13 @@ export function SearchPage() {
   const cats = useCategories();
   const tasks = useTasks();
   const { idx, tags } = useIndex();
+  const { settings } = useSettings();
+  const txs = useAllTransactions();
+  const subs = useSubscriptions();
+  const splits = useSplits();
+  const inv = useInventory();
   const q = params.get('q') ?? '';
-  const mod = (['journal', 'tasks'].includes(params.get('in') ?? '') ? params.get('in') : 'all') as Mod;
+  const mod = ((MODS as string[]).includes(params.get('in') ?? '') ? params.get('in') : 'all') as Mod;
   const tag = params.get('tag') ?? '';
   const range = (params.get('range') ?? 'any') as Range;
   const [sheet, setSheet] = useState<'tag' | 'range' | null>(null);
@@ -116,6 +153,22 @@ export function SearchPage() {
       const x = tasks.find((y) => y.id === id)?.data;
       return x?.doneAt ? t('cal.taskDone') : x?.dueAt ? t('search.due', { day: fmtDay(t, x.dueAt, now) }) : t('cal.task');
     }
+    if (col === 'transactions') {
+      const x = txs.find((y) => y.id === id)?.data;
+      return x ? `${fmtMoney(x.amount, x.currency)} · ${fmtDate(x.occurredAt, { day: 'numeric', month: 'short' })}` : '';
+    }
+    if (col === 'subscriptions') {
+      const x = subs.find((y) => y.id === id)?.data;
+      return x ? `${fmtMoney(x.amount, x.currency)} · ${fmtDate(x.nextChargeAt, { day: 'numeric', month: 'short' })}` : '';
+    }
+    if (col === 'splits') {
+      const x = splits.find((y) => y.id === id)?.data;
+      return x ? `${fmtDate(x.date, { day: 'numeric', month: 'short' })} · ${t('splits.peopleN', { count: x.people.length })}` : '';
+    }
+    if (col === 'items') {
+      const x = inv.itemById.get(id)?.data;
+      return x?.placeId ? inv.placeMap.get(x.placeId)?.name ?? '' : '';
+    }
     return d.date !== null ? fmtDate(d.date, { day: 'numeric', month: 'short' }) : '';
   };
   const colourOf = (d: SearchDoc) => {
@@ -133,6 +186,10 @@ export function SearchPage() {
     if (wide && (col === 'journalEntries' || col === 'tasks')) return setPreview(d.key);
     if (col === 'tasks') navigate(`/tasks/${id}`);
     else if (col === 'journalEntries') navigate(`/journal/entry/${id}`);
+    else if (col === 'transactions') navigate(`/money/tx/${id}`);
+    else if (col === 'splits') navigate(`/money/splits/${id}`);
+    else if (col === 'subscriptions') navigate(`/money/subs/${id}`);
+    else if (col === 'items') navigate(`/home/items/${id}`);
     else capture.open({ kind: 'event', editId: id });
   };
 
@@ -146,8 +203,8 @@ export function SearchPage() {
   );
   const chips = (
     <ChipRow>
-      {CHIPS.map((c) => (
-        <Chip key={c} small on={mod === c} disabled={!['all', 'journal', 'tasks'].includes(c)} onClick={() => setP('in', c === 'all' ? null : c)}>{t(`search.m_${c}`)}</Chip>
+      {CHIPS.filter((c) => c === 'all' || c === 'vault' || c === 'notes' || moduleOn(settings, CHIP_MODULE[c])).map((c) => (
+        <Chip key={c} small on={mod === c} disabled={c === 'vault' || c === 'notes'} onClick={() => setP('in', c === 'all' ? null : c)}>{t(`search.m_${c}`)}</Chip>
       ))}
     </ChipRow>
   );
@@ -182,7 +239,7 @@ export function SearchPage() {
         <SectionTitle title={t(MOD_OF[m].title)} />
         <Group>
           {docs.map((d) => {
-            const I = MOD_OF[m].icon;
+            const I = COL_ICON[d.key.split('/')[0]] ?? MOD_OF[m].icon;
             const c = colourOf(d);
             return (
               <button key={d.key} type="button" onClick={() => open(d)} aria-current={preview === d.key ? 'true' : undefined}
