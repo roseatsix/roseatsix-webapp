@@ -8,6 +8,7 @@ import { firestore } from '../../firebase/init';
 import { fmtDay, fmtMoney, fmtNumber, fmtTime } from '../../i18n/format';
 import { chargeAmount, type Subscription } from '../../domain/money';
 import type { Habit } from '../../domain/habits';
+import { replaceDueAt, type Batch, type Item } from '../../domain/inventory';
 import { DEFAULT_NOTIFY } from '../../db/types';
 import { refreshPush } from '../../push/push';
 import { FirestoreReminderStore } from '../../sync/firestoreReminders';
@@ -39,9 +40,13 @@ export function ReminderSync() {
         const { t, journal, notify } = latest.current;
         const tasks = (await repo.list<Task>('tasks')).map((r) => ({ id: r.id, task: r.data }));
         const habits = (await repo.list<Habit>('habits')).map((r) => ({ id: r.id, habit: r.data }));
-        const subs = (await repo.list<Subscription>('subscriptions')).map((r) => ({ id: r.id, sub: r.data }));
+        const subs = notify.subs === false ? [] : (await repo.list<Subscription>('subscriptions')).map((r) => ({ id: r.id, sub: r.data }));
+        const inventory = notify.inventory === false ? undefined : {
+          items: (await repo.list<Item>('items')).map((r) => ({ id: r.id, name: r.data.name, active: r.data.status === 'active', replaceDueAt: replaceDueAt(r.data, r.createdAt) })),
+          batches: (await repo.list<Batch>('batches')).map((r) => ({ id: r.id, itemId: r.data.itemId, qty: r.data.qty, expiresAt: r.data.expiresAt }))
+        };
         const desired = desiredReminders({
-          tasks, habits, subs, journal, now, quiet: notify.quiet, digest: notify.digest,
+          tasks, habits, subs, inventory, journal, now, quiet: notify.quiet, digest: notify.digest,
           tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
           text: {
             taskBody: (task) => (task.dueAt === null ? '' : t('reminders.due', { when: task.allDay ? fmtDay(t, task.dueAt, now) : `${fmtDay(t, task.dueAt, now)} · ${fmtTime(task.dueAt)}` })),
@@ -50,6 +55,7 @@ export function ReminderSync() {
             habitBody: () => t('reminders.habitBody'),
             digestTitle: t('reminders.digestTitle'),
             digestBody: (c) => t('reminders.digestBody', { due: fmtNumber(c.due), overdue: fmtNumber(c.overdue), habits: fmtNumber(c.habits) }),
+            invBody: (kind, days) => (kind === 'expiry' ? (days === 0 ? t('home.expiresToday') : t('home.expiresIn', { count: days })) : days === 0 ? t('home.replaceDue') : t('home.replaceIn', { count: days })),
             subBody: (sub, kind, at) => t(kind === 'trial' ? 'reminders.trialEnds' : 'reminders.charge', { when: fmtDay(t, at, now), amount: fmtMoney(chargeAmount(sub, at), sub.currency) })
           }
         });

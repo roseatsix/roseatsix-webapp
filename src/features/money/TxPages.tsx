@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { CalendarCheck, Check, ChevronRight, PackageOpen, PenLine, Receipt as ReceiptIcon, Smartphone, Store, Tag, Trash2 } from 'lucide-react';
+import { CalendarCheck, Check, ChevronRight, PackageOpen, Plus, PenLine, Receipt as ReceiptIcon, Smartphone, Store, Tag, Trash2 } from 'lucide-react';
 import { useNow } from '../../app/data';
 import { SubPage } from '../../app/layout';
 import { useReady } from '../../app/session';
@@ -20,6 +20,9 @@ import { useIsDesktop } from '../../screens/useIsDesktop';
 import { fromInputs, toDateInput, toTimeInput } from '../capture/inputs';
 import { TagPicker } from '../journal/parts';
 import { useAllTransactions, useFinanceCategories, useTransaction } from './data';
+import { useInventory } from '../home/data';
+import { addPurchase, ItemPickerSheet } from '../home/ItemPicker';
+import { unitLabel } from '../home/parts';
 import { moneyIcon } from './icons';
 
 /** Label of a stored method: built-in ids are translated, the user's own names shown as typed. */
@@ -41,6 +44,12 @@ interface Draft {
 }
 
 /** M04: new or edit expense / income. `/money/new?type=income`, `/money/tx/:id/edit`. */
+function useTxInventory(txId: string | undefined) {
+  const inv = useInventory();
+  const linked = txId ? inv.ix.batches.filter((b) => b.data.transactionId === txId) : [];
+  return { inv, linked };
+}
+
 export function TxForm() {
   const { t } = useTranslation();
   const { id } = useParams();
@@ -56,8 +65,10 @@ export function TxForm() {
   const all = useAllTransactions();
   const methodLabel = useMethodLabel();
   const [base, setBase] = useState<Transaction | null>(null);
-  const [d, setD] = useState<Draft>(() => ({ type: params.get('type') === 'income' ? 'income' : 'expense', amountText: '', categoryId: null, merchant: '', at: null, method: 'cash', tags: [], photos: [], note: '' }));
-  const [sheet, setSheet] = useState<'merchant' | 'date' | 'method' | 'tags' | null>(null);
+  const [d, setD] = useState<Draft>(() => ({ type: params.get('type') === 'income' ? 'income' : 'expense', amountText: '', categoryId: null, merchant: '', at: null, method: 'cash', tags: [], photos: [], note: params.get('note') ?? '' }));
+  const [sheet, setSheet] = useState<'merchant' | 'date' | 'method' | 'tags' | 'inventory' | null>(null);
+  const { inv, linked } = useTxInventory(id);
+  const [invItem, setInvItem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (p: Partial<Draft>) => setD((cur) => ({ ...cur, ...p }));
   const digits = currencyDigits(base?.currency ?? currency);
@@ -107,6 +118,8 @@ export function TxForm() {
         ...(attachments.length ? { attachments } : { attachments: undefined })
       };
       await repo.put<Transaction>('transactions', txId, x);
+      if (invItem && !linked.some((b) => b.data.itemId === invItem))
+        await addPurchase(repo, inv, invItem, { price: amount, shop: x.merchant, at: x.occurredAt, transactionId: txId });
       toast({ text: t('capture.saved') });
       if (d.photos.length) files.saved();
       navigate(id ? `/money/tx/${txId}` : '/money', { replace: true });
@@ -149,7 +162,10 @@ export function TxForm() {
           <Row tall={false} icon={Smartphone} title={t('money.method')} value={methodLabel(d.method)} chevron onClick={() => setSheet('method')} />
           <Row tall={false} icon={Tag} title={t('capture.tags')} value={d.tags.join(', ') || t('common.none')} valueTone={d.tags.length ? 'ink' : 'mut'} chevron onClick={() => setSheet('tags')} />
           <Row tall={false} icon={ReceiptIcon} title={t('money.receipt')} value={d.photos.length ? fmtNumber(d.photos.length) : t('common.add')} valueTone={d.photos.length ? 'ink' : 'mut'} chevron onClick={photo.open} />
-          <Row tall={false} icon={PackageOpen} title={t('money.inventory')} value={t('money.link')} chevron disabled />
+          {d.type === 'expense' && (() => {
+            const names = [...new Set([...linked.map((b) => b.data.itemId), ...(invItem ? [invItem] : [])])].map((i) => inv.itemById.get(i)?.data.name).filter(Boolean);
+            return <Row tall={false} icon={PackageOpen} title={t('money.inventory')} value={names.join(', ') || t('money.link')} valueTone={names.length ? 'ink' : 'mut'} chevron onClick={() => setSheet('inventory')} />;
+          })()}
         </Group>
         {photo.input}
         <PhotoStrip photos={d.photos} onRemove={(pid) => set({ photos: d.photos.filter((p) => p.id !== pid) })} />
@@ -187,6 +203,7 @@ export function TxForm() {
           <Button size="lg" full icon={Check} onClick={() => setSheet(null)}>{t('common.done')}</Button>
         </Sheet>
       )}
+      {sheet === 'inventory' && <ItemPickerSheet inv={inv} onPick={(i) => { setInvItem(i); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet === 'method' && <MethodSheet value={d.method} options={methods} onPick={(method) => { set({ method }); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet === 'tags' && (
         <Sheet onClose={() => setSheet(null)} label={t('capture.tags')}>
@@ -229,6 +246,8 @@ export function TxBody({ rec }: { rec: LocalRecord<Transaction> }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const [note, setNote] = useState(rec.data.note);
   const [view, setView] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  const { inv, linked } = useTxInventory(rec.id);
   const x = rec.data;
   const cat = x.categoryId ? cats.byId.get(x.categoryId)?.data : undefined;
   const saveNote = async () => {
@@ -279,10 +298,20 @@ export function TxBody({ rec }: { rec: LocalRecord<Transaction> }) {
         </Sheet>
       )}
 
-      <SectionTitle title={t('money.inventory')} />
-      <Group className="later">
-        <Row tall={false} icon={PackageOpen} title={t('money.inventory')} value={t('money.link')} chevron disabled />
-      </Group>
+      {x.type === 'expense' && (
+        <>
+          <SectionTitle title={t('money.inventory')} />
+          <Group>
+            {linked.map((b) => {
+              const it = inv.itemById.get(b.data.itemId);
+              return it && <Row key={b.id} tall={false} icon={PackageOpen} title={it.data.name} value={`${fmtNumber(b.data.qty)} ${unitLabel(t, it.data.unit)}`} chevron to={`/home/items/${it.id}`} />;
+            })}
+            <Row tall={false} icon={Plus} title={t('money.link')} chevron onClick={() => setPicking(true)} />
+          </Group>
+          {picking && <ItemPickerSheet inv={inv} onClose={() => setPicking(false)}
+            onPick={(i) => { setPicking(false); void addPurchase(repo, inv, i, { price: linked.length ? null : x.amount, shop: x.merchant, at: x.occurredAt, transactionId: rec.id }); }} />}
+        </>
+      )}
 
       <SectionTitle title={t('capture.note')} />
       {noteOpen ? (

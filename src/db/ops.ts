@@ -1,4 +1,4 @@
-import { defaultCategories, defaultFinanceCategories } from '../data/defaults';
+import { defaultCategories, defaultFinanceCategories, defaultInventoryCategories, defaultPlaces } from '../data/defaults';
 import { nextOccurrence } from '../domain/repeat';
 import type { JournalEntry, Task } from '../domain/types';
 import type { Lang } from '../i18n';
@@ -15,6 +15,11 @@ export async function seedDefaultCategories(repo: Repo, lang: Lang): Promise<boo
   let seeded = false;
   if ((await repo.db.financeCategories.count()) === 0) {
     for (const c of defaultFinanceCategories(lang)) await repo.put('financeCategories', c.id, c.data);
+    seeded = true;
+  }
+  if ((await repo.db.inventoryCategories.count()) === 0) {
+    for (const c of defaultInventoryCategories(lang)) await repo.put('inventoryCategories', c.id, c.data);
+    for (const c of defaultPlaces(lang)) await repo.put('locations', c.id, c.data);
     seeded = true;
   }
   if ((await repo.db.journalCategories.count()) > 0) return seeded;

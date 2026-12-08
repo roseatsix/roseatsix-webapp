@@ -24,6 +24,12 @@ export class RoseDB extends Dexie {
   subscriptions!: Table<LocalRecord, string>;
   splits!: Table<LocalRecord, string>;
   people!: Table<LocalRecord, string>;
+  items!: Table<LocalRecord, string>;
+  batches!: Table<LocalRecord, string>;
+  usageLogs!: Table<LocalRecord, string>;
+  locations!: Table<LocalRecord, string>;
+  inventoryCategories!: Table<LocalRecord, string>;
+  shoppingList!: Table<LocalRecord, string>;
   outbox!: EntityTable<OutboxEntry, 'key'>;
   syncState!: EntityTable<SyncState, 'collection'>;
   conflicts!: EntityTable<ConflictEntry, 'key'>;
@@ -59,6 +65,8 @@ export class RoseDB extends Dexie {
     this.version(6).stores({ files: 'id, state' });
     // Phase 4: money.
     this.version(7).stores({ transactions: 'id, data.occurredAt', financeCategories: 'id', subscriptions: 'id', splits: 'id, data.date', people: 'id' });
+    // Phase 5: home inventory.
+    this.version(8).stores({ items: 'id', batches: 'id, data.itemId', usageLogs: 'id, data.itemId', locations: 'id', inventoryCategories: 'id', shoppingList: 'id' });
   }
 
   records(collection: string): Table<LocalRecord, string> {

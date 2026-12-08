@@ -21,8 +21,11 @@ import { useIsDesktop } from '../../screens/useIsDesktop';
 import { fromInputs, toDateInput, toTimeInput } from '../capture/inputs';
 import { useAllTransactions, useFinanceCategories } from './data';
 import { MethodSheet, useMethodLabel } from './TxPages';
+import { useInventory, useShopping } from '../home/data';
+import { receiptToInventory } from '../home/fromReceipt';
 
-type Line = ReceiptLine;
+/** `inv`: also add this line to the inventory when saving. */
+type Line = ReceiptLine & { inv?: boolean };
 interface Review {
   photo: NewFile;
   merchant: string;
@@ -187,6 +190,8 @@ function ReviewPage({ review: r, setReview, onRetake }: { review: Review; setRev
   const methodLabel = useMethodLabel();
   const [sheet, setSheet] = useState<{ kind: 'line'; id: string | null } | { kind: 'merchant' | 'date' | 'method' | 'category' | 'total' | 'tax' | 'service' | 'discount' | 'photo' } | null>(null);
   const [busy, setBusy] = useState(false);
+  const inv = useInventory();
+  const shopping = useShopping();
   const set = (p: Partial<Review>) => setReview({ ...r, ...p });
   const draft = { items: r.lines.map((l) => ({ name: l.name, qty: l.qty, price: l.total, flagged: !!l.check })), tax: r.tax, service: r.service, discount: r.discount, total: r.total, merchant: r.merchant, date: r.at, totalFound: true };
   const sumOk = addsUp(draft);
@@ -201,13 +206,14 @@ function ReviewPage({ review: r, setReview, onRetake }: { review: Review; setRev
     try {
       const txId = newId();
       const attachments = await commitFiles({ db, key, uid }, [r.photo], undefined);
-      const lines = r.lines.map(({ check: _c, ...l }) => l);
+      const lines = r.lines.map(({ check: _c, inv: _i, ...l }) => l);
       await repo.put<Transaction>('transactions', txId, {
         type: 'expense', amount: total, currency, occurredAt: r.at, categoryId: r.categoryId, merchant: r.merchant.trim(), method: r.method,
         note: '', tags: [], links: [], splitId: null, subscriptionId: null, attachments,
         receipt: { lines, tax: r.tax, service: r.service, discount: r.discount, total }
       });
-      toast({ text: t('capture.saved') });
+      const added = await receiptToInventory(repo, inv, shopping, r.lines.filter((l) => l.inv), { shop: r.merchant.trim(), at: r.at, transactionId: txId });
+      toast({ text: added ? t('scan.savedToInventory', { count: added }) : t('capture.saved') });
       files.saved();
       navigate(wide ? `/money/transactions?tx=${txId}` : `/money/tx/${txId}`, { replace: true });
     } finally {
@@ -259,7 +265,8 @@ function ReviewPage({ review: r, setReview, onRetake }: { review: Review; setRev
                 </span>
                 <span className={`tnum text-[16px] font-bold ${l.check ? 'text-warn' : ''}`}>{fmtNumber(l.total)}</span>
               </button>
-              <button type="button" disabled aria-label={t('scan.toInventory')} className="later flex size-11 shrink-0 items-center justify-center rounded-[14px] border-0 bg-bg p-0 text-acc"><PackageMinus size={20} /></button>
+              <button type="button" aria-label={t('scan.toInventory')} aria-pressed={!!l.inv} onClick={() => set({ lines: r.lines.map((x) => (x.id === l.id ? { ...x, inv: !x.inv } : x)) })}
+                className={`flex size-11 shrink-0 items-center justify-center rounded-[14px] border-0 p-0 ${l.inv ? 'bg-acc text-onacc' : 'bg-bg text-acc'}`}><PackageMinus size={20} /></button>
             </div>
           );
         })}

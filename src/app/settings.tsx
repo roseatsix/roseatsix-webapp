@@ -102,11 +102,12 @@ export function PreUnlockAppearance({ children }: { children: (theme: ThemeInfo)
 
 export const TODAY_CARD_IDS: TodayCardId[] = ['nextUp', 'habits', 'daySummary', 'spending', 'needsAttention'];
 /** Phase 4+ cards: listed in Today cards settings, greyed, never shown on Today yet. */
-export const LATER_CARDS: TodayCardId[] = ['spending', 'needsAttention'];
+export const LATER_CARDS: TodayCardId[] = [];
 
 /** Today cards in the user's order, with any missing ones appended (on). */
 export function todayCardsOf(s: SettingsData): { id: TodayCardId; on: boolean }[] {
   const list = (s.todayCards ?? []).filter((c) => TODAY_CARD_IDS.includes(c.id));
-  for (const id of TODAY_CARD_IDS) if (!list.some((c) => c.id === id)) list.push({ id, on: true });
+  // Spending and Needs attention start hidden (ST01).
+  for (const id of TODAY_CARD_IDS) if (!list.some((c) => c.id === id)) list.push({ id, on: id !== 'spending' && id !== 'needsAttention' });
   return list;
 }

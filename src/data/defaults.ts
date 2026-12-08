@@ -1,3 +1,4 @@
+import type { InventoryCategory, Place } from '../domain/inventory';
 import type { FinanceCategory } from '../domain/money';
 import type { JournalCategory } from '../domain/types';
 import type { Lang } from '../i18n';
@@ -43,6 +44,30 @@ const MONEY: { id: string; icon: string; colour: string; kind: 'expense' | 'inco
   { id: 'fin-salary', icon: 'banknote', colour: '#2FA37A', kind: 'income', en: 'Salary', id_: 'Gaji' },
   { id: 'fin-other-income', icon: 'circle-dollar-sign', colour: '#0E9AA7', kind: 'income', en: 'Other', id_: 'Lainnya' }
 ];
+
+const INV_CATS = [
+  { id: 'inv-food', en: 'Food', id_: 'Makanan', icon: 'apple' },
+  { id: 'inv-drinks', en: 'Drinks', id_: 'Minuman', icon: 'milk' },
+  { id: 'inv-toiletries', en: 'Toiletries', id_: 'Perlengkapan mandi', icon: 'droplets' },
+  { id: 'inv-cleaning', en: 'Cleaning', id_: 'Kebersihan', icon: 'spray-can' },
+  { id: 'inv-medicine', en: 'Medicine', id_: 'Obat', icon: 'pill' },
+  { id: 'inv-clothes', en: 'Clothes', id_: 'Pakaian', icon: 'shirt' },
+  { id: 'inv-electronics', en: 'Electronics', id_: 'Elektronik', icon: 'plug' },
+  { id: 'inv-other', en: 'Other', id_: 'Lainnya', icon: 'package' }
+];
+const PLACES = [
+  { id: 'loc-kitchen', en: 'Kitchen', id_: 'Dapur', icon: 'cooking-pot' },
+  { id: 'loc-bathroom', en: 'Bathroom', id_: 'Kamar mandi', icon: 'bath' },
+  { id: 'loc-bedroom', en: 'Bedroom', id_: 'Kamar tidur', icon: 'bed' },
+  { id: 'loc-living', en: 'Living room', id_: 'Ruang tamu', icon: 'sofa' },
+  { id: 'loc-storage', en: 'Storage', id_: 'Gudang', icon: 'warehouse' }
+];
+export function defaultInventoryCategories(lang: Lang): { id: string; data: InventoryCategory }[] {
+  return INV_CATS.map((c) => ({ id: c.id, data: { name: lang === 'id' ? c.id_ : c.en, icon: c.icon, parentId: null } }));
+}
+export function defaultPlaces(lang: Lang): { id: string; data: Place }[] {
+  return PLACES.map((c) => ({ id: c.id, data: { name: lang === 'id' ? c.id_ : c.en, icon: c.icon, parentId: null, qrLabelId: null, tags: [], links: [] } }));
+}
 
 export function defaultFinanceCategories(lang: Lang): { id: string; data: FinanceCategory }[] {
   return MONEY.map((c, i) => ({ id: c.id, data: { name: lang === 'id' ? c.id_ : c.en, icon: c.icon, colour: c.colour, kind: c.kind, monthlyBudget: null, order: i } }));

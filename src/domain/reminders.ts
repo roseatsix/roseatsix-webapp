@@ -66,6 +66,8 @@ export interface DesiredInput {
   habits?: { id: string; habit: Habit }[];
   /** Subscriptions: a reminder `remindDays` before each charge and before a trial ends. */
   subs?: { id: string; sub: Subscription }[];
+  /** Inventory: batch expiry (30, 7 and 0 days before) and item replacement (7 and 0 days before). */
+  inventory?: InventoryReminderInput;
   journal: JournalReminder | undefined;
   quiet?: QuietHours;
   digest?: { on: boolean; at: string };
@@ -79,11 +81,20 @@ export interface DesiredInput {
     digestTitle: string;
     digestBody: (c: DigestCounts) => string;
     subBody?: (sub: Subscription, kind: 'charge' | 'trial', at: number) => string;
+    invBody?: (kind: 'expiry' | 'replace', days: number) => string;
   };
 }
 
 /** Subscription reminders fire at this time of day. */
 export const SUB_REMIND_AT = '09:00';
+export interface InventoryReminderInput {
+  items: { id: string; name: string; active: boolean; replaceDueAt: number | null }[];
+  batches: { id: string; itemId: string; qty: number; expiresAt: number | null }[];
+}
+export const INV_REMIND_AT = '09:00';
+const EXPIRY_BEFORE = [30, 7, 0];
+const REPLACE_BEFORE = [7, 0];
+export const invReminderId = (kind: 'expiry' | 'replace', id: string, days: number) => `i${kind === 'expiry' ? 'e' : 'r'}${days}-${id}`;
 export const subReminderId = (subId: string, kind: 'charge' | 'trial') => `s${kind === 'trial' ? 't' : 'c'}-${subId}`;
 
 const DAY_MIN = 24 * 60;
@@ -127,7 +138,7 @@ export const habitReminderId = (habitId: string) => `h-${habitId}`;
 const DIGEST_DAYS = 7;
 
 /** Every reminder that should be scheduled now. Past one-off reminders are never (re)written. */
-export function desiredReminders({ tasks, habits = [], subs = [], journal, quiet, digest, tz, now, text }: DesiredInput): ReminderSpec[] {
+export function desiredReminders({ tasks, habits = [], subs = [], inventory, journal, quiet, digest, tz, now, text }: DesiredInput): ReminderSpec[] {
   const out: ReminderSpec[] = [];
   for (const { id, task } of tasks) {
     if (task.doneAt !== null) continue;
@@ -162,6 +173,22 @@ export function desiredReminders({ tasks, habits = [], subs = [], journal, quiet
       if (at <= now) continue;
       out.push({ id: subReminderId(id, kind), fireAt: at, repeat: null, title: sub.name, body: text.subBody?.(sub, kind, when) ?? '', url: `/money/subs/${id}` });
     }
+  }
+  if (inventory) {
+    const items = new Map(inventory.items.filter((x) => x.active).map((x) => [x.id, x]));
+    const plan = (kind: 'expiry' | 'replace', id: string, item: { id: string; name: string }, when: number, before: number[]) => {
+      const w = wall(when, tz);
+      for (const days of before) {
+        const at = shiftOutOfQuiet(wallToUtc(w.year, w.month, w.day - days, toMin(INV_REMIND_AT), tz), quiet, tz);
+        if (at <= now) continue;
+        out.push({ id: invReminderId(kind, id, days), fireAt: at, repeat: null, title: item.name, body: text.invBody?.(kind, days) ?? '', url: `/home/items/${item.id}` });
+      }
+    };
+    for (const b of inventory.batches) {
+      const item = items.get(b.itemId);
+      if (item && b.qty > 0 && b.expiresAt !== null) plan('expiry', b.id, item, b.expiresAt, EXPIRY_BEFORE);
+    }
+    for (const item of items.values()) if (item.replaceDueAt !== null) plan('replace', item.id, item, item.replaceDueAt, REPLACE_BEFORE);
   }
   if (digest?.on && !Number.isNaN(toMin(digest.at))) {
     const w = wall(now, tz);

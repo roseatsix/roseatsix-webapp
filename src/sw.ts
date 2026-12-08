@@ -14,6 +14,8 @@ precacheAndRoute(self.__WB_MANIFEST);
 registerRoute(new NavigationRoute(createHandlerBoundToURL('/index.html'), { denylist: [/^\/__\//] }));
 // Receipt OCR engine and language data (large; cached on first use, then offline).
 registerRoute(({ url }) => url.origin === self.location.origin && url.pathname.startsWith('/ocr/'), new CacheFirst({ cacheName: 'ocr-v1' }));
+// Barcode reader (zxing wasm, hashed name): cached on first use.
+registerRoute(({ url }) => url.origin === self.location.origin && url.pathname.endsWith('.wasm'), new CacheFirst({ cacheName: 'wasm-v1' }));
 
 self.addEventListener('message', (e) => {
   if (e.data?.type === 'SKIP_WAITING') void self.skipWaiting();

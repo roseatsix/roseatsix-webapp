@@ -97,8 +97,8 @@ export function NotificationsPage() {
           right={<Switch on={isJournalReminderOn(jr)} label={t('reminders.title')} onChange={(on) => void update({ journalReminder: { ...jr, off: !on, days: jr.days.length ? jr.days : [1, 2, 3, 4, 5] } })} />} />
         <Row icon={CircleCheck} title={t('nav.tasks')} sub={n.taskBefore === null ? t('common.off') : beforeLabel(t, n.taskBefore)} onClick={() => setSheet('task')}
           right={<Switch on={n.taskBefore !== null} label={t('nav.tasks')} onChange={(on) => setN({ taskBefore: on ? 30 : null })} />} />
-        <Row icon={Repeat1} title={t('notify.subscriptions')} className="later" right={<Switch on={false} disabled label={t('notify.subscriptions')} onChange={() => {}} />} />
-        <Row icon={PackageOpen} title={t('notify.inventory')} className="later" right={<Switch on={false} disabled label={t('notify.inventory')} onChange={() => {}} />} />
+        <Row icon={Repeat1} title={t('notify.subscriptions')} right={<Switch on={n.subs !== false} label={t('notify.subscriptions')} onChange={(on) => setN({ subs: on })} />} />
+        <Row icon={PackageOpen} title={t('notify.inventory')} sub={t('home.remindDays')} right={<Switch on={n.inventory !== false} label={t('notify.inventory')} onChange={(on) => setN({ inventory: on })} />} />
         <Row icon={FileLock} title={t('notify.vault')} className="later" right={<Switch on={false} disabled label={t('notify.vault')} onChange={() => {}} />} />
       </Group>
 

@@ -54,7 +54,7 @@ const MENU: { kind: 'journal' | 'task' | 'expense' | 'scan' | 'receipt'; icon: I
   { kind: 'journal', icon: PenLine },
   { kind: 'task', icon: CircleCheck },
   { kind: 'expense', icon: Banknote },
-  { kind: 'scan', icon: ScanBarcode, later: true },
+  { kind: 'scan', icon: ScanBarcode },
   { kind: 'receipt', icon: Receipt }
 ];
 
@@ -64,7 +64,7 @@ function CaptureSheet({ req, open, close }: { req: CaptureRequest; open: (r: Cap
   const pick = (kind: (typeof MENU)[number]['kind']) => {
     if (kind === 'journal' || kind === 'task') return open({ kind });
     close();
-    navigate(kind === 'expense' ? '/money/new' : '/money/scan');
+    navigate(kind === 'expense' ? '/money/new' : kind === 'scan' ? '/home/scan' : '/money/scan');
   };
   const toMenu = () => open({ kind: 'menu' });
   if (req.kind === 'journal') return <JournalSheet prefill={req} onBack={'editId' in req && req.editId ? undefined : toMenu} onClose={close} />;

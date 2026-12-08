@@ -14,6 +14,12 @@ import { fullHabitDays } from '../../domain/habits';
 import { entryRating } from '../../domain/types';
 import { fmtDate, fmtNumber } from '../../i18n/format';
 import { entryTitle } from './entryModel';
+import { attentionCounts, needsAttention } from '../../domain/inventory';
+import { monthTotals } from '../../domain/money';
+import { fmtMoney } from '../../i18n/format';
+import { useInventory } from '../home/data';
+import { useFinanceCategories, useTransactions } from '../money/data';
+import { Bar } from '../money/parts';
 
 type Kind = 'week' | 'month';
 
@@ -54,6 +60,13 @@ export function Review() {
   const tasks = useTasks();
   const habits = useAllHabits();
   const reviews = useReviews();
+  const currency = settings.currency || 'IDR';
+  const txs = useTransactions(from, to);
+  const fcats = useFinanceCategories();
+  const inv = useInventory();
+  const money = useMemo(() => monthTotals(txs.map((x) => x.data), from, to, currency), [txs, from, to, currency]);
+  const byCat = [...money.byCategory].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const invCounts = attentionCounts(needsAttention(inv.ix, now));
   const saved = reviews.find((r) => r.id === id);
   const [well, setWell] = useState('');
   const [change, setChange] = useState('');
@@ -102,7 +115,7 @@ export function Review() {
       </div>
       <div className="mt-2.5 flex gap-2.5">
         <StatCard value={`${fmtNumber(stats.habitDays)}/${fmtNumber(stats.days)}`} label={t('review.habitDays')} />
-        <StatCard small later value="–" label={t('review.spent')} />
+        <StatCard small value={fmtMoney(money.spent, currency)} label={t('review.spent')} />
       </div>
 
       <SectionTitle title={t('review.highlights')} />
@@ -123,15 +136,31 @@ export function Review() {
         <p className="m-0 py-3 text-[15px] font-bold text-mut">{t('review.noHighlights')}</p>
       )}
 
-      <div className="later">
-        <SectionTitle title={t('review.spending')} />
-        <Group className="py-[18px]"><div className="h-8" /></Group>
-        <SectionTitle title={t('review.inventory')} />
-        <Group>
-          <Row icon={Droplets} title={t('review.expiring')} value="–" />
-          <Row icon={RefreshCw} title={t('review.replacement')} value="–" />
-        </Group>
-      </div>
+      {byCat.length > 0 && (
+        <>
+          <SectionTitle title={t('review.spending')} />
+          <section className="flex flex-col gap-3 rounded-[26px] bg-(--in) p-[18px]">
+            {byCat.map(([cid, amount]) => (
+              <div key={cid ?? '-'}>
+                <div className="mb-1.5 flex text-[15px] font-bold">
+                  <span className="min-w-0 flex-1 truncate">{(cid ? fcats.byId.get(cid)?.data.name : undefined) ?? t('money.uncategorized')}</span>
+                  <span className="tnum">{fmtMoney(amount, currency)}</span>
+                </div>
+                <Bar share={money.spent ? amount / money.spent : 0} />
+              </div>
+            ))}
+          </section>
+        </>
+      )}
+      {inv.active.length > 0 && (
+        <>
+          <SectionTitle title={t('review.inventory')} />
+          <Group>
+            <Row tall={false} icon={Droplets} title={t('review.expiring')} value={fmtNumber(invCounts.expiring)} to="/home/attention" />
+            <Row tall={false} icon={RefreshCw} title={t('review.replacement')} value={fmtNumber(invCounts.replace)} to="/home/attention" />
+          </Group>
+        </>
+      )}
 
       <SectionTitle title={t('review.reflect')} />
       <div className="flex flex-col gap-2.5">

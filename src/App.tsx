@@ -29,6 +29,11 @@ import { SplitDetail, SplitEditor, SplitsList } from './features/money/SplitPage
 import { ScanReceipt } from './features/money/ScanPages';
 import { TxDetail, TxForm } from './features/money/TxPages';
 import { WideOnly } from './screens/WideOnly';
+import { HomeScreen } from './features/home/HomeScreen';
+import { LabelRedirect, ScanItem } from './features/home/ScanItem';
+import { InventoryList, ItemDetail, ItemForm } from './features/home/ItemPages';
+import { PlacePage, PlacesPage } from './features/home/PlacePages';
+import { AttentionPage, ShoppingPage } from './features/home/AttentionPages';
 import { ReminderSync } from './features/reminders/ReminderSync';
 import { MonthView } from './features/journal/MonthView';
 import { HabitDetail, HabitEdit, HabitsScreen } from './features/habits/HabitsScreen';
@@ -94,7 +99,17 @@ export function AppRoutes() {
       <Route path="/money/subs/:id" element={<SubDetail />} />
       <Route path="/money/subs/:id/edit" element={<SubForm />} />
       <Route path="/money/transactions" element={<WideOnly wide={<TransactionsTable />} phone="/money/month" />} />
-      <Route path="/home" element={<Later titleKey="nav.home" />} />
+      <Route path="/home" element={<HomeScreen />} />
+      <Route path="/home/items" element={<InventoryList />} />
+      <Route path="/home/items/new" element={<ItemForm />} />
+      <Route path="/home/items/:id" element={<ItemDetail />} />
+      <Route path="/home/items/:id/edit" element={<ItemForm />} />
+      <Route path="/home/places" element={<PlacesPage />} />
+      <Route path="/home/places/:id" element={<PlacePage />} />
+      <Route path="/home/attention" element={<AttentionPage />} />
+      <Route path="/home/shopping" element={<ShoppingPage />} />
+      <Route path="/home/scan" element={<ScanItem />} />
+      <Route path="/q/:id" element={<LabelRedirect />} />
       <Route path="/tools" element={<Later titleKey="nav.tools" />} />
       <Route path="/search" element={<SearchPage />} />
       <Route path="/tags" element={<TagsScreen />} />

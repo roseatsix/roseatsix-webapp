@@ -2,17 +2,23 @@ import type { TFunction } from 'i18next';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
-import { CalendarCheck, CalendarDays, Check, ChevronRight, CircleSmall, Flame } from 'lucide-react';
+import { CalendarCheck, CalendarDays, Check, ChevronRight, CircleSmall, Flame, Repeat1 } from 'lucide-react';
 import { useCategories, useEntriesBetween, useEvents, useGoogleEvents, useHabits, useNow, useTasks } from '../app/data';
 import { TabPage } from '../app/layout';
 import { todayCardsOf, useSettings } from '../app/settings';
 import { iconByName } from '../components/iconNames';
-import { MoreLink, SectionTitle } from '../components/ui';
+import { MoreLink, SectionTitle, Stat } from '../components/ui';
 import { dayKey, endOfDay, startOfDay } from '../domain/dates';
 import { isDone as habitDone, streak } from '../domain/habits';
 import { buildDayLog } from '../domain/journal';
 import { isOverdue, todayTasks } from '../domain/tasks';
-import { fmtDate, fmtNumber, fmtTime } from '../i18n/format';
+import { fmtDate, fmtMoney, fmtNumber, fmtTime } from '../i18n/format';
+import { attentionCounts, daysUntil, needsAttention } from '../domain/inventory';
+import { budgetSummary, chargeAmount, monthRange, monthTotals } from '../domain/money';
+import { useInventory } from '../features/home/data';
+import { itemIcon } from '../features/home/parts';
+import { useFinanceCategories, useSubscriptions, useTransactions } from '../features/money/data';
+import { Bar, BigNumber } from '../features/money/parts';
 import { useCapture } from '../features/capture/CaptureProvider';
 import { DaySummary } from '../features/journal/Timeline';
 import { useCompleteTask } from '../features/tasks/taskParts';
@@ -23,16 +29,23 @@ interface NextItem {
   at: number;
   allDay: boolean;
   title: string;
-  kind: 'task' | 'event' | 'gcal';
+  kind: 'task' | 'event' | 'gcal' | 'sub' | 'item';
   id: string;
   overdue: boolean;
+  /** Shown instead of the time (a charge amount). */
+  value?: string;
 }
 
-/** Overdue / today's open tasks plus today's own and Google events, soonest first. */
+/**
+ * Overdue / today's open tasks, today's own and Google events, subscriptions charging within 7 days
+ * and inventory expiring or due for replacement within 14 days; overdue first, then soonest.
+ */
 function useNextUp(now: number): NextItem[] {
   const tasks = useTasks();
   const events = useEvents();
   const gcal = useGoogleEvents();
+  const subs = useSubscriptions();
+  const inv = useInventory();
   return useMemo(() => {
     const from = startOfDay(now), to = endOfDay(now);
     const out: NextItem[] = todayTasks(tasks.map((x) => ({ id: x.id, task: x.data })), now).map((r) => ({
@@ -40,12 +53,26 @@ function useNextUp(now: number): NextItem[] {
     }));
     for (const e of events) if (e.data.startAt >= from && e.data.startAt <= to) out.push({ key: `e${e.id}`, at: e.data.startAt, allDay: e.data.allDay, title: e.data.title, kind: 'event', id: e.id, overdue: false });
     for (const g of gcal) if (g.startAt >= from && g.startAt <= to) out.push({ key: `g${g.id}`, at: g.startAt, allDay: g.allDay, title: g.title, kind: 'gcal', id: g.id, overdue: false });
-    return out.sort((a, b) => Number(b.overdue) - Number(a.overdue) || a.at - b.at);
-  }, [tasks, events, gcal, now]);
+    for (const s of subs) {
+      const d = s.data;
+      if (d.status === 'active' && daysUntil(d.nextChargeAt, now) >= 0 && daysUntil(d.nextChargeAt, now) <= 7)
+        out.push({ key: `s${s.id}`, at: d.nextChargeAt, allDay: true, title: d.name, kind: 'sub', id: s.id, overdue: false, value: fmtMoney(chargeAmount(d), d.currency) });
+    }
+    for (const a of needsAttention(inv.ix, now)) {
+      const it = inv.itemById.get(a.itemId);
+      if (it && a.kind !== 'unused') out.push({ key: `i${a.itemId}`, at: a.at, allDay: true, title: it.data.name, kind: 'item', id: a.itemId, overdue: daysUntil(a.at, now) < 0 });
+    }
+    return out.sort((a, b) => Number(b.overdue) - Number(a.overdue) || startOfDay(a.at) - startOfDay(b.at) || Number(a.allDay) - Number(b.allDay) || a.at - b.at);
+  }, [tasks, events, gcal, subs, inv, now]);
 }
 
 /** "1 d" overdue, a time, or nothing for all-day. */
 function dueText(t: TFunction, it: NextItem, now: number) {
+  if (it.value) return it.value;
+  if (it.kind === 'item' || (it.kind === 'sub' && !it.overdue)) {
+    const d = daysUntil(it.at, now);
+    return d === 0 ? t('common.today') : t('dur.d', { d: fmtNumber(Math.abs(d)) });
+  }
   if (it.overdue) {
     const days = Math.round((startOfDay(now) - startOfDay(it.at)) / 86_400_000);
     return days >= 1 ? t('dur.d', { d: fmtNumber(days) }) : fmtTime(it.at);
@@ -58,6 +85,7 @@ function NextUp({ now }: { now: number }) {
   const capture = useCapture();
   const navigate = useNavigate();
   const items = useNextUp(now);
+  const inv = useInventory();
   const complete = useCompleteTask();
   const rowCls = 'flex min-h-[60px] items-center gap-3.5 border-0 border-b border-solid border-ln text-ink no-underline last:border-b-0';
   return (
@@ -78,6 +106,17 @@ function NextUp({ now }: { now: number }) {
               <Link to={`/tasks/${it.id}`} className="flex min-h-[60px] min-w-0 flex-1 items-center gap-3.5 text-ink no-underline">{titleEl}{val}</Link>
             </div>
           );
+        if (it.kind === 'sub' || it.kind === 'item') {
+          const rec = it.kind === 'item' ? inv.itemById.get(it.id) : undefined;
+          const SI = rec ? itemIcon(rec.data, rec.data.categoryId ? inv.catById.get(rec.data.categoryId) : undefined) : Repeat1;
+          return (
+            <Link key={it.key} to={it.kind === 'sub' ? `/money/subs/${it.id}` : `/home/items/${it.id}`} className={rowCls}>
+              <span className="flex w-[26px] shrink-0 justify-center text-acc"><SI size={22} /></span>
+              {titleEl}
+              {val}
+            </Link>
+          );
+        }
         const I = it.kind === 'event' ? CalendarDays : CalendarCheck;
         return (
           <button key={it.key} type="button" className={`${rowCls} w-full bg-transparent p-0 text-left`}
@@ -128,6 +167,47 @@ function HabitsStrip({ now }: { now: number }) {
   );
 }
 
+function SpendingCard({ now }: { now: number }) {
+  const { t } = useTranslation();
+  const { settings } = useSettings();
+  const currency = settings.currency || 'IDR';
+  const [from, to] = monthRange(now);
+  const txs = useTransactions(from, to);
+  const cats = useFinanceCategories();
+  const spent = useMemo(() => monthTotals(txs.map((x) => x.data), from, to, currency).spent, [txs, from, to, currency]);
+  const { budget } = budgetSummary(settings.budget ?? null, cats.list.map((c) => c.data));
+  return (
+    <div>
+      <Link to="/money" className="mb-1.5 flex items-center gap-1.5 text-ink no-underline">
+        <h2 className="m-0 flex-1 text-[21px] font-extrabold tracking-[-0.02em]">{t('today.card_spending')}</h2>
+        <ChevronRight size={22} className="text-mut" />
+      </Link>
+      <div className="text-[14px] font-bold text-mut">{t('money.monthSpent', { month: fmtDate(now, { month: 'long' }) })}</div>
+      <BigNumber value={fmtMoney(spent, currency)} sub={budget > 0 ? t('money.budgetOf', { amount: fmtMoney(budget, currency) }) : undefined} />
+      {budget > 0 && <div className="mt-2"><Bar share={spent / budget} tone={spent > budget ? 'bad' : 'acc'} /></div>}
+    </div>
+  );
+}
+
+function AttentionCard({ now }: { now: number }) {
+  const { t } = useTranslation();
+  const inv = useInventory();
+  const c = attentionCounts(needsAttention(inv.ix, now));
+  return (
+    <div>
+      <Link to="/home/attention" className="mb-2.5 flex items-center gap-1.5 text-ink no-underline">
+        <h2 className="m-0 flex-1 text-[21px] font-extrabold tracking-[-0.02em]">{t('today.card_needsAttention')}</h2>
+        <ChevronRight size={22} className="text-mut" />
+      </Link>
+      <div className="grid grid-cols-3 gap-3">
+        <Stat value={fmtNumber(c.expiring)} label={t('home.f_expiring')} tone={c.expiring ? 'bad' : undefined} />
+        <Stat value={fmtNumber(c.replace)} label={t('home.r_replace')} />
+        <Stat value={fmtNumber(c.unused)} label={t('home.unused')} />
+      </div>
+    </div>
+  );
+}
+
 function TodaySummary({ now }: { now: number }) {
   const cats = useCategories();
   const entries = useEntriesBetween(startOfDay(now), endOfDay(now));
@@ -140,8 +220,9 @@ export function Today() {
   const now = useNow();
   const wide = useIsDesktop();
   const { settings } = useSettings();
-  const cards = todayCardsOf(settings).filter((c) => c.on && (c.id === 'nextUp' || c.id === 'habits' || c.id === 'daySummary'));
-  const render = (id: string) => (id === 'nextUp' ? <NextUp now={now} /> : id === 'habits' ? <HabitsStrip now={now} /> : <TodaySummary now={now} />);
+  const cards = todayCardsOf(settings).filter((c) => c.on);
+  const render = (id: string) =>
+    id === 'nextUp' ? <NextUp now={now} /> : id === 'habits' ? <HabitsStrip now={now} /> : id === 'spending' ? <SpendingCard now={now} /> : id === 'needsAttention' ? <AttentionCard now={now} /> : <TodaySummary now={now} />;
   const subtitle = fmtDate(now, { weekday: 'long', day: 'numeric', month: 'long' });
 
   if (wide) {
