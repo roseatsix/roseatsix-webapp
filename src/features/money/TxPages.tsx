@@ -21,7 +21,8 @@ import { fromInputs, toDateInput, toTimeInput } from '../capture/inputs';
 import { TagPicker } from '../journal/parts';
 import { useAllTransactions, useFinanceCategories, useTransaction } from './data';
 import { useInventory } from '../home/data';
-import { addPurchase, ItemPickerSheet } from '../home/ItemPicker';
+import { addPurchase, ItemPickerSheet, PurchaseSheet, type Purchase } from '../home/ItemPicker';
+import type { Batch } from '../../domain/inventory';
 import { unitLabel } from '../home/parts';
 import { moneyIcon } from './icons';
 
@@ -44,6 +45,9 @@ interface Draft {
 }
 
 /** M04: new or edit expense / income. `/money/new?type=income`, `/money/tx/:id/edit`. */
+/** `?amount=` from a ticked shopping entry, in the amount field's format. */
+const amountParam = (a: string | null, currency: string) => (a && Number(a) > 0 ? (currencyDigits(currency) === 0 ? fmtMoney(Number(a), currency) : a) : '');
+
 function useTxInventory(txId: string | undefined) {
   const inv = useInventory();
   const linked = txId ? inv.ix.batches.filter((b) => b.data.transactionId === txId) : [];
@@ -65,10 +69,14 @@ export function TxForm() {
   const all = useAllTransactions();
   const methodLabel = useMethodLabel();
   const [base, setBase] = useState<Transaction | null>(null);
-  const [d, setD] = useState<Draft>(() => ({ type: params.get('type') === 'income' ? 'income' : 'expense', amountText: '', categoryId: null, merchant: '', at: null, method: 'cash', tags: [], photos: [], note: params.get('note') ?? '' }));
+  const [d, setD] = useState<Draft>(() => ({ type: params.get('type') === 'income' ? 'income' : 'expense', amountText: amountParam(params.get('amount'), currency), categoryId: null, merchant: '', at: null, method: 'cash', tags: [], photos: [], note: params.get('note') ?? '' }));
   const [sheet, setSheet] = useState<'merchant' | 'date' | 'method' | 'tags' | 'inventory' | null>(null);
   const { inv, linked } = useTxInventory(id);
-  const [invItem, setInvItem] = useState<string | null>(null);
+  /** Item picked here, then how many (saved with the expense). */
+  const [invItem, setInvItem] = useState<(Purchase & { itemId: string }) | null>(null);
+  const [buying, setBuying] = useState<string | null>(null);
+  /** Stock added from a ticked shopping entry, linked when this expense is saved. */
+  const fromBatch = !id ? inv.ix.batches.find((b) => b.id === params.get('batch')) : undefined;
   const [busy, setBusy] = useState(false);
   const set = (p: Partial<Draft>) => setD((cur) => ({ ...cur, ...p }));
   const digits = currencyDigits(base?.currency ?? currency);
@@ -118,8 +126,10 @@ export function TxForm() {
         ...(attachments.length ? { attachments } : { attachments: undefined })
       };
       await repo.put<Transaction>('transactions', txId, x);
-      if (invItem && !linked.some((b) => b.data.itemId === invItem))
-        await addPurchase(repo, inv, invItem, { price: amount, shop: x.merchant, at: x.occurredAt, transactionId: txId });
+      if (invItem)
+        await addPurchase(repo, inv, invItem.itemId, { qty: invItem.qty, unit: invItem.unit, expiresAt: invItem.expiresAt, price: amount, shop: x.merchant, at: x.occurredAt, transactionId: txId });
+      if (fromBatch)
+        await repo.put<Batch>('batches', fromBatch.id, { ...fromBatch.data, transactionId: txId, price: fromBatch.data.price ?? amount, shop: fromBatch.data.shop || x.merchant });
       toast({ text: t('capture.saved') });
       if (d.photos.length) files.saved();
       navigate(id ? `/money/tx/${txId}` : '/money', { replace: true });
@@ -163,7 +173,9 @@ export function TxForm() {
           <Row tall={false} icon={Tag} title={t('capture.tags')} value={d.tags.join(', ') || t('common.none')} valueTone={d.tags.length ? 'ink' : 'mut'} chevron onClick={() => setSheet('tags')} />
           <Row tall={false} icon={ReceiptIcon} title={t('money.receipt')} value={d.photos.length ? fmtNumber(d.photos.length) : t('common.add')} valueTone={d.photos.length ? 'ink' : 'mut'} chevron onClick={photo.open} />
           {d.type === 'expense' && (() => {
-            const names = [...new Set([...linked.map((b) => b.data.itemId), ...(invItem ? [invItem] : [])])].map((i) => inv.itemById.get(i)?.data.name).filter(Boolean);
+            const parts = [...linked, ...(fromBatch ? [fromBatch] : [])].map((b) => ({ itemId: b.data.itemId, qty: b.data.qty }));
+            if (invItem) parts.push({ itemId: invItem.itemId, qty: invItem.qty });
+            const names = parts.map((p) => { const it = inv.itemById.get(p.itemId); return it && `${it.data.name} · ${fmtNumber(p.qty)} ${unitLabel(t, invItem?.itemId === p.itemId ? invItem.unit : it.data.unit)}`; }).filter(Boolean);
             return <Row tall={false} icon={PackageOpen} title={t('money.inventory')} value={names.join(', ') || t('money.link')} valueTone={names.length ? 'ink' : 'mut'} chevron onClick={() => setSheet('inventory')} />;
           })()}
         </Group>
@@ -203,7 +215,11 @@ export function TxForm() {
           <Button size="lg" full icon={Check} onClick={() => setSheet(null)}>{t('common.done')}</Button>
         </Sheet>
       )}
-      {sheet === 'inventory' && <ItemPickerSheet inv={inv} onPick={(i) => { setInvItem(i); setSheet(null); }} onClose={() => setSheet(null)} />}
+      {sheet === 'inventory' && <ItemPickerSheet inv={inv} onPick={(i) => { setBuying(i); setSheet(null); }} onClose={() => setSheet(null)} />}
+      {buying && (
+        <PurchaseSheet title={inv.itemById.get(buying)?.data.name ?? ''} qty={1} unit={inv.itemById.get(buying)?.data.unit ?? 'pcs'} price={false}
+          onClose={() => setBuying(null)} onDone={(p) => { setInvItem({ ...p, itemId: buying }); setBuying(null); }} />
+      )}
       {sheet === 'method' && <MethodSheet value={d.method} options={methods} onPick={(method) => { set({ method }); setSheet(null); }} onClose={() => setSheet(null)} />}
       {sheet === 'tags' && (
         <Sheet onClose={() => setSheet(null)} label={t('capture.tags')}>
@@ -247,6 +263,7 @@ export function TxBody({ rec }: { rec: LocalRecord<Transaction> }) {
   const [note, setNote] = useState(rec.data.note);
   const [view, setView] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
+  const [buying, setBuying] = useState<string | null>(null);
   const { inv, linked } = useTxInventory(rec.id);
   const x = rec.data;
   const cat = x.categoryId ? cats.byId.get(x.categoryId)?.data : undefined;
@@ -309,7 +326,15 @@ export function TxBody({ rec }: { rec: LocalRecord<Transaction> }) {
             <Row tall={false} icon={Plus} title={t('money.link')} chevron onClick={() => setPicking(true)} />
           </Group>
           {picking && <ItemPickerSheet inv={inv} onClose={() => setPicking(false)}
-            onPick={(i) => { setPicking(false); void addPurchase(repo, inv, i, { price: linked.length ? null : x.amount, shop: x.merchant, at: x.occurredAt, transactionId: rec.id }); }} />}
+            onPick={(i) => { setPicking(false); setBuying(i); }} />}
+          {buying && (
+            <PurchaseSheet title={inv.itemById.get(buying)?.data.name ?? ''} qty={1} unit={inv.itemById.get(buying)?.data.unit ?? 'pcs'} price={false} onClose={() => setBuying(null)}
+              onDone={(p) => {
+                const itemId = buying;
+                setBuying(null);
+                void addPurchase(repo, inv, itemId, { qty: p.qty, unit: p.unit, expiresAt: p.expiresAt, price: linked.length ? null : x.amount, shop: x.merchant, at: x.occurredAt, transactionId: rec.id });
+              }} />
+          )}
         </>
       )}
 

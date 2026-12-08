@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { Check, CircleSmall, HandCoins, Gift, Minus, Plus, Receipt, RefreshCw, Trash2, X } from 'lucide-react';
@@ -17,6 +17,7 @@ import {
 import { fmtNumber } from '../../i18n/format';
 import { useInventory, useShopping, type Inventory } from './data';
 import { itemIcon, unitLabel } from './parts';
+import { addPurchase, PurchaseSheet } from './ItemPicker';
 
 const TONE = { bad: 'var(--bad)', warn: 'var(--warn)', ok: 'var(--ok)', mut: 'var(--mut)' } as const;
 
@@ -130,24 +131,43 @@ export function useToBuy(inv: Inventory, now: number) {
 }
 
 /** Tick: mark bought and add a batch to the item's stock; the toast offers an expense. */
-export function useTick(inv: Inventory) {
+/**
+ * Tick: asks how much was bought (quantity, unit, expiry, price), adds that batch to the item's stock
+ * and marks the entry bought; the toast offers the expense, linked to the same batch.
+ */
+export function useTick(inv: Inventory): { tick: (x: ToBuy) => void; sheet: ReactNode } {
   const { t } = useTranslation();
   const { repo } = useReady();
   const toast = useToast();
   const navigate = useNavigate();
-  return async (x: ToBuy) => {
-    const entry: ShoppingEntry = x.kind === 'entry' ? x.rec.data : {
-      text: inv.itemById.get(x.s.itemId)?.data.name ?? '', itemId: x.s.itemId, qty: x.s.qty, unit: inv.itemById.get(x.s.itemId)?.data.unit ?? 'pcs', done: false, doneAt: null
-    };
-    const item = entry.itemId ? inv.itemById.get(entry.itemId) : undefined;
-    let batchId: string | null = null;
-    if (item) {
-      batchId = newId();
-      await repo.put<Batch>('batches', batchId, { itemId: item.id, qty: entry.qty, placeId: item.data.placeId, purchasedAt: Date.now(), expiresAt: null, openedAt: null, price: null, shop: '', transactionId: null });
+  const [open, setOpen] = useState<ToBuy | null>(null);
+  const entryOf = (x: ToBuy): ShoppingEntry => (x.kind === 'entry' ? x.rec.data : {
+    text: inv.itemById.get(x.s.itemId)?.data.name ?? '', itemId: x.s.itemId, qty: x.s.qty, unit: inv.itemById.get(x.s.itemId)?.data.unit ?? 'pcs', done: false, doneAt: null
+  });
+  const done = async (x: ToBuy, p: { qty: number; unit: string; expiresAt: number | null; price: number | null; toInventory: boolean }) => {
+    setOpen(null);
+    const entry = entryOf(x);
+    let itemId = entry.itemId && inv.itemById.has(entry.itemId) ? entry.itemId : null;
+    if (!itemId && p.toInventory) {
+      itemId = newId();
+      await repo.put<Item>('items', itemId, {
+        name: entry.text, barcodes: [], qrLabelId: null, categoryId: null, placeId: null, unit: p.unit, lowStockAt: null, replaceEveryDays: null, lastReplacedAt: null,
+        warrantyEnd: null, note: '', status: 'active', tags: [], links: []
+      });
     }
-    await repo.put<ShoppingEntry>('shoppingList', x.kind === 'entry' ? x.rec.id : newId(), { ...entry, done: true, doneAt: Date.now(), batchId });
-    toast({ text: t('home.boughtToast', { name: entry.text }), action: { label: t('home.addExpense'), run: () => navigate(`/money/new?note=${encodeURIComponent(entry.text)}`) } });
+    const batchId = itemId ? await addPurchase(repo, inv, itemId, { qty: p.qty, unit: p.unit, expiresAt: p.expiresAt, price: p.price, shop: '', at: Date.now(), transactionId: null }) : null;
+    await repo.put<ShoppingEntry>('shoppingList', x.kind === 'entry' ? x.rec.id : newId(), { ...entry, itemId, qty: p.qty, unit: p.unit, done: true, doneAt: Date.now(), batchId });
+    const q = new URLSearchParams({ note: entry.text });
+    if (p.price) q.set('amount', String(p.price));
+    if (batchId) q.set('batch', batchId);
+    toast({ text: t('home.boughtToast', { name: entry.text }), action: { label: t('home.addExpense'), run: () => navigate(`/money/new?${q}`) } });
   };
+  const sheet = open && (() => {
+    const e = entryOf(open);
+    const known = !!e.itemId && inv.itemById.has(e.itemId);
+    return <PurchaseSheet title={e.text} qty={e.qty} unit={e.unit} askInventory={!known} onClose={() => setOpen(null)} onDone={(p) => void done(open, p)} />;
+  })();
+  return { tick: setOpen, sheet };
 }
 
 function Reason({ r }: { r: ShoppingReason | undefined }) {
@@ -163,15 +183,16 @@ const entryKey = (x: ToBuy) => (x.kind === 'entry' ? x.rec.id : `s-${x.s.itemId}
 export function ShoppingRows({ inv, now, max = 4 }: { inv: Inventory; now: number; max?: number }) {
   const { t } = useTranslation();
   const { toBuy, reasonOf } = useToBuy(inv, now);
-  const tick = useTick(inv);
+  const { tick, sheet: tickSheet } = useTick(inv);
   if (toBuy.length === 0) return <p className="m-0 py-3 text-[15px] font-bold text-mut">{t('home.listEmpty')}</p>;
   return (
+    <>
     <Group>
       {toBuy.slice(0, max).map((x) => {
         const id = x.kind === 'entry' ? x.rec.data.itemId : x.s.itemId;
         return (
           <div key={entryKey(x)} className="flex min-h-[60px] items-center gap-3.5 border-b border-solid border-ln">
-            <button type="button" aria-label={t('home.tick')} onClick={() => void tick(x)} className="-my-2 -mr-2 -ml-2.5 flex size-11 items-center justify-center border-0 bg-transparent p-0 text-mut">
+            <button type="button" aria-label={t('home.tick')} onClick={() => tick(x)} className="-my-2 -mr-2 -ml-2.5 flex size-11 items-center justify-center border-0 bg-transparent p-0 text-mut">
               <CircleSmall size={26} />
             </button>
             <span className="min-w-0 flex-1 truncate text-[16px] font-semibold">{entryName(x, inv)}</span>
@@ -185,8 +206,15 @@ export function ShoppingRows({ inv, now, max = 4 }: { inv: Inventory; now: numbe
         );
       })}
     </Group>
+    {tickSheet}
+    </>
   );
 }
+
+const qtyOf = (x: ToBuy, inv: Inventory) => ({
+  qty: x.kind === 'entry' ? x.rec.data.qty : x.s.qty,
+  unit: x.kind === 'entry' ? x.rec.data.unit : inv.itemById.get(x.s.itemId)?.data.unit ?? 'pcs'
+});
 
 /** H07: to buy, bought, add, scan receipt. `/home/shopping` */
 export function ShoppingPage() {
@@ -195,21 +223,24 @@ export function ShoppingPage() {
   const inv = useInventory();
   const { repo } = useReady();
   const { toBuy, bought, reasonOf } = useToBuy(inv, now);
-  const tick = useTick(inv);
+  const { tick, sheet: tickSheet } = useTick(inv);
   const [text, setText] = useState('');
+  const [addQty, setAddQty] = useState('1');
   const [editing, setEditing] = useState<ToBuy | null>(null);
   const add = async () => {
     const name = text.trim();
     if (!name) return;
+    const n = Number(addQty.replace(',', '.')) > 0 ? Number(addQty.replace(',', '.')) : 1;
+    setAddQty('1');
     const match = inv.active.find((it) => it.data.name.toLowerCase() === name.toLowerCase());
     // Already on the list: one more.
     const listed = toBuy.find((x): x is Extract<ToBuy, { kind: 'entry' }> => x.kind === 'entry' && (x.rec.data.text.toLowerCase() === name.toLowerCase() || (!!match && x.rec.data.itemId === match.id)));
     if (listed) {
-      await repo.put<ShoppingEntry>('shoppingList', listed.rec.id, { ...listed.rec.data, qty: listed.rec.data.qty + 1 });
+      await repo.put<ShoppingEntry>('shoppingList', listed.rec.id, { ...listed.rec.data, qty: listed.rec.data.qty + n });
       setText('');
       return;
     }
-    await repo.put<ShoppingEntry>('shoppingList', newId(), { text: match?.data.name ?? name, itemId: match?.id ?? null, qty: 1, unit: match?.data.unit ?? 'pcs', done: false, doneAt: null });
+    await repo.put<ShoppingEntry>('shoppingList', newId(), { text: match?.data.name ?? name, itemId: match?.id ?? null, qty: n, unit: match?.data.unit ?? 'pcs', done: false, doneAt: null });
     setText('');
   };
   const untick = async (rec: LocalRecord<ShoppingEntry>) => {
@@ -218,10 +249,8 @@ export function ShoppingPage() {
   };
   const sub = (x: ToBuy) => {
     const id = x.kind === 'entry' ? x.rec.data.itemId : x.s.itemId;
-    const qty = x.kind === 'entry' ? x.rec.data.qty : x.s.qty;
-    const unit = x.kind === 'entry' ? x.rec.data.unit : inv.itemById.get(x.s.itemId)?.data.unit ?? 'pcs';
     const place = id ? inv.itemById.get(id)?.data.placeId : null;
-    return [`${fmtNumber(qty)} ${unitLabel(t, unit)}`, place ? inv.placeMap.get(place)?.name : ''].filter(Boolean).join(' · ');
+    return place ? inv.placeMap.get(place)?.name : undefined;
   };
   return (
     <SubPage title={t('home.shopping')} back="/home" footer={<Button size="lg" full icon={Receipt} to="/money/scan">{t('home.scanReceipt')}</Button>}>
@@ -230,7 +259,13 @@ export function ShoppingPage() {
           <Plus size={22} className="shrink-0 text-mut" />
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder={t('home.addToList')} aria-label={t('home.addToList')} list="inv-names" className={fieldInput} />
           <datalist id="inv-names">{inv.active.map((it) => <option key={it.id} value={it.data.name} />)}</datalist>
-          {text.trim() && <Button className="h-11 px-4" onClick={() => void add()}>{t('common.add')}</Button>}
+          {text.trim() && (
+            <>
+              <input inputMode="decimal" value={addQty} onChange={(e) => setAddQty(e.target.value.replace(/[^\d.,]/g, ''))} onFocus={(e) => e.target.select()} aria-label={t('home.quantity')}
+                className="tnum h-11 w-14 shrink-0 rounded-full border-0 bg-card text-center text-[16px] font-bold text-ink outline-none" />
+              <Button className="h-11 px-4" onClick={() => void add()}>{t('common.add')}</Button>
+            </>
+          )}
         </form>
         <div className="mt-7 mb-1.5"><h2 className="m-0 text-[21px] font-extrabold tracking-[-0.02em]">{t('home.toBuy')}</h2></div>
         {toBuy.length === 0 ? <p className="m-0 py-3 text-[15px] font-bold text-mut">{t('home.listEmpty')}</p> : (
@@ -239,15 +274,19 @@ export function ShoppingPage() {
               const id = x.kind === 'entry' ? x.rec.data.itemId : x.s.itemId;
               return (
                 <div key={entryKey(x)} className="flex min-h-16 items-center gap-3.5 border-b border-solid border-ln">
-                  <button type="button" aria-label={t('home.tick')} onClick={() => void tick(x)} className="-m-2 flex size-11 shrink-0 items-center justify-center border-0 bg-transparent p-0">
+                  <button type="button" aria-label={t('home.tick')} onClick={() => tick(x)} className="-m-2 flex size-11 shrink-0 items-center justify-center border-0 bg-transparent p-0">
                     <span className="size-7 rounded-full border-2 border-solid border-[color-mix(in_srgb,var(--ink)_25%,transparent)]" />
                   </button>
                   <button type="button" onClick={() => setEditing(x)} className="flex min-h-16 min-w-0 flex-1 items-center gap-3.5 self-stretch border-0 bg-transparent p-0 text-left text-ink">
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[16px] font-semibold">{entryName(x, inv)}</span>
-                      <span className="tnum mt-px block truncate text-[13px] text-mut">{sub(x)}</span>
+                      {sub(x) && <span className="tnum mt-px block truncate text-[13px] text-mut">{sub(x)}</span>}
                     </span>
                     <Reason r={id ? reasonOf.get(id) : undefined} />
+                  </button>
+                  <button type="button" aria-label={t('home.quantity')} onClick={() => setEditing(x)}
+                    className="tnum flex h-11 shrink-0 items-center rounded-full border-0 bg-card px-3.5 text-[15px] font-bold whitespace-nowrap text-ink">
+                    {`${fmtNumber(qtyOf(x, inv).qty)} ${unitLabel(t, qtyOf(x, inv).unit)}`}
                   </button>
                   {x.kind === 'entry' && <button type="button" aria-label={t('common.delete')} onClick={() => void repo.remove('shoppingList', x.rec.id)} className="-mr-2 flex size-11 shrink-0 items-center justify-center border-0 bg-transparent p-0 text-mut"><X size={18} /></button>}
                 </div>
@@ -265,6 +304,7 @@ export function ShoppingPage() {
                     <span className="flex size-7 items-center justify-center rounded-full bg-acc text-onacc"><Check size={16} /></span>
                   </button>
                   <span className="min-w-0 flex-1 truncate text-[16px] font-semibold text-mut line-through">{e.data.text}</span>
+                  <span className="tnum text-[14px] font-bold whitespace-nowrap text-mut">{`${fmtNumber(e.data.qty)} ${unitLabel(t, e.data.unit)}`}</span>
                 </div>
               ))}
             </Group>
@@ -272,6 +312,7 @@ export function ShoppingPage() {
         )}
       </div>
       {editing && <QtySheet x={editing} inv={inv} onClose={() => setEditing(null)} />}
+      {tickSheet}
     </SubPage>
   );
 }

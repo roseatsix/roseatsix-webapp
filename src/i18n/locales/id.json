@@ -985,6 +985,8 @@
     "replaceIn_other": "Ganti dalam {{count}} hari",
     "unused": "Tak terpakai",
     "newItemNamed": "Barang baru: {{name}}",
-    "expired": "Kedaluwarsa"
+    "expired": "Kedaluwarsa",
+    "addToInventory": "Tambah ke inventaris",
+    "pricePaid": "Harga dibayar"
   }
 }

@@ -1002,6 +1002,8 @@
     "replaceIn_other": "Replace in {{count}} days",
     "unused": "Unused",
     "newItemNamed": "New item: {{name}}",
-    "expired": "Expired"
+    "expired": "Expired",
+    "addToInventory": "Add to inventory",
+    "pricePaid": "Price paid"
   }
 }
