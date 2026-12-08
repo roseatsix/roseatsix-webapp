@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { ArrowDown, Bell, Check, ChevronLeft, CloudOff, Command, RefreshCw, Search, Settings as Gear } from 'lucide-react';
-import { usePageGestures, type PullStage } from './gestures';
+import { keepsScroll, usePageGestures, type PullStage } from './gestures';
 import { fmtTime } from '../i18n/format';
 import { GardenScene } from '../components/Garden';
 import { IconButton } from '../components/ui';
@@ -40,11 +40,11 @@ function useCollapse(distance: number) {
   }, [distance]);
 }
 
-/** Switching tab or page resets scroll to the top. */
+/** Switching tab or page resets scroll to the top (a swipe keeps the position). */
 export function useScrollReset() {
   const { pathname } = useLocation();
   useLayoutEffect(() => {
-    window.scrollTo(0, 0);
+    if (!keepsScroll()) window.scrollTo(0, 0);
   }, [pathname]);
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useReady } from './session';
 
@@ -55,12 +55,28 @@ export type PullStage = 'idle' | 'pull' | 'release' | 'syncing' | 'done' | 'fail
 const RELEASE = 90;
 const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Direction of the last swipe, so the next page can slide in from that side. */
-let lastSwipe: 1 | -1 | 0 = 0;
-export function takeSwipe(): 1 | -1 | 0 {
+/** Direction of the last swipe, so the next page can slide in from that side; `view` = within the same tab. */
+let lastSwipe: { dir: 1 | -1; view: boolean } | null = null;
+export function takeSwipe() {
   const d = lastSwipe;
-  lastSwipe = 0;
+  lastSwipe = null;
   return d;
+}
+
+/** Scroll position (and page height, so it isn't clamped while the new view loads) kept across a swipe. */
+let keep: { y: number; h: number } | null = null;
+/** True right after a swipe: the page keeps its scroll position instead of going to the top. */
+export const keepsScroll = () => !!keep;
+
+/**
+ * What a swipe moves. Between views of one tab the switch at the top stays put and only the view under it moves;
+ * to another tab (or at the ends) the whole page moves.
+ */
+function movers(content: HTMLElement, view: boolean): HTMLElement[] {
+  const kids = [...content.children] as HTMLElement[];
+  if (!view) return [content];
+  const first = kids[0];
+  return first && (first.getAttribute('role') === 'tablist' || first.querySelector(':scope > [role=tablist]')) ? kids.slice(1) : [content];
 }
 
 export function usePageGestures(enabled: boolean, content: RefObject<HTMLElement | null>) {
@@ -75,26 +91,44 @@ export function usePageGestures(enabled: boolean, content: RefObject<HTMLElement
   const loc = useRef({ pathname, search });
   loc.current = { pathname, search };
 
-  // Slide the new page in from the side it came from.
-  useEffect(() => {
+  // After a swipe: keep the scroll position, and slide the new view in from the side it came from.
+  useLayoutEffect(() => {
     const d = takeSwipe();
     const el = content.current;
-    if (!d || !el || reduced()) return;
-    el.animate([{ transform: `translateX(${d * 40}%)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    if (!d || !el) return;
+    if (keep) {
+      const k = keep;
+      el.style.minHeight = `${k.h}px`;
+      window.scrollTo(0, k.y);
+      setTimeout(() => { el.style.minHeight = ''; }, 800);
+      // Cleared after this commit, so the scroll reset of this same render still sees it.
+      setTimeout(() => { keep = null; }, 0);
+    }
+    if (reduced()) return;
+    for (const m of movers(el, d.view))
+      m.animate([{ transform: `translateX(${d.dir * 40}%)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
   }, [pathname, search, content]);
 
   useEffect(() => {
     if (!enabled) return;
     let x0 = 0, y0 = 0, t0 = 0, axis: 'x' | 'y' | null = null, active = false, top = false, dx = 0, py = 0;
     let own: 'field' | 'row' | null = null;
+    let moving: HTMLElement[] = [];
     const el = () => content.current;
+    const isView = (to: string | null) => !!to && to.split('?')[0] === loc.current.pathname;
+    const place = (x: number, anim: boolean) => {
+      for (const m of moving) {
+        m.style.transition = anim && !reduced() ? 'transform .22s cubic-bezier(.2,.8,.2,1)' : 'none';
+        m.style.transform = x ? `translateX(${x}px)` : '';
+      }
+    };
     const start = (e: TouchEvent) => {
       active = false;
       if (e.touches.length !== 1 || document.querySelector('dialog[open]') || stageRef.current === 'syncing') return;
       own = owner(e.target);
       if (own === 'field') return;
       const p = e.touches[0];
-      x0 = p.clientX; y0 = p.clientY; t0 = performance.now(); axis = null; dx = 0; py = 0;
+      x0 = p.clientX; y0 = p.clientY; t0 = performance.now(); axis = null; dx = 0; py = 0; moving = [];
       top = window.scrollY <= 0;
       active = true;
     };
@@ -113,7 +147,9 @@ export function usePageGestures(enabled: boolean, content: RefObject<HTMLElement
         const has = swipeTarget(loc.current.pathname, loc.current.search, mx < 0 ? 1 : -1);
         dx = has ? mx : mx * 0.25;
         const c = el();
-        if (c) { c.style.transition = 'none'; c.style.transform = `translateX(${dx}px)`; }
+        const next = c ? movers(c, isView(has)) : [];
+        if (next.length !== moving.length || next.some((m, i) => m !== moving[i])) { place(0, false); moving = next; }
+        place(dx, false);
       } else {
         py = Math.max(0, my * 0.5);
         setPull(py);
@@ -130,16 +166,15 @@ export function usePageGestures(enabled: boolean, content: RefObject<HTMLElement
         const dir: 1 | -1 = dx < 0 ? 1 : -1;
         const to = swipeTarget(loc.current.pathname, loc.current.search, dir);
         const commit = to && (Math.abs(dx) > w * 0.25 || Math.abs(dx) / dt > 0.5);
-        if (c) {
-          c.style.transition = reduced() ? 'none' : 'transform .22s cubic-bezier(.2,.8,.2,1)';
-          c.style.transform = commit ? `translateX(${-dir * w}px)` : '';
-        }
+        place(commit ? -dir * w : 0, true);
         if (commit && to) {
+          const view = isView(to);
           const go = () => {
-            if (c) { c.style.transition = 'none'; c.style.transform = ''; }
-            lastSwipe = dir;
-            navigate(to, { replace: TABS.includes(loc.current.pathname as (typeof TABS)[number]) && to.split('?')[0] === loc.current.pathname });
-            window.scrollTo(0, 0);
+            place(0, false);
+            moving = [];
+            lastSwipe = { dir, view };
+            keep = { y: window.scrollY, h: c?.offsetHeight ?? 0 };
+            navigate(to, { replace: view });
           };
           if (reduced()) go();
           else setTimeout(go, 200);
