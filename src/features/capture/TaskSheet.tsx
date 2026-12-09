@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Bell, CalendarCheck, Check, Flag, Repeat } from 'lucide-react';
+import { Bell, CalendarCheck, CalendarDays, Check, Clock, Flag, Repeat } from 'lucide-react';
 import { useReady } from '../../app/session';
 import { useSettings } from '../../app/settings';
 import { useToast } from '../../app/toast';
 import { Sheet, SheetHeader } from '../../components/Sheet';
-import { Button, Chip, ChipRow, Label } from '../../components/ui';
+import { Button, Chip, ChipRow, FieldCard, fieldInput, Label } from '../../components/ui';
 import { DEFAULT_NOTIFY } from '../../db/types';
 import { newId } from '../../db/ops';
 import { addDays, startOfDay } from '../../domain/dates';
-import { REMIND_BEFORE, type TaskRemind } from '../../domain/reminders';
+import { DEFAULT_REMIND_TIME, REMIND_BEFORE, type TaskRemind } from '../../domain/reminders';
 import type { Priority, RepeatRule, Task } from '../../domain/types';
 import { beforeLabel, repeatLabel } from '../reminders/remindLabel';
 import { fromInputs, toDateInput, toTimeInput } from './inputs';
@@ -27,6 +27,8 @@ const FREQS: (RepeatRule['freq'] | 'never')[] = ['never', 'daily', 'weekly', 'mo
 export function emptyTask(): Task {
   return { title: '', notes: '', dueAt: null, allDay: true, priority: 0, categoryId: null, repeatRule: null, reminderIds: [], remind: null, subtasks: [], doneAt: null, tags: [], links: [] };
 }
+
+const dueInput = `${fieldInput} tnum block min-h-6 min-w-0`;
 
 /** Quick task (design sh_task): title, due (Today / Tomorrow / Pick), priority, Reminder and Repeat, Save. */
 export function TaskSheet({ prefill, onBack, onClose }: { prefill: TaskPrefill; onBack?: () => void; onClose: () => void }) {
@@ -87,17 +89,23 @@ export function TaskSheet({ prefill, onBack, onClose }: { prefill: TaskPrefill; 
     return (
       <Sheet onClose={onClose} label={t('capture.task')}>
         <SheetHeader title={t(view === 'remind' ? 'tasks.reminder' : 'capture.repeat')} onBack={() => setView('main')} onClose={onClose} />
+        {view === 'remind' && (
+            <FieldCard label={t('capture.dueTime')} icon={Clock} className="mb-2">
+              <input type="time" aria-label={t('capture.dueTime')} value={time} onChange={(e) => setTime(e.target.value)} className={`${fieldInput} tnum`} />
+            </FieldCard>
+        )}
         <div className="flex flex-col">
           {view === 'remind'
             ? [null, ...REMIND_BEFORE].map((b) => (
                 <OptionRow key={String(b)} on={b === null ? effRemind === null : !!effRemind && 'before' in effRemind && effRemind.before === b}
                   label={b === null ? t('tasks.remindNone') : beforeLabel(t, b)}
-                  onClick={() => { setRemind(b === null ? null : { before: b }); setView('main'); }} />
+                  onClick={() => { setRemind(b === null ? null : { before: b }); if (b !== null && !time) setTime(DEFAULT_REMIND_TIME); else setView('main'); }} />
               ))
             : FREQS.map((f) => (
                 <OptionRow key={f} on={repeat === f} label={t(`repeat.${f}`)} onClick={() => { setRepeat(f); setView('main'); }} />
               ))}
         </div>
+        {view === 'remind' && <Button size="lg" full icon={Check} onClick={() => setView('main')}>{t('common.done')}</Button>}
       </Sheet>
     );
 
@@ -114,16 +122,17 @@ export function TaskSheet({ prefill, onBack, onClose }: { prefill: TaskPrefill; 
           <Chip on={due === 'tomorrow'} onClick={() => setDue(due === 'tomorrow' ? 'none' : 'tomorrow')}>{t('common.tomorrow')}</Chip>
           <Chip on={due === 'pick'} icon={CalendarCheck} onClick={() => setDue(due === 'pick' ? 'none' : 'pick')}>{t('capture.pick')}</Chip>
         </ChipRow>
-        {due !== 'none' && (
-          <div className="mt-2.5 flex gap-2">
-            {due === 'pick' && (
-              <input type="date" aria-label={t('capture.dueDate')} value={date} onChange={(e) => setDate(e.target.value)}
-                className="tnum h-12 min-w-0 flex-1 rounded-2xl border-0 bg-bg px-3.5 text-[16px] font-semibold text-ink outline-none" />
-            )}
-            <input type="time" aria-label={t('capture.dueTime')} value={time} onChange={(e) => setTime(e.target.value)}
-              className="tnum h-12 min-w-0 flex-1 rounded-2xl border-0 bg-bg px-3.5 text-[16px] font-semibold text-ink outline-none" />
-          </div>
-        )}
+        <div className="mt-2.5 flex gap-2">
+          {due === 'pick' && (
+            <FieldCard label={t('capture.dueDate')} icon={CalendarDays} className="min-w-0 flex-1">
+              <input type="date" aria-label={t('capture.dueDate')} value={date} onChange={(e) => setDate(e.target.value)} className={dueInput} />
+            </FieldCard>
+          )}
+          <FieldCard label={t('capture.dueTime')} icon={Clock} className="min-w-0 flex-1">
+            {/* A time with no day picked means today. */}
+            <input type="time" aria-label={t('capture.dueTime')} value={time} onChange={(e) => { setTime(e.target.value); if (e.target.value && due === 'none') setDue('today'); }} className={dueInput} />
+          </FieldCard>
+        </div>
       </div>
       <div>
         <Label>{t('capture.priority')}</Label>

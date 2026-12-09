@@ -49,9 +49,9 @@ function ToolsPane() {
           </Group>
         </>
       )}
-      <div className="later" aria-disabled="true">
+      <Group className="grp mt-[30px]">
         <Row icon={Download} title={t('tools.export')} sub={t('tools.exportFormats')} chevron to="/tools/export" />
-      </div>
+      </Group>
     </div>
   );
 }

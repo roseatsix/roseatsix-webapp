@@ -183,6 +183,59 @@ describe('journal, tasks, habits, search', () => {
     expect(await until('Pay electricity')).toContain('Pay electricity');
   });
 
+  it('asks for the due time in the reminder picker and fills in 09:00 when there is none', async () => {
+    await render('/tasks/new');
+    setInput(el.querySelector('input:not([type])')!, 'Renew passport');
+    setInput(el.querySelector('input[type=date]')!, '2027-03-01');
+    await wait();
+    await click(byText('Reminder')?.closest('button'));
+    await wait();
+    const dialog = document.querySelector('dialog')!;
+    const time = dialog.querySelector('input[type=time]') as HTMLInputElement;
+    expect(time.value).toBe('');
+    const options = [...dialog.querySelectorAll('button[aria-pressed]')];
+    await click(options[3]); // 15 min before
+    await wait();
+    expect((dialog.querySelector('input[type=time]') as HTMLInputElement).value).toBe('09:00');
+    await click([...dialog.querySelectorAll('button')].find((b) => b.textContent === 'Done'));
+    await wait();
+    await click([...el.querySelectorAll('button')].find((b) => b.textContent === 'Save'));
+    await wait(150);
+    const saved = ((await repo().list('tasks')) as { id: string; data: { title: string; allDay: boolean; dueAt: number; remind: unknown } }[]).find((x) => x.data.title === 'Renew passport')!;
+    expect(saved.data).toMatchObject({ allDay: false, remind: { before: 15 } });
+    expect(new Date(saved.data.dueAt).getHours()).toBe(9);
+    await repo().remove('tasks', saved.id);
+  });
+
+  it(`shows at most ${5} rows in Next up, then More and Less`, async () => {
+    const ids: string[] = [];
+    for (let i = 0; i < 7; i++) {
+      const id = `many-${i}`;
+      ids.push(id);
+      await repo().put('tasks', id, { title: `Chore ${i}`, notes: '', dueAt: Date.now(), allDay: true, priority: 0, categoryId: null, repeatRule: null, reminderIds: [], remind: null, subtasks: [], doneAt: null, tags: [], links: [] });
+    }
+    await render('/');
+    await until('Chore');
+    expect(el.querySelectorAll('button[aria-label="Mark done"]')).toHaveLength(5);
+    await click(byText('More')?.closest('button'));
+    expect(el.querySelectorAll('button[aria-label="Mark done"]')).toHaveLength(7);
+    expect(byText('Less')).toBeTruthy();
+    for (const id of ids) await repo().remove('tasks', id);
+  });
+
+  it('shows the glance strip and Poppy in the Today garden', async () => {
+    await repo().put('tasks', 'glance-1', { title: 'Water plants', notes: '', dueAt: Date.now(), allDay: true, priority: 0, categoryId: null, repeatRule: null, reminderIds: [], remind: null, subtasks: [], doneAt: null, tags: [], links: [] });
+    await render('/');
+    await until('Water plants');
+    const tiles = [...el.querySelectorAll('a[href="/tasks"], a[href="/journal"]')].map((a) => a.textContent);
+    expect(tiles.some((x) => /^Tasks\d/.test(x ?? ''))).toBe(true);
+    expect(tiles.some((x) => x?.startsWith('Logged'))).toBe(true);
+    expect(el.querySelectorAll('svg g.cat')).toHaveLength(1);
+    await render('/journal');
+    expect(el.querySelectorAll('svg g.cat')).toHaveLength(0);
+    await repo().remove('tasks', 'glance-1');
+  });
+
   it('adds a habit and checks it today', async () => {
     await render('/habits/new');
     setInput(el.querySelector('input:not([type])')!, 'Water');

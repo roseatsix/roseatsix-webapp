@@ -70,12 +70,13 @@ export function Timeline({ log, cats }: { log: DayLog; cats: Cats }) {
 }
 
 /** Day summary: total, segmented bar with 2 px gaps, legend of time per category. */
-export function DaySummary({ log, cats, oneColumn, first }: { log: DayLog; cats: Cats; oneColumn?: boolean; first?: boolean }) {
+/** `bare`: without its title (a Today card draws its own heading). */
+export function DaySummary({ log, cats, oneColumn, first, bare }: { log: DayLog; cats: Cats; oneColumn?: boolean; first?: boolean; bare?: boolean }) {
   const { t } = useTranslation();
   const rows = log.byCategory;
   return (
     <div>
-      <SectionTitle first={first} title={t('journal.daySummary')} value={fmtDur(t, log.loggedMinutes)} className="items-baseline" />
+      {!bare && <SectionTitle first={first} title={t('journal.daySummary')} value={fmtDur(t, log.loggedMinutes)} className="items-baseline" />}
       {rows.length > 0 && (
         <>
           <div className="mt-2.5 mb-2 flex h-3.5 gap-0.5 overflow-hidden rounded-full">

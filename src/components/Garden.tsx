@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import small from '../theme/gardens/small';
+import { CAT_ART, catTransform, type CatPose } from './catArt';
 
 /** Garden art per theme, loaded on demand (each file is one inlined, sway-split SVG group). */
 const loaders = import.meta.glob<{ default: string }>(['../theme/gardens/*.ts', '!../theme/gardens/small.ts']);
@@ -53,7 +54,7 @@ const STARS = [
  * The design's viewBox is fitted to the height ("meet") and the scene carries on sideways
  * (overflow visible), so a wider window shows more garden instead of cropping the sun and clouds.
  */
-export function GardenScene({ theme, wide, className, viewBox }: { theme: string; wide: boolean; className?: string; viewBox?: string }) {
+export function GardenScene({ theme, wide, className, viewBox, cat }: { theme: string; wide: boolean; className?: string; viewBox?: string; cat?: CatPose }) {
   const art = useGardenArt(theme);
   const uid = useId().replace(/:/g, '');
   const top = wide ? -90 : -70;
@@ -80,6 +81,7 @@ export function GardenScene({ theme, wide, className, viewBox }: { theme: string
           {offsets(theme, wide).map((x) => <use key={x} href={`#art-${theme}`} x={x} />)}
         </>
       )}
+      {cat && <g className="cat" transform={catTransform(cat, theme, wide)} dangerouslySetInnerHTML={{ __html: CAT_ART[cat] }} />}
       <path d={hill(FRONT)} fill="var(--h2)" />
     </svg>
   );

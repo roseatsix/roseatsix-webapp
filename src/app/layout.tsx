@@ -6,6 +6,7 @@ import { ArrowDown, Bell, Check, ChevronLeft, CloudOff, Command, RefreshCw, Sear
 import { keepsScroll, usePageGestures, type PullStage } from './gestures';
 import { fmtTime } from '../i18n/format';
 import { GardenScene } from '../components/Garden';
+import type { CatPose } from '../components/catArt';
 import { IconButton } from '../components/ui';
 import { useIsDesktop } from '../screens/useIsDesktop';
 import { useSettings } from './settings';
@@ -97,6 +98,8 @@ interface TabPageProps {
   actions?: ReactNode;
   /** Hide the default search/settings buttons (e.g. on Settings itself). */
   noDefaults?: boolean;
+  /** Poppy the cat in the garden (Today only). */
+  cat?: CatPose;
   /** Greys the content (tabs of later phases). */
   later?: boolean;
 }
@@ -128,7 +131,7 @@ function PullIndicator({ pull, stage, doneAt, onFailed }: { pull: number; stage:
   );
 }
 
-export function TabPage({ title, subtitle, children, actions, noDefaults, later }: TabPageProps) {
+export function TabPage({ title, subtitle, children, actions, noDefaults, later, cat }: TabPageProps) {
   const { t } = useTranslation();
   const wide = useIsDesktop();
   const { theme } = useSettings();
@@ -148,7 +151,7 @@ export function TabPage({ title, subtitle, children, actions, noDefaults, later 
     return (
       <div className="app relative">
         <div className="fixed top-5 right-6 left-[272px] z-0 h-[522px] overflow-hidden rounded-[44px] bg-sk1">
-          <GardenScene theme={theme.slug} wide className="absolute top-[112px] left-0 h-[410px] w-full" />
+          <GardenScene theme={theme.slug} wide cat={cat} className="absolute top-[112px] left-0 h-[410px] w-full" />
         </div>
         <div className="relative z-[1] pl-[248px]">
           <div className="h-[542px]" />
@@ -174,7 +177,7 @@ export function TabPage({ title, subtitle, children, actions, noDefaults, later 
     <div className="app relative">
       <div className="fixed inset-x-0 top-0 z-0 h-[calc(423px+env(safe-area-inset-top))] bg-sk1" />
       <div className="fixed inset-x-0 top-0 z-0 h-[calc(423px+env(safe-area-inset-top))]" style={shift}>
-        <GardenScene theme={theme.slug} wide={false} className="absolute top-[calc(88px+env(safe-area-inset-top))] left-0 h-[335px] w-full" />
+        <GardenScene theme={theme.slug} wide={false} cat={cat} className="absolute top-[calc(88px+env(safe-area-inset-top))] left-0 h-[335px] w-full" />
       </div>
       <PullIndicator pull={g.pull} stage={g.stage} doneAt={g.doneAt} onFailed={() => { g.dismiss(); navigate('/settings/sync'); }} />
       <div className="relative z-[1]" style={shift}>

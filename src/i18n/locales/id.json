@@ -124,7 +124,8 @@
     "card_habits": "Kebiasaan",
     "card_daySummary": "Ringkasan hari",
     "card_spending": "Pengeluaran",
-    "card_needsAttention": "Perlu perhatian"
+    "card_needsAttention": "Perlu perhatian",
+    "glanceLogged": "Tercatat"
   },
   "auth": {
     "signIn": "Masuk dengan Google",
@@ -213,7 +214,8 @@
     "remove": "Hapus",
     "notFound": "Tidak ditemukan",
     "on": "Aktif",
-    "off": "Mati"
+    "off": "Mati",
+    "less": "Lebih sedikit"
   },
   "languages": {
     "en": "English",

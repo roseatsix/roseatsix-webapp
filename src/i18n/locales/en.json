@@ -126,7 +126,8 @@
     "card_habits": "Habits",
     "card_daySummary": "Day summary",
     "card_spending": "Spending",
-    "card_needsAttention": "Needs attention"
+    "card_needsAttention": "Needs attention",
+    "glanceLogged": "Logged"
   },
   "auth": {
     "signIn": "Sign in with Google",
@@ -215,7 +216,8 @@
     "remove": "Remove",
     "notFound": "Not found",
     "on": "On",
-    "off": "Off"
+    "off": "Off",
+    "less": "Less"
   },
   "languages": {
     "en": "English",

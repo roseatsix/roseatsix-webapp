@@ -10,6 +10,8 @@ const HOUR = 60 * MIN;
 export type TaskRemind = { before: number } | { at: number };
 
 export const REMIND_BEFORE = [0, 5, 15, 30, 60, 1440] as const;
+/** A reminder on a task without a time fires at this time of the due day (also filled in when one is picked). */
+export const DEFAULT_REMIND_TIME = '09:00';
 
 /** One journal reminder for the whole journal (Settings). Off when `off` is set or every is 0 (legacy). */
 export interface JournalReminder {

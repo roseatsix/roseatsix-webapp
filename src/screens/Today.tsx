@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { CalendarCheck, CalendarDays, Check, ChevronRight, CircleSmall, Flame, Repeat1 } from 'lucide-react';
@@ -7,12 +7,12 @@ import { useCategories, useEntriesBetween, useEvents, useGoogleEvents, useHabits
 import { TabPage } from '../app/layout';
 import { CARD_MODULE, moduleOn, todayCardsOf, useSettings } from '../app/settings';
 import { iconByName } from '../components/iconNames';
-import { MoreLink, SectionTitle, Stat, tone } from '../components/ui';
+import { MoreLink, Stat, tone } from '../components/ui';
 import { dayKey, endOfDay, startOfDay } from '../domain/dates';
 import { isDone as habitDone, streak } from '../domain/habits';
 import { buildDayLog } from '../domain/journal';
 import { isOverdue, todayTasks } from '../domain/tasks';
-import { fmtDate, fmtMoney, fmtNumber, fmtTime } from '../i18n/format';
+import { fmtDate, fmtDur, fmtMoney, fmtNumber, fmtTime } from '../i18n/format';
 import { attentionCounts, daysUntil, needsAttention } from '../domain/inventory';
 import { budgetSummary, chargeAmount, monthRange, monthTotals } from '../domain/money';
 import { useInventory } from '../features/home/data';
@@ -25,6 +25,7 @@ import { useCompleteTask } from '../features/tasks/taskParts';
 import { useIsDesktop } from './useIsDesktop';
 import { TYPE_ICON, useVaultDocs } from '../features/vault/data';
 import { dueDocs } from '../domain/vault';
+import { catPose } from '../domain/cat';
 
 interface NextItem {
   key: string;
@@ -89,6 +90,9 @@ function dueText(t: TFunction, it: NextItem, now: number) {
   return it.allDay ? '' : fmtTime(it.at);
 }
 
+/** Rows shown before "More" (overdue first, then soonest). */
+export const NEXT_UP_ROWS = 5;
+
 function NextUp({ now }: { now: number }) {
   const { t } = useTranslation();
   const capture = useCapture();
@@ -97,12 +101,14 @@ function NextUp({ now }: { now: number }) {
   const inv = useInventory();
   const docs = useVaultDocs();
   const complete = useCompleteTask();
+  const [all, setAll] = useState(false);
+  const shown = all ? items : items.slice(0, NEXT_UP_ROWS);
   const rowBase = 'flex min-h-[60px] items-center gap-3.5 border-0 border-b border-solid border-ln text-ink no-underline last:border-b-0';
   return (
     <div>
-      <SectionTitle first title={t('today.nextUp')} action={<MoreLink to="/tasks">{t('nav.tasks')}</MoreLink>} />
+      <CardHead title={t('today.nextUp')} action={<MoreLink to="/tasks">{t('nav.tasks')}</MoreLink>} />
       {items.length === 0 && <p className="m-0 py-3 text-[15px] font-bold text-mut">{t('today.nothing')}</p>}
-      {items.map((it, i) => {
+      {shown.map((it, i) => {
         const rowCls = `${tone(i)} ${rowBase}`;
         const value = dueText(t, it, now);
         const val = value && <span className={`tnum text-[14px] font-bold whitespace-nowrap ${it.overdue ? 'text-bad' : 'text-mut'}`}>{value}</span>;
@@ -139,38 +145,56 @@ function NextUp({ now }: { now: number }) {
           </button>
         );
       })}
+      {items.length > NEXT_UP_ROWS && (
+        <div className="mt-1 flex justify-end">
+          <MoreLink onClick={() => setAll(!all)}>{t(all ? 'common.less' : 'common.more')}</MoreLink>
+        </div>
+      )}
     </div>
   );
+}
+
+/**
+ * One heading for every Today card: the section title (21 / 800), an optional value, and either a
+ * chevron (the whole heading opens `to`) or an action on the right.
+ */
+function CardHead({ title, value, to, action }: { title: string; value?: string; to?: string; action?: React.ReactNode }) {
+  const body = (
+    <>
+      <h2 className="m-0 min-w-0 truncate text-[21px] font-extrabold tracking-[-0.02em]">{title}</h2>
+      {value && <span className="tnum text-[15px] font-bold text-mut">{value}</span>}
+      <span className="flex-1" />
+      {to ? <ChevronRight size={22} className="shrink-0 text-mut" /> : action}
+    </>
+  );
+  const cls = 'mb-2 flex min-h-11 items-center gap-2 text-ink no-underline';
+  return to ? <Link to={to} className={cls}>{body}</Link> : <div className={cls}>{body}</div>;
+}
+
+/** The frame of a Today card: radius 30, inner-card colour (--bg on the phone sheet, --card on desktop). */
+function Card({ children }: { children: React.ReactNode }) {
+  return <section className="rounded-[30px] bg-(--in) p-[18px] lg:p-[22px]">{children}</section>;
 }
 
 function HabitsStrip({ now }: { now: number }) {
   const { t } = useTranslation();
   const habits = useHabits();
-  if (habits.length === 0)
-    return (
-      <div>
-        <SectionTitle first title={t('habits.title')} action={<MoreLink to="/habits">{t('habits.new')}</MoreLink>} />
-      </div>
-    );
+  if (habits.length === 0) return <CardHead title={t('habits.title')} action={<MoreLink to="/habits">{t('habits.new')}</MoreLink>} />;
   return (
     <div>
-      <Link to="/habits" className="mb-0.5 flex items-center gap-1.5 text-ink no-underline">
-        <h2 className="m-0 flex-1 text-[21px] font-extrabold tracking-[-0.02em]">{t('habits.title')}</h2>
-        <ChevronRight size={22} className="text-mut" />
-      </Link>
-      <div className="h-3.5" />
-      <div className="no-scrollbar flex gap-2 overflow-x-auto">
+      <CardHead title={t('habits.title')} to="/habits" />
+      <div className="no-scrollbar flex gap-2 overflow-x-auto pt-1">
         {habits.map((h) => {
           const done = habitDone(h.data, now);
           const I = iconByName(h.data.icon ?? 'check');
           return (
             <div key={h.id} className="flex min-w-[72px] flex-1 flex-col items-center gap-1.5">
               <Link to={`/habits/${h.id}`} aria-label={h.data.name}
-                className={`flex size-16 items-center justify-center rounded-full no-underline ${done ? 'bg-acc text-onacc' : 'border-2 border-solid border-ln bg-(--sf) text-mut'}`}>
+                className={`flex size-16 items-center justify-center rounded-full no-underline ${done ? 'bg-acc text-onacc' : 'border-2 border-solid border-ln bg-card text-mut'}`}>
                 {done ? <Check size={28} /> : <I size={28} />}
               </Link>
               <span className="max-w-full truncate text-[14px] font-bold">{h.data.name}</span>
-              <span className="tnum inline-flex items-center gap-[3px] text-[13px] font-bold text-mut"><Flame size={14} />{fmtNumber(streak(h.data, now))}</span>
+              <span className="tnum inline-flex items-center gap-[3px] text-[14px] font-bold text-mut"><Flame size={14} />{fmtNumber(streak(h.data, now))}</span>
             </div>
           );
         })}
@@ -190,13 +214,9 @@ function SpendingCard({ now }: { now: number }) {
   const { budget } = budgetSummary(settings.budget ?? null, cats.list.map((c) => c.data));
   return (
     <div>
-      <Link to="/money" className="mb-1.5 flex items-center gap-1.5 text-ink no-underline">
-        <h2 className="m-0 flex-1 text-[21px] font-extrabold tracking-[-0.02em]">{t('today.card_spending')}</h2>
-        <ChevronRight size={22} className="text-mut" />
-      </Link>
-      <div className="text-[14px] font-bold text-mut">{t('money.monthSpent', { month: fmtDate(now, { month: 'long' }) })}</div>
+      <CardHead title={t('today.card_spending')} value={fmtDate(now, { month: 'long' })} to="/money" />
       <BigNumber value={fmtMoney(spent, currency)} sub={budget > 0 ? t('money.budgetOf', { amount: fmtMoney(budget, currency) }) : undefined} />
-      {budget > 0 && <div className="mt-2"><Bar share={spent / budget} tone={spent > budget ? 'bad' : 'acc'} /></div>}
+      {budget > 0 && <div className="mt-2.5"><Bar share={spent / budget} tone={spent > budget ? 'bad' : 'acc'} /></div>}
     </div>
   );
 }
@@ -207,10 +227,7 @@ function AttentionCard({ now }: { now: number }) {
   const c = attentionCounts(needsAttention(inv.ix, now));
   return (
     <div>
-      <Link to="/home/attention" className="mb-2.5 flex items-center gap-1.5 text-ink no-underline">
-        <h2 className="m-0 flex-1 text-[21px] font-extrabold tracking-[-0.02em]">{t('today.card_needsAttention')}</h2>
-        <ChevronRight size={22} className="text-mut" />
-      </Link>
+      <CardHead title={t('today.card_needsAttention')} to="/home/attention" />
       <div className="grid grid-cols-3 gap-3">
         <Stat value={fmtNumber(c.expiring)} label={t('home.f_expiring')} tone={c.expiring ? 'bad' : undefined} />
         <Stat value={fmtNumber(c.replace)} label={t('home.r_replace')} />
@@ -220,11 +237,58 @@ function AttentionCard({ now }: { now: number }) {
   );
 }
 
-function TodaySummary({ now }: { now: number }) {
-  const cats = useCategories();
+function useDayLog(now: number) {
   const entries = useEntriesBetween(startOfDay(now), endOfDay(now));
-  const log = useMemo(() => buildDayLog(entries.map((e) => ({ id: e.id, entry: e.data })), { now }), [entries, now]);
-  return <DaySummary first log={log} cats={cats.byId} />;
+  return useMemo(() => buildDayLog(entries.map((e) => ({ id: e.id, entry: e.data })), { now }), [entries, now]);
+}
+
+function TodaySummary({ now }: { now: number }) {
+  const { t } = useTranslation();
+  const cats = useCategories();
+  const log = useDayLog(now);
+  return (
+    <div>
+      <CardHead title={t('today.card_daySummary')} value={fmtDur(t, log.loggedMinutes)} to="/journal" />
+      <DaySummary bare log={log} cats={cats.byId} />
+    </div>
+  );
+}
+
+/** Open tasks for today (with overdue), and how many of today's are done. */
+function useTaskCounts(now: number) {
+  const tasks = useTasks();
+  return useMemo(() => {
+    const open = todayTasks(tasks.map((x) => ({ id: x.id, task: x.data })), now);
+    const from = startOfDay(now), to = endOfDay(now);
+    const doneToday = tasks.filter((x) => x.data.doneAt !== null && x.data.doneAt >= from && x.data.doneAt <= to).length;
+    return { open: open.length, overdue: open.filter((r) => isOverdue(r.task, now)).length, doneToday };
+  }, [tasks, now]);
+}
+
+/** Glance strip under the title: tasks open today, habits done, time logged. Each tile opens its page. */
+function Glance({ now }: { now: number }) {
+  const { t } = useTranslation();
+  const { settings } = useSettings();
+  const tasks = useTaskCounts(now);
+  const habits = useHabits();
+  const log = useDayLog(now);
+  const habitsDone = habits.filter((h) => habitDone(h.data, now)).length;
+  const tiles: { key: string; label: string; value: string; sub?: string; bad?: boolean; to: string }[] = [
+    { key: 'tasks', label: t('nav.tasks'), value: fmtNumber(tasks.open), sub: tasks.overdue ? t('today.overduePill', { count: tasks.overdue }) : undefined, bad: tasks.overdue > 0, to: '/tasks' }
+  ];
+  if (habits.length) tiles.push({ key: 'habits', label: t('habits.title'), value: `${fmtNumber(habitsDone)}/${fmtNumber(habits.length)}`, to: '/habits' });
+  if (moduleOn(settings, 'journal')) tiles.push({ key: 'logged', label: t('today.glanceLogged'), value: fmtDur(t, log.loggedMinutes), to: '/journal' });
+  return (
+    <div className={`grid gap-2.5 ${tiles.length === 3 ? 'grid-cols-3' : tiles.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+      {tiles.map((x, i) => (
+        <Link key={x.key} to={x.to} className={`${tone(i)} flex min-h-[96px] min-w-0 flex-col justify-between rounded-[26px] bg-(--in) p-4 text-ink no-underline`}>
+          <span className="truncate text-[13px] font-bold text-mut">{x.label}</span>
+          <span className="tnum truncate text-[28px] leading-none font-extrabold tracking-[-0.03em]">{x.value}</span>
+          <span className={`tnum min-h-[18px] truncate text-[13px] font-bold ${x.bad ? 'text-bad' : 'text-mut'}`}>{x.sub ?? ''}</span>
+        </Link>
+      ))}
+    </div>
+  );
 }
 
 export function Today() {
@@ -232,19 +296,24 @@ export function Today() {
   const now = useNow();
   const wide = useIsDesktop();
   const { settings } = useSettings();
+  const counts = useTaskCounts(now);
   const cards = todayCardsOf(settings).filter((c) => c.on && (!CARD_MODULE[c.id] || moduleOn(settings, CARD_MODULE[c.id]!)));
   const render = (id: string) =>
     id === 'nextUp' ? <NextUp now={now} /> : id === 'habits' ? <HabitsStrip now={now} /> : id === 'spending' ? <SpendingCard now={now} /> : id === 'needsAttention' ? <AttentionCard now={now} /> : <TodaySummary now={now} />;
   const subtitle = fmtDate(now, { weekday: 'long', day: 'numeric', month: 'long' });
+  const cat = catPose(now, counts.open, counts.doneToday);
 
   if (wide) {
     const [first, ...rest] = cards;
     return (
-      <TabPage title={t('nav.today')} subtitle={subtitle}>
-        <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start gap-6 px-3">
-          {first && <section className="rounded-[30px] bg-card p-[22px]">{render(first.id)}</section>}
-          <div className="flex flex-col gap-6">
-            {rest.map((c) => <section key={c.id} className="rounded-[30px] bg-card p-[22px]">{render(c.id)}</section>)}
+      <TabPage title={t('nav.today')} subtitle={subtitle} cat={cat}>
+        <div className="flex flex-col gap-6 px-3">
+          <Glance now={now} />
+          <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start gap-6">
+            {first && <Card>{render(first.id)}</Card>}
+            <div className="flex flex-col gap-6">
+              {rest.map((c) => <Card key={c.id}>{render(c.id)}</Card>)}
+            </div>
           </div>
         </div>
       </TabPage>
@@ -252,9 +321,10 @@ export function Today() {
   }
 
   return (
-    <TabPage title={t('nav.today')} subtitle={subtitle}>
-      <div className="flex flex-col gap-6">
-        {cards.map((c) => <div key={c.id}>{render(c.id)}</div>)}
+    <TabPage title={t('nav.today')} subtitle={subtitle} cat={cat}>
+      <div className="flex flex-col gap-3.5">
+        <Glance now={now} />
+        {cards.map((c) => <Card key={c.id}>{render(c.id)}</Card>)}
       </div>
     </TabPage>
   );

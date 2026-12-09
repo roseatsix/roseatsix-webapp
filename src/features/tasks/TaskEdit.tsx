@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { Bell, Check, Flag, Plus, Repeat1, Tag, X } from 'lucide-react';
+import { Bell, CalendarDays, Check, Clock, Flag, Plus, Repeat1, Tag, X } from 'lucide-react';
 import { useCategories } from '../../app/data';
 import { SubPage } from '../../app/layout';
 import { useSettings } from '../../app/settings';
@@ -13,7 +13,7 @@ import { ReorderList } from '../../components/Reorder';
 import { DEFAULT_NOTIFY } from '../../db/types';
 import { newId } from '../../db/ops';
 import { startOfDay } from '../../domain/dates';
-import { REMIND_BEFORE, type TaskRemind } from '../../domain/reminders';
+import { DEFAULT_REMIND_TIME, REMIND_BEFORE, type TaskRemind } from '../../domain/reminders';
 import type { Priority, RepeatRule, Task } from '../../domain/types';
 import { weekdayNames } from '../../i18n/format';
 import { fromInputs, toDateInput, toTimeInput } from '../capture/inputs';
@@ -22,7 +22,8 @@ import { CategoryChips, TagPicker } from '../journal/parts';
 import { beforeLabel, remindLabel, repeatLabel } from '../reminders/remindLabel';
 
 const FREQS: RepeatRule['freq'][] = ['daily', 'weekly', 'monthly', 'yearly'];
-const dateBox = 'tnum h-12 min-w-0 flex-1 rounded-2xl border-0 bg-(--sf) px-3.5 text-[16px] font-semibold text-ink outline-none';
+/** Date and time inputs inside a FieldCard; a min height keeps an empty iPhone input visible. */
+const dueInput = `${fieldInput} tnum block min-h-6 min-w-0`;
 
 /** Full task form: `/tasks/new` and `/tasks/:id/edit`. */
 export function TaskEdit() {
@@ -83,10 +84,15 @@ export function TaskEdit() {
       </FieldCard>
 
       <SectionTitle title={t('capture.due')} />
-      <div className="flex gap-2">
-        <input type="date" aria-label={t('capture.dueDate')} value={date} onChange={(e) => setDate(e.target.value)} className={dateBox} />
-        <input type="time" aria-label={t('capture.dueTime')} value={time} disabled={!date} onChange={(e) => setTime(e.target.value)} className={`${dateBox} disabled:opacity-40`} />
-        {date && <IconButton icon={X} label={t('capture.noDue')} className="text-mut" onClick={() => { setDate(''); setTime(''); }} />}
+      <div className="flex items-center gap-2">
+        <FieldCard label={t('capture.dueDate')} icon={CalendarDays} className="min-w-0 flex-1">
+          <input type="date" aria-label={t('capture.dueDate')} value={date} onChange={(e) => { setDate(e.target.value); if (!e.target.value) setTime(''); }} className={dueInput} />
+        </FieldCard>
+        <FieldCard label={t('capture.dueTime')} icon={Clock} className="min-w-0 flex-1">
+          {/* A time without a date means today. */}
+          <input type="time" aria-label={t('capture.dueTime')} value={time} onChange={(e) => { setTime(e.target.value); if (e.target.value && !date) setDate(toDateInput(Date.now())); }} className={dueInput} />
+        </FieldCard>
+        {date && <IconButton icon={X} label={t('capture.noDue')} className="-mr-2 shrink-0 text-mut" onClick={() => { setDate(''); setTime(''); }} />}
       </div>
 
       <SectionTitle title={t('capture.priority')} />
@@ -136,13 +142,17 @@ export function TaskEdit() {
       {sheet === 'remind' && (
         <Sheet onClose={() => setSheet(null)} label={t('tasks.reminder')}>
           <SheetHeader title={t('tasks.reminder')} onClose={() => setSheet(null)} />
+          <FieldCard label={t('capture.dueTime')} icon={Clock} className="mb-2">
+            <input type="time" aria-label={t('capture.dueTime')} value={time} onChange={(e) => setTime(e.target.value)} className={`${fieldInput} tnum`} />
+          </FieldCard>
           <div className="flex flex-col">
             {[null, ...REMIND_BEFORE].map((b) => (
               <OptionRow key={String(b)} on={b === null ? remind === null : !!remind && 'before' in remind && remind.before === b}
                 label={b === null ? t('tasks.remindNone') : beforeLabel(t, b)}
-                onClick={() => { set({ remind: b === null ? null : { before: b } }); setRemindSet(true); setSheet(null); }} />
+                onClick={() => { set({ remind: b === null ? null : { before: b } }); setRemindSet(true); if (b !== null && !time) setTime(DEFAULT_REMIND_TIME); else setSheet(null); }} />
             ))}
           </div>
+          <Button size="lg" full icon={Check} onClick={() => setSheet(null)}>{t('common.done')}</Button>
         </Sheet>
       )}
       {sheet === 'repeat' && (

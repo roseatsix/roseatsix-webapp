@@ -153,12 +153,14 @@ label[class*='rounded']:has(> * > :is(input, textarea, select):focus-visible),
   to { opacity: 1; transform: scale(1); }
 }
 .sw { animation: sway 6s ease-in-out infinite; }
+/* Poppy the cat (Today): the tail sways about its base. */
+.cat-tail { transform-box: fill-box; transform-origin: 0% 100%; animation: sway 5s ease-in-out infinite; }
 .cl { animation: drift 32s ease-in-out infinite alternate; }
 .anim-rise { animation: rise 0.36s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .anim-fade { animation: fade 0.3s ease-out; }
 .anim-pop { animation: pop 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @media (prefers-reduced-motion: reduce) {
-  .sw, .cl, .anim-rise, .anim-fade, .anim-pop { animation: none !important; }
+  .sw, .cl, .cat-tail, .anim-rise, .anim-fade, .anim-pop { animation: none !important; }
   * { transition: none !important; }
 }
 
