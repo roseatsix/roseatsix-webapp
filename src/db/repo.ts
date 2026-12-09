@@ -50,6 +50,21 @@ export class Repo {
     );
   }
 
+  /**
+   * Bring back a record from an export or backup. Written only when this device doesn't have it,
+   * has deleted it, or has an older edit; then it counts as a new edit (so it wins over the
+   * server's copy). Returns whether it was written. Running the same import twice writes nothing.
+   */
+  async restore<T>(collection: CollectionName, rec: { id: string; createdAt: number; editedAt: number; data: T }): Promise<boolean> {
+    let wrote = false;
+    await this.write(collection, rec.id, (prev) => {
+      if (prev && !prev.deleted && prev.editedAt >= rec.editedAt) return null;
+      wrote = true;
+      return { id: rec.id, createdAt: rec.createdAt, editedAt: this.nextEditedAt(prev), deleted: false, version: prev?.version ?? 0, data: rec.data };
+    });
+    return wrote;
+  }
+
   /** editedAt never goes backwards for a record, even if the device clock does. */
   private nextEditedAt(prev?: LocalRecord) {
     return Math.max(this.now(), (prev?.editedAt ?? 0) + 1);

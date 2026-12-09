@@ -20,6 +20,7 @@ import { CategoriesScreen, CategoryEdit } from './features/categories/Categories
 import { EntryDetail, EntryForm } from './features/journal/EntryPages';
 import { Review } from './features/journal/Review';
 import { RemindersPage } from './features/reminders/RemindersPage';
+import { BackupScheduler } from './features/backup/useBackup';
 import { BenchResult, NewRecipe, ToolsScreen } from './features/workbench/ToolsScreen';
 // Document tools load on first use (pdf-lib, pdf.js, fflate stay out of the main bundle).
 const ToolRoute = lazy(() => import('./features/toolkit/ToolRoute'));
@@ -33,6 +34,10 @@ const VaultQuickView = vaultPage('VaultQuickView');
 const VaultFilePage = vaultPage('VaultFilePage');
 const NotesList = notesPage('NotesList');
 const NoteEditor = notesPage('NoteEditor');
+const backupPage = (name: keyof typeof import('./features/backup/BackupPages')) => lazy(() => import('./features/backup/BackupPages').then((m) => ({ default: m[name] as () => React.ReactNode })));
+const BackupPage = backupPage('BackupPage');
+const RestorePage = backupPage('RestorePage');
+const ExportPage = backupPage('ExportPage');
 const lazyEl = (C: React.ComponentType) => <Suspense fallback={null}><C /></Suspense>;
 import { BenchEditRoute, BenchHistoryRoute, BenchRunRoute, NewConvertRoute, NewTemplateRoute } from './features/workbench/BenchPages';
 import { MoneyScreen } from './features/money/MoneyScreen';
@@ -138,6 +143,7 @@ export function AppRoutes() {
       <Route path="/tools/vault/:id" element={lazyEl(VaultDocPage)} />
       <Route path="/tools/vault/:id/edit" element={lazyEl(VaultForm)} />
       <Route path="/tools/vault/:id/file/:fid" element={lazyEl(VaultFilePage)} />
+      <Route path="/tools/export" element={lazyEl(ExportPage)} />
       <Route path="/tools/notes" element={lazyEl(NotesList)} />
       <Route path="/tools/notes/new" element={lazyEl(NoteEditor)} />
       <Route path="/tools/notes/:id" element={<Suspense fallback={null}><NoteEditorKeyed /></Suspense>} />
@@ -161,6 +167,8 @@ export function AppRoutes() {
       <Route path="/settings/security/passphrase" element={<PassphrasePage />} />
       <Route path="/settings/security/recovery" element={<RecoveryPage />} />
       <Route path="/settings/sync" element={<SyncPage />} />
+      <Route path="/settings/backup" element={lazyEl(BackupPage)} />
+      <Route path="/settings/backup/restore" element={lazyEl(RestorePage)} />
       <Route path="*" element={<Today />} />
     </Routes>
   );
@@ -175,6 +183,7 @@ function UnlockedApp() {
       <FilesProvider>
       <CaptureProvider>
       <ReminderSync />
+      <BackupScheduler />
       <Shell>
         <AppRoutes />
       </Shell>

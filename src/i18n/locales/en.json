@@ -1271,5 +1271,32 @@
     "note": "Note",
     "title": "Title",
     "untitled": "Untitled"
+  },
+  "backup": {
+    "title": "Backup",
+    "weekly": "Weekly backup",
+    "googleDrive": "Google Drive",
+    "last": "Last backup",
+    "lastOn": "Last {{date}}",
+    "size": "Size",
+    "restore": "Restore",
+    "restoreFrom": "Restore from backup",
+    "restoreQ": "Restore this backup?",
+    "importFile": "Import file",
+    "exportData": "Export data",
+    "file": "Backup file",
+    "now": "Back up now",
+    "running": "Backing up",
+    "done": "Backed up",
+    "failed": "Backup failed",
+    "connect": "Connect",
+    "none": "No backups",
+    "restoredN_one": "{{n}} record restored",
+    "restoredN_other": "{{n}} records restored",
+    "restoreFailed": "Restore failed",
+    "badFile": "Not a Poppy the Cat backup",
+    "exportFailed": "Export failed",
+    "missingFiles_one": "{{n}} file not on this device",
+    "missingFiles_other": "{{n}} files not on this device"
   }
 }

@@ -13,6 +13,12 @@ export const fmtTime = (d: Date | number) => new Intl.DateTimeFormat(intlLocale(
 export const fmtDateTime = (d: Date | number) =>
   new Intl.DateTimeFormat(intlLocale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(d);
 
+/** "210 KB", "1,2 MB" in the current locale. */
+export function fmtBytes(bytes: number): string {
+  const mb = bytes >= 1024 * 1024;
+  return new Intl.NumberFormat(intlLocale(), { style: 'unit', unit: mb ? 'megabyte' : 'kilobyte', maximumFractionDigits: mb ? 1 : 0 }).format(mb ? bytes / 1024 / 1024 : Math.max(1, bytes / 1024));
+}
+
 export const fmtNumber = (n: number, opts?: Intl.NumberFormatOptions) => new Intl.NumberFormat(intlLocale(), opts).format(n);
 
 /** Money with the narrow symbol (Rp, $) and the currency's own decimals (none for IDR). */

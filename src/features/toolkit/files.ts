@@ -1,4 +1,4 @@
-import { intlLocale } from '../../i18n/format';
+import { fmtBytes } from '../../i18n/format';
 import type { Bytes } from './pdfOps';
 import { runOp } from './run';
 
@@ -56,10 +56,7 @@ export async function drawable(f: ToolFile): Promise<Blob> {
 }
 
 /** "210 KB", "1,2 MB" in the current locale. */
-export function fmtSize(bytes: number): string {
-  const mb = bytes >= 1024 * 1024;
-  return new Intl.NumberFormat(intlLocale(), { style: 'unit', unit: mb ? 'megabyte' : 'kilobyte', maximumFractionDigits: mb ? 1 : 0 }).format(mb ? bytes / 1024 / 1024 : Math.max(1, bytes / 1024));
-}
+export const fmtSize = fmtBytes;
 
 export const baseName = (name: string) => name.replace(/\.[^.]+$/, '');
 

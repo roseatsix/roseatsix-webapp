@@ -92,7 +92,7 @@ export function SettingsScreen() {
       <SectionTitle title={t('settings.data')} />
       <Group>
         <Row icon={RefreshCw} title={t('sync.title')} value={status.state === 'error' ? t('sync.failed') : agoLabel(t, status.lastSyncAt)} valueTone={status.state === 'error' ? 'bad' : 'ink'} chevron to="/settings/sync" />
-        <Row icon={Download} title={t('settings.export')} chevron disabled />
+        <Row icon={Download} title={t('settings.export')} chevron to="/tools/export" />
         <Row icon={Upload} title={t('settings.import')} chevron disabled />
       </Group>
       <SectionTitle title={t('settings.account')} />

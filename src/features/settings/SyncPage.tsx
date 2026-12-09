@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 import { Check, Clock4, Cloud, CloudOff, CloudUpload, Laptop, RefreshCw, Smartphone, Tablet, WifiLow } from 'lucide-react';
 import { SubPage } from '../../app/layout';
 import { useReady } from '../../app/session';
+import { useSettings } from '../../app/settings';
 import { useOnline, useSyncStatus } from '../../app/useSync';
 import { Button, Group, Row, SectionTitle } from '../../components/ui';
 import type { DeviceInfoData, LocalRecord } from '../../db/types';
@@ -19,6 +20,7 @@ export function SyncPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { engine, remote, db } = useReady();
+  const { settings } = useSettings();
   const s = useSyncStatus(engine);
   const online = useOnline();
   const me = useLiveQuery(async () => ((await db.device.get('deviceId'))?.v as string | undefined) ?? null, [db]);
@@ -82,7 +84,7 @@ export function SyncPage() {
       </Group>
       <SectionTitle title={t('sync.more')} />
       <Group>
-        <Row icon={Cloud} title={t('sync.backup')} value={t('sync.weekly')} chevron disabled />
+        <Row icon={Cloud} title={t('sync.backup')} value={settings.backup?.weekly === false ? t('common.off') : t('sync.weekly')} chevron to="/settings/backup" />
       </Group>
     </SubPage>
   );

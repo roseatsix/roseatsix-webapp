@@ -50,7 +50,7 @@ function ToolsPane() {
         </>
       )}
       <div className="later" aria-disabled="true">
-        <Row icon={Download} title={t('tools.export')} sub={t('tools.exportFormats')} chevron />
+        <Row icon={Download} title={t('tools.export')} sub={t('tools.exportFormats')} chevron to="/tools/export" />
       </div>
     </div>
   );

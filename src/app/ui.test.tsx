@@ -115,7 +115,7 @@ describe('shell and settings', () => {
     expect(el.querySelector('h1')?.textContent).toBe('Settings');
   });
 
-  it('lists every module on; turning Money off removes its tab; export and import are greyed', async () => {
+  it('lists every module on; turning Money off removes its tab; Export opens the export page', async () => {
     await render('/settings/modules');
     expect([...el.querySelectorAll('[role=switch]')].filter((x) => (x as HTMLButtonElement).disabled)).toEqual([]);
     expect(el.querySelectorAll('[role=switch][aria-checked=true]').length).toBe(5);
@@ -130,7 +130,8 @@ describe('shell and settings', () => {
     expect(el.textContent).toContain('Next up');
     expect(el.textContent).toContain('Spending');
     await render('/settings');
-    expect(byText('Export')?.closest('.later')).toBeTruthy();
+    expect(byText('Export')?.closest('.later')).toBeFalsy();
+    expect(byText('Export')?.closest('a')?.getAttribute('href')).toBe('/tools/export');
   });
 
   it('shows sync status, devices and the security page', async () => {
@@ -224,6 +225,35 @@ describe('journal, tasks, habits, search', () => {
     await retag(repo(), 'bills', 'home-bills');
     const t = (await repo().get('tasks', tasks[0].id)) as { data: { tags: string[] } };
     expect(t.data.tags).toEqual(['home-bills']);
+  });
+});
+
+describe('backup and export', () => {
+  it('shows the backup screen (ST08)', async () => {
+    await render('/settings/backup');
+    const text = await until('Weekly backup');
+    for (const s of ['Last backup', 'Never', 'Restore from backup', 'Import file', 'Export data', 'Back up now']) expect(text).toContain(s);
+  });
+
+  it('exports the chosen modules as one ZIP (V07)', async () => {
+    const saved: string[] = [];
+    URL.createObjectURL = () => 'blob:x';
+    URL.revokeObjectURL = () => {};
+    const anchorClick = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      saved.push(this.download);
+    };
+    try {
+      await render('/tools/export');
+      const text = await until('Backup file');
+      for (const s of ['Journal', 'Money', 'Home', 'Vault', 'Restore']) expect(text).toContain(s);
+      await click([...el.querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Export'));
+      for (let i = 0; i < 30 && !saved.length; i++) await wait(100);
+      expect(saved).toEqual([expect.stringMatching(/^poppy-export-\d{4}-\d{2}-\d{2}\.zip$/)]);
+      expect(el.textContent).not.toContain('Export failed');
+    } finally {
+      HTMLAnchorElement.prototype.click = anchorClick;
+    }
   });
 });
 

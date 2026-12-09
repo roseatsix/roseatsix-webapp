@@ -1254,5 +1254,32 @@
     "note": "Catatan",
     "title": "Judul",
     "untitled": "Tanpa judul"
+  },
+  "backup": {
+    "title": "Cadangan",
+    "weekly": "Cadangan mingguan",
+    "googleDrive": "Google Drive",
+    "last": "Cadangan terakhir",
+    "lastOn": "Terakhir {{date}}",
+    "size": "Ukuran",
+    "restore": "Pulihkan",
+    "restoreFrom": "Pulihkan dari cadangan",
+    "restoreQ": "Pulihkan cadangan ini?",
+    "importFile": "Impor file",
+    "exportData": "Ekspor data",
+    "file": "File cadangan",
+    "now": "Cadangkan sekarang",
+    "running": "Mencadangkan",
+    "done": "Sudah dicadangkan",
+    "failed": "Pencadangan gagal",
+    "connect": "Hubungkan",
+    "none": "Belum ada cadangan",
+    "restoredN_one": "{{n}} data dipulihkan",
+    "restoredN_other": "{{n}} data dipulihkan",
+    "restoreFailed": "Pemulihan gagal",
+    "badFile": "Bukan cadangan Poppy the Cat",
+    "exportFailed": "Ekspor gagal",
+    "missingFiles_one": "{{n}} file tidak ada di perangkat ini",
+    "missingFiles_other": "{{n}} file tidak ada di perangkat ini"
   }
 }

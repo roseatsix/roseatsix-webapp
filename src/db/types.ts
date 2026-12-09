@@ -63,8 +63,18 @@ export interface SettingsData {
   notify?: NotifySettings;
   /** Tag colours by tag name (TG02). */
   tagColors?: Record<string, string>;
+  /** Encrypted Google Drive backup (ST08). */
+  backup?: BackupState;
   /** Monthly spending budget (M06); missing = the sum of category budgets. */
   budget?: number | null;
+}
+
+export interface BackupState {
+  /** Weekly automatic backup (missing = on). */
+  weekly?: boolean;
+  /** Time and size of the last backup (from any device). */
+  lastAt?: number;
+  size?: number;
 }
 
 export interface NotifySettings {

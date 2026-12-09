@@ -20,10 +20,19 @@ export class DriveError extends Error {
   }
 }
 
+export interface DriveFile {
+  id: string;
+  name: string;
+  size: number;
+  createdAt: number;
+}
+
 export interface Drive {
   upload(name: string, bytes: Uint8Array<ArrayBuffer>): Promise<string>;
   /** Drive ids by file name (missing names are left out). */
   find(names: string[]): Promise<Map<string, string>>;
+  /** Files whose name starts with `prefix`, newest first. */
+  list(prefix: string): Promise<DriveFile[]>;
   download(driveId: string): Promise<Uint8Array<ArrayBuffer>>;
   remove(driveId: string): Promise<void>;
 }
@@ -60,6 +69,22 @@ export function driveClient(fetch: Fetch, token: string): Drive {
         for (const f of ((await r.json()) as { files?: { id: string; name: string }[] }).files ?? []) out.set(f.name, f.id);
       }
       return out;
+    },
+    async list(prefix) {
+      if (!/^[\w-]+$/.test(prefix)) throw new Error('bad-prefix');
+      const out: DriveFile[] = [];
+      let page = '';
+      do {
+        const q = encodeURIComponent(`name contains '${prefix}' and trashed = false`);
+        const url = `${API}?spaces=appDataFolder&pageSize=1000&fields=nextPageToken,files(id,name,size,createdTime)&q=${q}${page ? `&pageToken=${encodeURIComponent(page)}` : ''}`;
+        const r = await check(await fetch(url, { headers: auth }));
+        if (!r.ok) break;
+        const body = (await r.json()) as { nextPageToken?: string; files?: { id: string; name: string; size?: string; createdTime?: string }[] };
+        for (const f of body.files ?? [])
+          if (f.name.startsWith(prefix)) out.push({ id: f.id, name: f.name, size: Number(f.size ?? 0), createdAt: f.createdTime ? Date.parse(f.createdTime) : 0 });
+        page = body.nextPageToken ?? '';
+      } while (page);
+      return out.sort((a, b) => b.createdAt - a.createdAt || (a.name < b.name ? 1 : -1));
     },
     async download(driveId) {
       const r = await check(await fetch(`${API}/${encodeURIComponent(driveId)}?alt=media`, { headers: auth }));
