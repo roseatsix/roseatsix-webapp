@@ -232,6 +232,10 @@ describe('journal, tasks, habits, search', () => {
     expect(tiles.some((x) => x?.startsWith('Logged'))).toBe(true);
     expect(el.querySelectorAll('svg g.cat')).toHaveLength(1);
     await render('/journal');
+    // Leaving Today: the next garden plays the exit, then drops the cat.
+    const out = el.querySelector('svg g.cat > g.cat-out');
+    expect(out).not.toBeNull();
+    await act(async () => ['animationend', 'webkitAnimationEnd'].forEach((n) => out!.dispatchEvent(new Event(n, { bubbles: true }))));
     expect(el.querySelectorAll('svg g.cat')).toHaveLength(0);
     await repo().remove('tasks', 'glance-1');
   });
