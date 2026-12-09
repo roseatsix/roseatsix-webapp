@@ -8,6 +8,8 @@ interface ImportMetaEnv {
   readonly VITE_FB_APP_ID: string;
   /** Web Push certificate (Firebase console → Cloud Messaging); push is off without it. */
   readonly VITE_FB_VAPID_KEY?: string;
+  /** Google web OAuth client (Firebase's), for native sign-in in the APK. */
+  readonly VITE_GOOGLE_WEB_CLIENT_ID?: string;
 }
 
 declare const __APP_VERSION__: string;

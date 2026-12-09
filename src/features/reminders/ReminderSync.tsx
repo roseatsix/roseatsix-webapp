@@ -15,6 +15,10 @@ import { DEFAULT_NOTIFY } from '../../db/types';
 import { refreshPush } from '../../push/push';
 import { FirestoreReminderStore } from '../../sync/firestoreReminders';
 import { reconcileReminders } from './reconcile';
+import { isNative } from '../../native/platform';
+
+/** Fired after the notifications switch changes, so the APK reschedules at once. */
+export const REMINDERS_CHANGED = 'poppy:reminders';
 
 /**
  * Keeps users/{uid}/reminders in step with tasks and the journal reminder setting. Runs after the
@@ -36,7 +40,9 @@ export function ReminderSync() {
     let again = false;
     const run = async () => {
       if (busy) return void (again = true);
-      if (!navigator.onLine || engine.getStatus().lastSyncAt === null) return;
+      // The Worker's copy needs the network and a full first sync; the APK's own alarms need neither.
+      const remote = navigator.onLine && engine.getStatus().lastSyncAt !== null;
+      if (!remote && !isNative) return;
       busy = true;
       try {
         const now = Date.now();
@@ -64,7 +70,12 @@ export function ReminderSync() {
             subBody: (sub, kind, at) => t(kind === 'trial' ? 'reminders.trialEnds' : 'reminders.charge', { when: fmtDay(t, at, now), amount: fmtMoney(chargeAmount(sub, at), sub.currency) })
           }
         });
-        await reconcileReminders(store, key, uid, desired, now);
+        if (isNative) {
+          const { cancelLocal, scheduleLocal } = await import('../../native/notify');
+          if ((await db.device.get('push'))?.v === true) await scheduleLocal(desired, now);
+          else await cancelLocal();
+        }
+        if (remote) await reconcileReminders(store, key, uid, desired, now);
       } catch (e) {
         console.warn('roseatsix: reminders not updated', e);
       } finally {
@@ -89,12 +100,14 @@ export function ReminderSync() {
     });
     const offChange = repo.onChange(soon);
     window.addEventListener('online', soon);
+    window.addEventListener(REMINDERS_CHANGED, soon);
     soon();
     return () => {
       clearTimeout(timer);
       offSync();
       offChange();
       window.removeEventListener('online', soon);
+      window.removeEventListener(REMINDERS_CHANGED, soon);
     };
   }, [db, engine, key, repo, uid]);
 

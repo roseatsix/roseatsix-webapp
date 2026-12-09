@@ -57,3 +57,7 @@ These can't be broken.
 - Firebase web config lives in `.env.local` (gitignored, `VITE_FB_*`); production `authDomain` is the site's own host so iOS PWA sign-in works
 - New synced collections: add to `SYNCED_COLLECTIONS` (src/db/types.ts), the Dexie schema, and `synced()` in `firestore.rules`
 - `npx wrangler deploy` (in `workers/reminders/`) — deploy the reminder worker
+- `npm run build:apk` — web build, `cap sync`, signed release APK; copies it to `releases/android/` (gitignored) and `dist/android/` with `version.json`, then `firebase deploy --only hosting` publishes it for the in-app update check. Bump `package.json` `version` first (it is the APK versionCode). Gradle cache and temp files go to `D:/Android/` (drive C: is full)
+- `npm run android:res` — re-render Android launcher, splash, notification and shortcut icons
+- Release signing: `android/keystore.properties` (gitignored) → keystore in `%USERPROFILE%\.poppy\`; both copies must be kept, or later APKs can't install over the old one. Its SHA-1/SHA-256 are registered on the Firebase Android app (Google sign-in needs them)
+- APK specifics live in `src/native/` (`isNative` from `platform.ts`): Google sign-in and Drive token via `@capgo/capacitor-social-login` (web client id `VITE_GOOGLE_WEB_CLIENT_ID`), lock via `@capgo/capacitor-native-biometric`, reminders as local notifications (no FCM token), share/save via Filesystem + Share, files shared from other apps go to Tools

@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { useReady } from '../../app/session';
 import type { Repo } from '../../db/repo';
+import { isNative } from '../../native/platform';
 import type { LocalRecord } from '../../db/types';
 import type { WorkbenchItem, WorkbenchRun } from '../../domain/workbench';
 
@@ -52,7 +53,32 @@ export const setOutput = (o: BenchOutput) => { lastOutput = o; };
 export const getOutput = () => lastOutput;
 
 /** Share sheet when the device has one, else a download. Returns 'shared' | 'saved'. */
+/** True when files can go to the system share sheet (always in the APK). */
+export const canShareFiles = () => isNative || (typeof navigator !== 'undefined' && !!navigator.share);
+
+/** Share files through the system share sheet; false when cancelled or not possible. */
+export async function shareFiles(files: File[], title: string): Promise<boolean> {
+  if (isNative) return (await import('../../native/files')).nativeShare(files, title);
+  if (!navigator.canShare?.({ files })) return false;
+  try {
+    await navigator.share({ files, title });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function shareOrSave(file: File, share: boolean): Promise<'shared' | 'saved' | 'cancelled'> {
+  if (isNative) {
+    const f = await import('../../native/files');
+    if (share) return (await f.nativeShare([file], file.name)) ? 'shared' : 'cancelled';
+    try {
+      await f.nativeSave(file);
+      return 'saved';
+    } catch {
+      return (await f.nativeShare([file], file.name)) ? 'shared' : 'cancelled';
+    }
+  }
   if (share && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: file.name });

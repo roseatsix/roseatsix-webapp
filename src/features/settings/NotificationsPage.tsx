@@ -16,6 +16,8 @@ import { disablePush, enablePush, pushState, type PushState } from '../../push/p
 import { FirestoreReminderStore } from '../../sync/firestoreReminders';
 import { everyLabel, windowLabel } from '../journal/Timeline';
 import { MANUAL_PREFIX, reminderAad, type ReminderPayload } from '../reminders/reconcile';
+import { REMINDERS_CHANGED } from '../reminders/ReminderSync';
+import { isNative } from '../../native/platform';
 import { beforeLabel } from '../reminders/remindLabel';
 import { ChoiceSheet } from './common';
 
@@ -48,6 +50,7 @@ export function NotificationsPage() {
     setBusy(true);
     try {
       setState(on ? await enablePush(db, firestore, uid) : await disablePush(db, firestore, uid));
+      window.dispatchEvent(new Event(REMINDERS_CHANGED));
     } catch (e) {
       toast({ text: t('reminders.failed', { msg: e instanceof Error ? e.message : String(e) }) }, 5000);
     } finally {
@@ -59,6 +62,11 @@ export function NotificationsPage() {
     const p: ReminderPayload = { t: t('reminders.testTitle'), b: t('reminders.testBody'), u: '/settings/notifications' };
     const at = Date.now() + 20_000;
     try {
+      if (isNative) {
+        await (await import('../../native/notify')).testLocal(p.t, p.b, p.u, at - Date.now());
+        toast({ text: t('reminders.testSent', { time: fmtTime(at) }) }, 5000);
+        return;
+      }
       await new FirestoreReminderStore(firestore, uid).put({ id, fireAt: at, repeat: null, payload: await sealJson(key, p, reminderAad(uid, id)) });
       toast({ text: t('reminders.testSent', { time: fmtTime(at) }) }, 5000);
     } catch (e) {

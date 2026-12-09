@@ -1,5 +1,6 @@
 import { getRedirectResult, GoogleAuthProvider, reauthenticateWithPopup, reauthenticateWithRedirect } from 'firebase/auth';
 import { auth, isStandalone } from '../firebase/init';
+import { isNative } from '../native/platform';
 
 /**
  * Google Drive access (scope drive.appdata, the hidden app folder only), asked for when files need
@@ -31,6 +32,12 @@ const keep = (token: string) => {
 export async function requestDriveToken(): Promise<string | 'redirecting'> {
   const user = auth.currentUser;
   if (!user) throw new Error('signed-out');
+  if (isNative) {
+    const { nativeGoogleLogin } = await import('../native/google');
+    const { accessToken } = await nativeGoogleLogin([SCOPE]);
+    if (!accessToken) throw new Error('drive-no-token');
+    return keep(accessToken);
+  }
   const provider = new GoogleAuthProvider();
   provider.addScope(SCOPE);
   provider.setCustomParameters({ login_hint: user.email ?? '' });

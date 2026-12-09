@@ -1,6 +1,7 @@
 import type { Firestore } from 'firebase/firestore';
 import type { RoseDB } from '../db/dexie';
 import { deleteDeviceToken, saveDeviceToken } from '../sync/firestoreReminders';
+import { isNative } from '../native/platform';
 
 export type PushState = 'on' | 'off' | 'denied' | 'unsupported' | 'needsInstall' | 'notConfigured';
 
@@ -19,6 +20,12 @@ async function deviceId(db: RoseDB): Promise<string> {
 
 /** What the notifications switch should show on this device. */
 export async function pushState(db: RoseDB): Promise<PushState> {
+  if (isNative) {
+    // The APK shows reminders as local notifications scheduled on the phone (no FCM token).
+    const p = await (await import('../native/notify')).localPermission();
+    if (p === 'denied') return 'denied';
+    return (await db.device.get('push'))?.v === true && p === 'granted' ? 'on' : 'off';
+  }
   if (!VAPID) return 'notConfigured';
   if (isIOS() && !standalone()) return 'needsInstall';
   if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return 'unsupported';
@@ -36,6 +43,11 @@ async function currentToken(): Promise<string> {
 
 /** Ask permission, get this device's FCM token and register it. Must run from a tap (iOS). */
 export async function enablePush(db: RoseDB, fs: Firestore, uid: string): Promise<PushState> {
+  if (isNative) {
+    if (!(await (await import('../native/notify')).askLocalPermission())) return 'denied';
+    await db.device.put({ k: 'push', v: true });
+    return 'on';
+  }
   const perm = await Notification.requestPermission();
   if (perm !== 'granted') return perm === 'denied' ? 'denied' : 'off';
   const token = await currentToken();
@@ -45,6 +57,11 @@ export async function enablePush(db: RoseDB, fs: Firestore, uid: string): Promis
 }
 
 export async function disablePush(db: RoseDB, fs: Firestore, uid: string): Promise<PushState> {
+  if (isNative) {
+    await (await import('../native/notify')).cancelLocal();
+    await db.device.put({ k: 'push', v: false });
+    return 'off';
+  }
   await deleteDeviceToken(fs, uid, await deviceId(db));
   try {
     const [{ getMessaging, deleteToken }, { app }] = await Promise.all([import('firebase/messaging'), import('../firebase/init')]);
@@ -58,6 +75,7 @@ export async function disablePush(db: RoseDB, fs: Firestore, uid: string): Promi
 
 /** On app open: tokens rotate, so re-register if it changed (no write when unchanged). */
 export async function refreshPush(db: RoseDB, fs: Firestore, uid: string) {
+  if (isNative) return;
   if ((await pushState(db)) !== 'on') return;
   const token = await currentToken();
   if ((await db.device.get('pushToken'))?.v === token) return;

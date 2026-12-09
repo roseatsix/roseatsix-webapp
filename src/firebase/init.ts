@@ -5,11 +5,13 @@ import {
   GoogleAuthProvider,
   indexedDBLocalPersistence,
   initializeAuth,
+  signInWithCredential,
   signInWithPopup,
   signInWithRedirect,
   signOut as fbSignOut
 } from 'firebase/auth';
 import { initializeFirestore, memoryLocalCache } from 'firebase/firestore';
+import { isNative } from '../native/platform';
 
 /**
  * In production the auth handler is served by Firebase Hosting on the app's own domain
@@ -44,6 +46,13 @@ export function isStandalone(): boolean {
 const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.userAgent.includes('Mac') && navigator.maxTouchPoints > 1);
 
 export async function signInWithGoogle(): Promise<void> {
+  if (isNative) {
+    const { nativeGoogleLogin } = await import('../native/google');
+    const { idToken, accessToken } = await nativeGoogleLogin();
+    if (!idToken) throw new Error('google-no-token');
+    await signInWithCredential(auth, GoogleAuthProvider.credential(idToken, accessToken));
+    return;
+  }
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   // Popups are unreliable inside an installed iOS web app; redirect works with the same-origin handler.
@@ -58,4 +67,7 @@ export async function signInWithGoogle(): Promise<void> {
   }
 }
 
-export const signOut = () => fbSignOut(auth);
+export async function signOut() {
+  if (isNative) await import('../native/google').then((g) => g.nativeGoogleLogout());
+  await fbSignOut(auth);
+}

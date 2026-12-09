@@ -193,7 +193,8 @@
   },
   "update": {
     "available": "Update available",
-    "reload": "Reload"
+    "reload": "Reload",
+    "download": "Download"
   },
   "common": {
     "back": "Back",
@@ -1131,7 +1132,8 @@
     "allNotes": "All notes",
     "markdown": "Markdown",
     "export": "Export",
-    "exportFormats": "JSON, CSV, Markdown"
+    "exportFormats": "JSON, CSV, Markdown",
+    "shared": "Shared with Poppy"
   },
   "pull": {
     "pull": "Pull to sync",

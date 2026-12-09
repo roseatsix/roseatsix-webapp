@@ -1,14 +1,16 @@
+import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import {
-  Check, ChevronRight, Combine, Download, EyeOff, FileArchive, FileDown, FileText, ImageDown, NotebookPen, Plus, Repeat2, Scaling, ScanEye,
-  ScanText, Scissors, Share2, Stamp, Table2
+  Check, ChevronRight, Combine, Download, EyeOff, FileArchive, FileDown, FileImage, FileText, ImageDown, NotebookPen, Plus, Repeat2, Scaling, ScanEye,
+  ScanText, Scissors, Share2, Stamp, Table2, X
 } from 'lucide-react';
 import { TabPage, SubPage } from '../../app/layout';
-import { Button, Group, IconTile, Row, Segmented, tone, type Icon } from '../../components/ui';
+import { Button, Group, IconButton, IconTile, Row, Segmented, tone, type Icon } from '../../components/ui';
+import { fmtSize, kindOf, onHandoff, peekFiles, takeFiles } from '../toolkit/files';
 import { fmtDate, fmtNumber } from '../../i18n/format';
 import { useIsDesktop } from '../../screens/useIsDesktop';
-import { getOutput, shareOrSave, useBenchItems, type ItemRec } from './data';
+import { canShareFiles, getOutput, shareOrSave, useBenchItems, type ItemRec } from './data';
 import { moduleOn, useSettings } from '../../app/settings';
 import { VaultRows } from '../vault/parts';
 
@@ -18,6 +20,24 @@ const TOOLS: [Icon, string][] = [
 ];
 
 /** Tools view: the document tools, the vault (documents by days to expiry, Quick view), notes and export. */
+/** Files shared to the APK from another app: the next tool tapped opens with them. */
+function SharedFiles() {
+  const { t } = useTranslation();
+  const files = useSyncExternalStore(onHandoff, peekFiles);
+  if (!files.length) return null;
+  return (
+    <div className="mb-[30px]">
+      <div className="flex items-center gap-1.5">
+        <h2 className="m-0 flex-1 text-[21px] font-extrabold tracking-[-0.02em]">{t('tools.shared')}</h2>
+        <IconButton icon={X} label={t('common.remove')} onClick={() => void takeFiles()} />
+      </div>
+      <Group className="grp mt-2.5">
+        {files.map((f) => <Row key={f.id} icon={kindOf(f) === 'pdf' ? FileText : FileImage} title={f.name} value={fmtSize(f.bytes.length)} valueTone="mut" />)}
+      </Group>
+    </div>
+  );
+}
+
 function ToolsPane() {
   const { t } = useTranslation();
   const { settings } = useSettings();
@@ -30,6 +50,7 @@ function ToolsPane() {
   );
   return (
     <div>
+      <SharedFiles />
       <h2 className="m-0 text-[21px] font-extrabold tracking-[-0.02em]">{t('tools.documentTools')}</h2>
       <div className="mt-2.5 grid grid-cols-2 gap-2.5 lg:grid-cols-5">
         {TOOLS.map(([I, k], i) => (
@@ -148,7 +169,7 @@ export function BenchResult() {
   const navigate = useNavigate();
   const out = getOutput();
   const done = () => navigate('/tools?view=bench', { replace: true });
-  const canShare = typeof navigator !== 'undefined' && !!navigator.share;
+  const canShare = canShareFiles();
   return (
     <SubPage title={t('bench.done')} back="/tools?view=bench" footer={<Button size="lg" full icon={Check} onClick={done}>{t('bench.done')}</Button>}>
       {out ? (

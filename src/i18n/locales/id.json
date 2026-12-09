@@ -191,7 +191,8 @@
   },
   "update": {
     "available": "Pembaruan tersedia",
-    "reload": "Muat ulang"
+    "reload": "Muat ulang",
+    "download": "Unduh"
   },
   "common": {
     "back": "Kembali",
@@ -1114,7 +1115,8 @@
     "allNotes": "Semua catatan",
     "markdown": "Markdown",
     "export": "Ekspor",
-    "exportFormats": "JSON, CSV, Markdown"
+    "exportFormats": "JSON, CSV, Markdown",
+    "shared": "Dibagikan ke Poppy"
   },
   "pull": {
     "pull": "Tarik untuk sinkron",

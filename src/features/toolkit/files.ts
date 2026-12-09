@@ -67,11 +67,20 @@ let handoff: ToolFile[] | null = null;
 export const setResult = (r: ToolResult) => { result = r; };
 export const getResult = () => result;
 /** Files a tool starts with (from "Split this file" on a result). */
-export const handFiles = (f: ToolFile[]) => { handoff = f; };
+const handoffSubs = new Set<() => void>();
+const handoffChanged = () => handoffSubs.forEach((f) => f());
+export const handFiles = (f: ToolFile[]) => { handoff = f; handoffChanged(); };
 export function takeFiles(): ToolFile[] {
   const f = handoff ?? [];
   handoff = null;
+  handoffChanged();
   return f;
+}
+/** Files waiting for a tool (shared from another app), without taking them; and change events. */
+export const peekFiles = (): ToolFile[] => handoff ?? [];
+export function onHandoff(f: () => void): () => void {
+  handoffSubs.add(f);
+  return () => void handoffSubs.delete(f);
 }
 
 export const asFile = (t: ToolFile) => new File([t.bytes], t.name, { type: t.mime });

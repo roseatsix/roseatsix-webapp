@@ -1,7 +1,9 @@
-import { useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { NavLink, useLocation, useNavigate } from 'react-router';
 import { useRegisterSW } from 'virtual:pwa-register/react';
+import { isNative } from '../native/platform';
+const NativeBridge = lazy(() => import('../native/NativeBridge').then((m) => ({ default: m.NativeBridge })));
 import { BookOpen, House, Plus, Settings as Gear, Sun, Wallet, Wrench } from 'lucide-react';
 import { AppIcon } from '../components/Garden';
 import { useCapture } from '../features/capture/CaptureProvider';
@@ -74,7 +76,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <UpdateBanner />
+      {isNative ? <Suspense fallback={null}><NativeBridge /></Suspense> : <UpdateBanner />}
 
       {/* Desktop sidebar (≥ 1024): icon + name, New, five tabs, Settings at the bottom */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col gap-1.5 px-[18px] pt-7 pb-6 lg:flex">

@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Poppy the Cat</string>
+    <string name="title_activity_main">Poppy the Cat</string>
+    <string name="package_name">app.roseatsix</string>
+    <string name="custom_url_scheme">app.roseatsix</string>
+    <string name="sc_journal">Journal</string>
+    <string name="sc_task">Task</string>
+    <string name="sc_expense">Expense</string>
+    <string name="sc_scan">Scan</string>
+    <string name="sc_receipt">Receipt</string>
+</resources>

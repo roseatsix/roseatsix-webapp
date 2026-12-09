@@ -1,10 +1,15 @@
+import { isNative } from '../native/platform';
 import { fromB64, randomBytes, toB64 } from './bytes';
+
+/** In the APK the "passkey" is Android's biometric prompt; its credential id is this marker. */
+const NATIVE_CRED = 'android-biometric';
 
 /**
  * Face ID / fingerprint as an app lock: a platform passkey on this device with user verification.
  * It gates the UI only; the data key stays sealed in this device's store either way.
  */
 export async function passkeySupported(): Promise<boolean> {
+  if (isNative) return (await import('../native/biometric')).nativeBioAvailable();
   if (typeof window === 'undefined' || !window.PublicKeyCredential) return false;
   try {
     return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
@@ -15,6 +20,10 @@ export async function passkeySupported(): Promise<boolean> {
 
 /** Creates a passkey for this device; returns its credential id (base64). */
 export async function createPasskey(): Promise<string> {
+  if (isNative) {
+    if (!(await (await import('../native/biometric')).nativeBioCheck())) throw new Error('passkey-cancelled');
+    return NATIVE_CRED;
+  }
   const cred = (await navigator.credentials.create({
     publicKey: {
       challenge: randomBytes(32),
@@ -34,6 +43,7 @@ export async function createPasskey(): Promise<string> {
 
 /** True when the person verified with the passkey. */
 export async function checkPasskey(credId: string): Promise<boolean> {
+  if (isNative) return (await import('../native/biometric')).nativeBioCheck();
   const a = await navigator.credentials.get({
     publicKey: {
       challenge: randomBytes(32),

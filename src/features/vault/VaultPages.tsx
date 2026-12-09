@@ -21,7 +21,7 @@ import { newId } from '../../db/ops';
 import { useIsDesktop } from '../../screens/useIsDesktop';
 import { LinkedSection } from '../search/links';
 import { getResult } from '../toolkit/files';
-import { shareOrSave } from '../workbench/data';
+import { canShareFiles, shareFiles, shareOrSave } from '../workbench/data';
 import { TYPE_ICON, useVaultDocs, useVaultOpen } from './data';
 import { DaysLeft } from './parts';
 import { VaultGate } from './VaultGate';
@@ -181,8 +181,8 @@ function DocActions({ rec }: { rec: Rec }) {
   const go = async (share: boolean) => {
     const list = await docFiles({ db, key, uid }, rec.data.files);
     if (!list) return toast({ text: t('vault.notHere'), action: { label: t('files.load'), run: () => void files.connect() } });
-    if (share && navigator.canShare?.({ files: list })) {
-      await navigator.share({ files: list, title: rec.data.title }).catch(() => undefined);
+    if (share && canShareFiles()) {
+      await shareFiles(list, rec.data.title);
       return;
     }
     if (list.length === 1) return void shareOrSave(list[0], false);

@@ -19,6 +19,7 @@ import { fmtDate, fmtDay, fmtMoney, fmtNumber } from '../../i18n/format';
 import { useIsDesktop } from '../../screens/useIsDesktop';
 import { renderSplitImage } from './splitImage';
 import { usePeople, useSplit, useSplits } from './data';
+import { canShareFiles, shareFiles, shareOrSave } from '../workbench/data';
 import { BigNumber, MoneyCard, shortDate } from './parts';
 import { LinkedSection } from '../search/links';
 
@@ -78,17 +79,8 @@ function useShareActions(rec: LocalRecord<Split>) {
           tax: t('splits.tax'), service: t('splits.service'), discount: t('splits.discount'), nobody: t('splits.nobody')
         }, money, fmtNumber);
         const file = new File([blob], `${(s.title || 'split').replace(/[^\p{L}\p{N}]+/gu, '-')}.png`, { type: 'image/png' });
-        if (navigator.canShare?.({ files: [file] })) {
-          await navigator.share({ files: [file], title: s.title }).catch(() => undefined);
-        } else {
-          const url = URL.createObjectURL(file);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = file.name;
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(url), 10_000);
-          toast({ text: t('splits.photoSaved') });
-        }
+        if (canShareFiles()) await shareFiles([file], s.title);
+        else if ((await shareOrSave(file, false)) === 'saved') toast({ text: t('splits.photoSaved') });
       } finally {
         setBusy(false);
       }
@@ -108,7 +100,7 @@ function useShareActions(rec: LocalRecord<Split>) {
 function ShareButtons({ rec }: { rec: LocalRecord<Split> }) {
   const { t } = useTranslation();
   const share = useShareActions(rec);
-  const canShare = typeof navigator !== 'undefined' && !!navigator.share;
+  const canShare = canShareFiles();
   return (
     <div className="flex flex-wrap gap-2.5">
       <Button icon={canShare ? Share2 : ImageDown} disabled={share.busy} className="flex-1 basis-[160px] whitespace-nowrap" onClick={() => void share.photo()}>{t('splits.sharePhoto')}</Button>

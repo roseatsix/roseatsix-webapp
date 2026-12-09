@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { Check, ChevronRight, Download, FileLock, ImageDown, Scissors, Share2 } from 'lucide-react';
 import { SubPage } from '../../app/layout';
 import { Button, Group, Row, SectionTitle } from '../../components/ui';
-import { shareOrSave } from '../workbench/data';
+import { canShareFiles, shareOrSave } from '../workbench/data';
 import { moduleOn, useSettings } from '../../app/settings';
 import { asFile, getResult, handFiles, kindOf } from './files';
 import { usePreview, useFileSub } from './parts';
@@ -26,7 +26,7 @@ export function ToolResult() {
     );
   const f = r.file;
   const kind = kindOf(f);
-  const canShare = typeof navigator !== 'undefined' && !!navigator.share;
+  const canShare = canShareFiles();
   const next = (tool: string) => {
     handFiles([f]);
     navigate(`/tools/t/${tool}`);
