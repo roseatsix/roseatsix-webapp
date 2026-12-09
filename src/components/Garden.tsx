@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import small from '../theme/gardens/small';
 import { CAT_ART, catTransform, type CatPose } from './catArt';
 
@@ -58,6 +58,7 @@ export function GardenScene({ theme, wide, className, viewBox, cat }: { theme: s
   const art = useGardenArt(theme);
   const uid = useId().replace(/:/g, '');
   const top = wide ? -90 : -70;
+  const [leaving, setLeaving] = useState(() => (cat ? null : takeLeavingCat()));
   return (
     <svg className={className} xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="xMidYMid meet" overflow="visible"
       viewBox={viewBox ?? (wide ? '-320 -90 1920 790' : '180 -70 920 790')}>
@@ -81,7 +82,7 @@ export function GardenScene({ theme, wide, className, viewBox, cat }: { theme: s
           {offsets(theme, wide).map((x) => <use key={x} href={`#art-${theme}`} x={x} />)}
         </>
       )}
-      {cat && <Poppy pose={cat} theme={theme} wide={wide} />}
+      {cat ? <Poppy pose={cat} theme={theme} wide={wide} /> : leaving && <Poppy pose={leaving} theme={theme} wide={wide} gone={() => setLeaving(null)} />}
       <path d={hill(FRONT)} fill="var(--h2)" />
     </svg>
   );
@@ -90,22 +91,45 @@ export function GardenScene({ theme, wide, className, viewBox, cat }: { theme: s
 const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * Poppy the cat. Hops up from behind the front hill when the garden appears; when the pose changes
- * (sitting to sleeping or back) the old pose sinks behind the hill and the new one hops up.
+ * Each tab has its own garden, so leaving Today unmounts the cat at once. Its pose is handed to the
+ * next garden that mounts soon after (without a cat of its own), which plays the exit there.
  */
-function Poppy({ pose, theme, wide }: { pose: CatPose; theme: string; wide: boolean }) {
+let lastCat: { pose: CatPose; at: number } | null = null;
+function takeLeavingCat(): CatPose | null {
+  const c = lastCat;
+  if (!c || Date.now() - c.at > 1000 || reducedMotion()) return null;
+  return c.pose;
+}
+
+/**
+ * Poppy the cat. Hops up from behind the front hill when the garden appears; when the pose changes
+ * (sitting to sleeping or back) the old pose sinks behind the hill and the new one hops up. With
+ * `gone` it only sinks (leaving Today), then calls `gone`.
+ */
+function Poppy({ pose, theme, wide, gone }: { pose: CatPose; theme: string; wide: boolean; gone?: () => void }) {
   const [shown, setShown] = useState(pose);
-  const [leaving, setLeaving] = useState(false);
+  const [leaving, setLeaving] = useState(!!gone);
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
   useEffect(() => {
+    if (gone) return;
     if (pose === shown) setLeaving(false);
     else if (reducedMotion()) setShown(pose);
     else setLeaving(true);
-  }, [pose, shown]);
+  }, [pose, shown, gone]);
+  useEffect(() => {
+    lastCat = null;
+    return () => {
+      if (!gone) lastCat = { pose: shownRef.current, at: Date.now() };
+    };
+  }, [gone]);
   return (
     <g className="cat" transform={catTransform(shown, theme, wide)}>
       <g key={shown} className={leaving ? 'cat-out' : 'cat-in'} dangerouslySetInnerHTML={{ __html: CAT_ART[shown] }}
         onAnimationEnd={(e) => {
-          if (leaving && e.target === e.currentTarget) setShown(pose);
+          if (!leaving || e.target !== e.currentTarget) return;
+          if (gone) gone();
+          else setShown(pose);
         }} />
     </g>
   );
