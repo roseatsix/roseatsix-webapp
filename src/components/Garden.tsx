@@ -81,9 +81,33 @@ export function GardenScene({ theme, wide, className, viewBox, cat }: { theme: s
           {offsets(theme, wide).map((x) => <use key={x} href={`#art-${theme}`} x={x} />)}
         </>
       )}
-      {cat && <g className="cat" transform={catTransform(cat, theme, wide)} dangerouslySetInnerHTML={{ __html: CAT_ART[cat] }} />}
+      {cat && <Poppy pose={cat} theme={theme} wide={wide} />}
       <path d={hill(FRONT)} fill="var(--h2)" />
     </svg>
+  );
+}
+
+const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Poppy the cat. Hops up from behind the front hill when the garden appears; when the pose changes
+ * (sitting to sleeping or back) the old pose sinks behind the hill and the new one hops up.
+ */
+function Poppy({ pose, theme, wide }: { pose: CatPose; theme: string; wide: boolean }) {
+  const [shown, setShown] = useState(pose);
+  const [leaving, setLeaving] = useState(false);
+  useEffect(() => {
+    if (pose === shown) setLeaving(false);
+    else if (reducedMotion()) setShown(pose);
+    else setLeaving(true);
+  }, [pose, shown]);
+  return (
+    <g className="cat" transform={catTransform(shown, theme, wide)}>
+      <g key={shown} className={leaving ? 'cat-out' : 'cat-in'} dangerouslySetInnerHTML={{ __html: CAT_ART[shown] }}
+        onAnimationEnd={(e) => {
+          if (leaving && e.target === e.currentTarget) setShown(pose);
+        }} />
+    </g>
   );
 }
 

@@ -31,25 +31,18 @@ function useImportToast() {
   );
 }
 
-/** ST08: weekly backup, last backup, size; Restore and Import file; Export; Back up now. */
-export function BackupPage() {
+/**
+ * Import a backup or export file (.zip) picked from the device; records are merged like a restore.
+ * Render `input` once on the page and call `pick` from a tap.
+ */
+export function useImportFile() {
   const { t } = useTranslation();
   const { repo } = useReady();
   const ctx = useFileCtx();
-  const { settings, update } = useSettings();
   const toast = useToast();
-  const online = useOnline();
-  const { run, busy } = useBackupNow();
   const done = useImportToast();
-  const input = useRef<HTMLInputElement>(null);
+  const ref = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
-  const b = settings.backup;
-
-  const backUp = () =>
-    void run().then(
-      (ok) => ok === true && toast({ text: t('backup.done') }),
-      () => toast({ text: t('backup.failed') })
-    );
 
   const importFile = async (f: File | undefined) => {
     if (!f) return;
@@ -60,9 +53,29 @@ export function BackupPage() {
       toast({ text: e instanceof BadArchiveError ? t('backup.badFile') : t('backup.restoreFailed') });
     } finally {
       setImporting(false);
-      if (input.current) input.current.value = '';
+      if (ref.current) ref.current.value = '';
     }
   };
+  const input = <input ref={ref} type="file" accept=".zip,application/zip" hidden onChange={(e) => void importFile(e.target.files?.[0])} />;
+  return { importing, pick: () => ref.current?.click(), input };
+}
+
+/** ST08: weekly backup, last backup, size; Restore and Import file; Export; Back up now. */
+export function BackupPage() {
+  const { t } = useTranslation();
+  const { settings, update } = useSettings();
+  const toast = useToast();
+  const online = useOnline();
+  const { run, busy } = useBackupNow();
+  const { importing, pick, input } = useImportFile();
+  const b = settings.backup;
+
+  const backUp = () =>
+    void run().then(
+      (ok) => ok === true && toast({ text: t('backup.done') }),
+      () => toast({ text: t('backup.failed') })
+    );
+
 
   return (
     <SubPage title={t('backup.title')}
@@ -76,9 +89,9 @@ export function BackupPage() {
       <SectionTitle title={t('backup.restore')} />
       <Group>
         <Row icon={RotateCcw} title={t('backup.restoreFrom')} chevron to="/settings/backup/restore" />
-        <Row icon={FileUp} title={t('backup.importFile')} chevron disabled={importing} onClick={() => input.current?.click()} />
+        <Row icon={FileUp} title={t('backup.importFile')} chevron disabled={importing} onClick={pick} />
       </Group>
-      <input ref={input} type="file" accept=".zip,application/zip" hidden onChange={(e) => void importFile(e.target.files?.[0])} />
+      {input}
       <SectionTitle title={t('tools.export')} />
       <Group>
         <Row icon={Download} title={t('backup.exportData')} sub={t('tools.exportFormats')} chevron to="/tools/export" />

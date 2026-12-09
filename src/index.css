@@ -155,12 +155,27 @@ label[class*='rounded']:has(> * > :is(input, textarea, select):focus-visible),
 .sw { animation: sway 6s ease-in-out infinite; }
 /* Poppy the cat (Today): the tail sways about its base. */
 .cat-tail { transform-box: fill-box; transform-origin: 0% 100%; animation: sway 5s ease-in-out infinite; }
+/* Poppy hops up from behind the front hill, and sinks back behind it when the pose changes. */
+@keyframes cat-in {
+  0% { opacity: 0; transform: translateY(55%) scale(0.94, 1.04); }
+  55% { opacity: 1; transform: translateY(-7%) scale(0.96, 1.05); }
+  78% { transform: translateY(0) scale(1.05, 0.94); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes cat-out {
+  0% { opacity: 1; transform: none; }
+  30% { transform: translateY(-5%) scale(0.97, 1.04); }
+  100% { opacity: 0; transform: translateY(55%) scale(0.94, 1); }
+}
+.cat-in, .cat-out { transform-box: fill-box; transform-origin: 50% 100%; }
+.cat-in { animation: cat-in 0.7s cubic-bezier(0.3, 0.9, 0.3, 1) 0.2s both; }
+.cat-out { animation: cat-out 0.45s cubic-bezier(0.5, 0, 0.8, 0.4) both; }
 .cl { animation: drift 32s ease-in-out infinite alternate; }
 .anim-rise { animation: rise 0.36s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .anim-fade { animation: fade 0.3s ease-out; }
 .anim-pop { animation: pop 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @media (prefers-reduced-motion: reduce) {
-  .sw, .cl, .cat-tail, .anim-rise, .anim-fade, .anim-pop { animation: none !important; }
+  .sw, .cl, .cat-tail, .cat-in, .cat-out, .anim-rise, .anim-fade, .anim-pop { animation: none !important; }
   * { transition: none !important; }
 }
 

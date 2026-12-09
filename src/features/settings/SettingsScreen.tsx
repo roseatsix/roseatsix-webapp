@@ -22,6 +22,7 @@ import { disablePush } from '../../push/push';
 import { useIsDesktop } from '../../screens/useIsDesktop';
 import { THEMES } from '../../theme/themes';
 import type { GcalStatus } from '../gcal/connect';
+import { useImportFile } from '../backup/BackupPages';
 import { everyLabel } from '../journal/Timeline';
 import { useLock } from '../security/lock';
 import { agoLabel, autoLockLabel, bioName, ChoiceSheet } from './common';
@@ -42,6 +43,7 @@ export function SettingsScreen() {
   const [sheet, setSheet] = useState<'night' | 'leave' | 'signout' | null>(null);
   const jr = settings.journalReminder;
   const blocked = status.pending > 0;
+  const imp = useImportFile();
 
   const leave = async (signOutToo: boolean) => {
     // Stop pushes to this device before its key and local copy are removed.
@@ -93,7 +95,7 @@ export function SettingsScreen() {
       <Group>
         <Row icon={RefreshCw} title={t('sync.title')} value={status.state === 'error' ? t('sync.failed') : agoLabel(t, status.lastSyncAt)} valueTone={status.state === 'error' ? 'bad' : 'ink'} chevron to="/settings/sync" />
         <Row icon={Download} title={t('settings.export')} chevron to="/tools/export" />
-        <Row icon={Upload} title={t('settings.import')} chevron disabled />
+        <Row icon={Upload} title={t('settings.import')} chevron disabled={imp.importing} onClick={imp.pick} />
       </Group>
       <SectionTitle title={t('settings.account')} />
       <Group>
@@ -106,6 +108,7 @@ export function SettingsScreen() {
 
   return (
     <TabPage title={t('nav.settings')}>
+      {imp.input}
       {wide ? <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-12 px-3">{left}{right}</div> : <>{left}{right}</>}
       {sheet === 'night' && (
         <ChoiceSheet title={t('settings.nightTheme')} value={settings.nightTheme} onClose={() => setSheet(null)} onPick={(v) => void update({ nightTheme: v })}
