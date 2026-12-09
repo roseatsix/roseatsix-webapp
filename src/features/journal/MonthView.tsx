@@ -12,8 +12,8 @@ import { useCapture } from '../capture/CaptureProvider';
 import { useCalendarItems, type CalItem, type CalLayer } from './calendarItems';
 import { NavRow } from './JournalScreen';
 
-type Filter = 'all' | 'journal' | 'tasks' | 'google' | 'holidays';
-const FILTERS: (Filter | 'money' | 'home' | 'vault')[] = ['all', 'journal', 'tasks', 'money', 'home', 'vault', 'google', 'holidays'];
+type Filter = 'all' | 'journal' | 'tasks' | 'google' | 'holidays' | 'vault';
+const FILTERS: (Filter | 'money' | 'home')[] = ['all', 'journal', 'tasks', 'money', 'home', 'vault', 'google', 'holidays'];
 const shows = (f: Filter, l: CalLayer) => f === 'all' || f === l;
 const monthKey = (y: number, m: number) => `${y}-${String(m + 1).padStart(2, '0')}`;
 
@@ -150,7 +150,7 @@ export function MonthPane() {
   const chips = (
     <ChipRow>
       {FILTERS.map((f) => (
-        <Chip key={f} small on={filter === f} disabled={f === 'money' || f === 'home' || f === 'vault'} onClick={() => setFilter(f as Filter)}>{t(`cal.f_${f}`)}</Chip>
+        <Chip key={f} small on={filter === f} disabled={f === 'money' || f === 'home'} onClick={() => setFilter(f as Filter)}>{t(`cal.f_${f}`)}</Chip>
       ))}
     </ChipRow>
   );

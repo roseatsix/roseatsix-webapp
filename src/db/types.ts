@@ -34,7 +34,7 @@ export interface Payload<T = unknown> {
 }
 
 /** Synced collections. Also add each one to the Dexie schema and firestore.rules `synced()`. */
-export const SYNCED_COLLECTIONS = ['settings', 'testNotes', 'journalCategories', 'journalEntries', 'tasks', 'events', 'habits', 'reviews', 'deviceInfo', 'transactions', 'financeCategories', 'subscriptions', 'splits', 'people', 'items', 'batches', 'usageLogs', 'locations', 'inventoryCategories', 'shoppingList', 'workbenchItems', 'workbenchRuns'] as const;
+export const SYNCED_COLLECTIONS = ['settings', 'testNotes', 'journalCategories', 'journalEntries', 'tasks', 'events', 'habits', 'reviews', 'deviceInfo', 'transactions', 'financeCategories', 'subscriptions', 'splits', 'people', 'items', 'batches', 'usageLogs', 'locations', 'inventoryCategories', 'shoppingList', 'workbenchItems', 'workbenchRuns', 'vaultDocs', 'notes'] as const;
 export type CollectionName = (typeof SYNCED_COLLECTIONS)[number];
 
 export type TodayCardId = 'nextUp' | 'habits' | 'daySummary' | 'spending' | 'needsAttention';
@@ -76,6 +76,8 @@ export interface NotifySettings {
   subs?: boolean;
   /** Inventory expiry and replacement reminders (missing = on). */
   inventory?: boolean;
+  /** Vault document expiry reminders (missing = on). */
+  vault?: boolean;
 }
 
 export const DEFAULT_NOTIFY: NotifySettings = {

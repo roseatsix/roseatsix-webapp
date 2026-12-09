@@ -1,6 +1,6 @@
 import MiniSearch from 'minisearch';
 
-export type SearchModule = 'journal' | 'tasks' | 'events' | 'categories' | 'money' | 'home';
+export type SearchModule = 'journal' | 'tasks' | 'events' | 'categories' | 'money' | 'home' | 'vault' | 'notes';
 
 export interface SearchDoc {
   key: string; // `${collection}/${id}`

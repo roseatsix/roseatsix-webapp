@@ -77,3 +77,40 @@ export function binarize(px: Uint8ClampedArray, w: number, h: number, t = 0.15) 
     }
   }
 }
+
+/** One page of a document read on the device: the text, and each word's box (image pixels) for a searchable PDF. */
+export interface OcrPage { text: string; words: { str: string; x: number; y: number; size: number }[] }
+
+const MIN_CONFIDENCE = 55;
+
+/** Reads pages one after another with one engine (Indonesian + English, automatic layout). */
+export async function readDocument(pages: Blob[], onProgress?: (p: number) => void): Promise<OcrPage[]> {
+  const { createWorker, OEM } = await import('tesseract.js');
+  let at = 0;
+  const worker = await createWorker(['ind', 'eng'], OEM.LSTM_ONLY, {
+    workerPath: '/ocr/worker.min.js',
+    corePath: '/ocr/',
+    langPath: '/ocr',
+    gzip: true,
+    workerBlobURL: false,
+    logger: (m: { status: string; progress: number }) => {
+      if (m.status === 'recognizing text') onProgress?.((at + m.progress) / pages.length);
+    }
+  });
+  try {
+    await worker.setParameters({ preserve_interword_spaces: '1' });
+    const out: OcrPage[] = [];
+    for (const [i, p] of pages.entries()) {
+      at = i;
+      const { data } = await worker.recognize(p, {}, { text: true, blocks: true });
+      // Lines the engine is unsure of are mostly photos and patterns read as letters: leave them out.
+      const paras = (data.blocks ?? []).flatMap((bl) => bl.paragraphs.map((pa) => pa.lines.filter((l) => l.confidence >= MIN_CONFIDENCE && l.text.trim())));
+      const text = paras.filter((ls) => ls.length).map((ls) => ls.map((l) => l.text.trim()).join('\n')).join('\n\n');
+      const words = paras.flat().flatMap((l) => l.words.filter((w) => w.confidence >= MIN_CONFIDENCE).map((w) => ({ str: w.text, x: w.bbox.x0, y: w.bbox.y0, size: w.bbox.y1 - w.bbox.y0 })));
+      out.push({ text, words });
+    }
+    return out;
+  } finally {
+    await worker.terminate();
+  }
+}

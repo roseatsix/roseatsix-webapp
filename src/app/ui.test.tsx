@@ -115,10 +115,10 @@ describe('shell and settings', () => {
     expect(el.querySelector('h1')?.textContent).toBe('Settings');
   });
 
-  it('greys Vault in modules; turning Money off removes its tab; export and import are greyed', async () => {
+  it('lists every module on; turning Money off removes its tab; export and import are greyed', async () => {
     await render('/settings/modules');
-    expect([...el.querySelectorAll('[role=switch]')].filter((x) => (x as HTMLButtonElement).disabled).map((x) => x.getAttribute('aria-label'))).toEqual(['Vault']);
-    expect(el.querySelectorAll('[role=switch][aria-checked=true]').length).toBe(4);
+    expect([...el.querySelectorAll('[role=switch]')].filter((x) => (x as HTMLButtonElement).disabled)).toEqual([]);
+    expect(el.querySelectorAll('[role=switch][aria-checked=true]').length).toBe(5);
     const money = el.querySelector('[role=switch][aria-label="Money"]') as HTMLElement;
     await click(money);
     await wait();

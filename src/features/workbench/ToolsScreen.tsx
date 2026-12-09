@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import {
-  Check, ChevronRight, Combine, Download, EyeOff, FileArchive, FileDown, FileText, ImageDown, NotebookPen, Plus, Repeat2, Scaling,
+  Check, ChevronRight, Combine, Download, EyeOff, FileArchive, FileDown, FileText, ImageDown, NotebookPen, Plus, Repeat2, Scaling, ScanEye,
   ScanText, Scissors, Share2, Stamp, Table2
 } from 'lucide-react';
 import { TabPage, SubPage } from '../../app/layout';
@@ -9,29 +9,49 @@ import { Button, Group, IconTile, Row, Segmented, tone, type Icon } from '../../
 import { fmtDate, fmtNumber } from '../../i18n/format';
 import { useIsDesktop } from '../../screens/useIsDesktop';
 import { getOutput, shareOrSave, useBenchItems, type ItemRec } from './data';
+import { moduleOn, useSettings } from '../../app/settings';
+import { VaultRows } from '../vault/parts';
 
 const TOOLS: [Icon, string][] = [
   [Combine, 'mergePdf'], [Scissors, 'splitPdf'], [FileDown, 'compressPdf'], [ImageDown, 'compressImage'], [Scaling, 'resizeImage'],
   [Repeat2, 'convert'], [ScanText, 'ocr'], [Stamp, 'watermark'], [EyeOff, 'hideDetails'], [FileArchive, 'shrinkZip']
 ];
 
-/** Tools view: the document tools, vault and notes come in phase 6 (greyed until then). */
+/** Tools view: the document tools, the vault (documents by days to expiry, Quick view), notes and export. */
 function ToolsPane() {
   const { t } = useTranslation();
+  const { settings } = useSettings();
+  const vault = moduleOn(settings, 'vault');
+  const head = (title: string, to: string) => (
+    <Link to={to} className="mt-[30px] mb-0.5 flex items-center gap-1.5 text-ink no-underline">
+      <h2 className="m-0 flex-1 text-[21px] font-extrabold tracking-[-0.02em]">{title}</h2>
+      <ChevronRight size={22} strokeWidth={2.4} />
+    </Link>
+  );
   return (
-    <div className="later" aria-disabled="true">
+    <div>
       <h2 className="m-0 text-[21px] font-extrabold tracking-[-0.02em]">{t('tools.documentTools')}</h2>
       <div className="mt-2.5 grid grid-cols-2 gap-2.5 lg:grid-cols-5">
         {TOOLS.map(([I, k], i) => (
-          <div key={k} className={`${tone(i)} flex min-h-[92px] flex-col items-start justify-between gap-2.5 rounded-[26px] bg-(--in) p-4 text-[15px] font-bold`}>
+          <Link key={k} to={`/tools/t/${k}`} className={`${tone(i)} flex min-h-[92px] flex-col items-start justify-between gap-2.5 rounded-[26px] bg-(--in) p-4 text-[15px] font-bold text-ink no-underline`}>
             <span className="text-acc"><I size={28} /></span>{t(`tools.${k}`)}
-          </div>
+          </Link>
         ))}
       </div>
-      <h2 className="mt-[30px] mb-0.5 text-[21px] font-extrabold tracking-[-0.02em]">{t('tools.vault')}</h2>
-      <h2 className="mt-[30px] mb-0.5 text-[21px] font-extrabold tracking-[-0.02em]">{t('tools.notes')}</h2>
-      <Row icon={NotebookPen} title={t('tools.allNotes')} sub={t('tools.markdown')} />
-      <Row icon={Download} title={t('tools.export')} sub={t('tools.exportFormats')} chevron />
+      {vault && (
+        <>
+          {head(t('tools.vault'), '/tools/vault')}
+          <VaultRows />
+          <Button variant="soft" full icon={ScanEye} to="/tools/vault/quick" className="mt-4 bg-card">{t('vault.quickView')}</Button>
+          {head(t('tools.notes'), '/tools/notes')}
+          <Group className="grp">
+            <Row icon={NotebookPen} title={t('tools.allNotes')} sub={t('tools.markdown')} to="/tools/notes" />
+          </Group>
+        </>
+      )}
+      <div className="later" aria-disabled="true">
+        <Row icon={Download} title={t('tools.export')} sub={t('tools.exportFormats')} chevron />
+      </div>
     </div>
   );
 }

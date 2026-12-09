@@ -101,7 +101,7 @@ export function PreUnlockAppearance({ children }: { children: (theme: ThemeInfo)
 }
 
 /** Modules not built yet: greyed in Modules settings, always off. */
-export const LATER_MODULES: ModuleId[] = ['vault'];
+export const LATER_MODULES: ModuleId[] = [];
 export const moduleOn = (s: SettingsData, id: ModuleId) => !LATER_MODULES.includes(id) && s.modules?.[id] !== false;
 /** The module each bottom tab belongs to (Today always shows). */
 export const TAB_MODULE: Record<string, ModuleId | null> = { '/': null, '/journal': 'journal', '/money': 'money', '/home': 'home', '/tools': 'tools' };

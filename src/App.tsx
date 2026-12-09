@@ -1,5 +1,6 @@
+import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
+import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router';
 import { AuthProvider, useReady, useUser, useVault, VaultProvider } from './app/session';
 import { PreUnlockAppearance, SettingsProvider } from './app/settings';
 import { Shell } from './app/Shell';
@@ -20,6 +21,19 @@ import { EntryDetail, EntryForm } from './features/journal/EntryPages';
 import { Review } from './features/journal/Review';
 import { RemindersPage } from './features/reminders/RemindersPage';
 import { BenchResult, NewRecipe, ToolsScreen } from './features/workbench/ToolsScreen';
+// Document tools load on first use (pdf-lib, pdf.js, fflate stay out of the main bundle).
+const ToolRoute = lazy(() => import('./features/toolkit/ToolRoute'));
+const ToolResult = lazy(() => import('./features/toolkit/ResultPage').then((m) => ({ default: m.ToolResult })));
+const vaultPage = (name: keyof typeof import('./features/vault/VaultPages')) => lazy(() => import('./features/vault/VaultPages').then((m) => ({ default: m[name] as () => React.ReactNode })));
+const notesPage = (name: keyof typeof import('./features/vault/NotesPages')) => lazy(() => import('./features/vault/NotesPages').then((m) => ({ default: m[name] as () => React.ReactNode })));
+const VaultList = vaultPage('VaultList');
+const VaultDocPage = vaultPage('VaultDocPage');
+const VaultForm = vaultPage('VaultForm');
+const VaultQuickView = vaultPage('VaultQuickView');
+const VaultFilePage = vaultPage('VaultFilePage');
+const NotesList = notesPage('NotesList');
+const NoteEditor = notesPage('NoteEditor');
+const lazyEl = (C: React.ComponentType) => <Suspense fallback={null}><C /></Suspense>;
 import { BenchEditRoute, BenchHistoryRoute, BenchRunRoute, NewConvertRoute, NewTemplateRoute } from './features/workbench/BenchPages';
 import { MoneyScreen } from './features/money/MoneyScreen';
 import { BudgetsPage, MonthPage } from './features/money/MonthPages';
@@ -60,6 +74,12 @@ function Message({ text, retry }: { text: string; retry?: () => void }) {
 }
 
 /** Every screen of the unlocked app (also used by the UI tests). */
+/** A fresh editor per note (the route's id is read once). */
+function NoteEditorKeyed() {
+  const { id } = useParams();
+  return <NoteEditor key={id} />;
+}
+
 export function AppRoutes() {
   return (
     <Routes>
@@ -110,6 +130,17 @@ export function AppRoutes() {
       <Route path="/home/scan" element={<ScanItem />} />
       <Route path="/q/:id" element={<LabelRedirect />} />
       <Route path="/tools" element={<ToolsScreen />} />
+      <Route path="/tools/t/:tool" element={<Suspense fallback={null}><ToolRoute /></Suspense>} />
+      <Route path="/tools/result" element={<Suspense fallback={null}><ToolResult /></Suspense>} />
+      <Route path="/tools/vault" element={lazyEl(VaultList)} />
+      <Route path="/tools/vault/new" element={lazyEl(VaultForm)} />
+      <Route path="/tools/vault/quick" element={lazyEl(VaultQuickView)} />
+      <Route path="/tools/vault/:id" element={lazyEl(VaultDocPage)} />
+      <Route path="/tools/vault/:id/edit" element={lazyEl(VaultForm)} />
+      <Route path="/tools/vault/:id/file/:fid" element={lazyEl(VaultFilePage)} />
+      <Route path="/tools/notes" element={lazyEl(NotesList)} />
+      <Route path="/tools/notes/new" element={lazyEl(NoteEditor)} />
+      <Route path="/tools/notes/:id" element={<Suspense fallback={null}><NoteEditorKeyed /></Suspense>} />
       <Route path="/tools/bench/new" element={<NewRecipe />} />
       <Route path="/tools/bench/new/convert" element={<NewConvertRoute />} />
       <Route path="/tools/bench/new/template" element={<NewTemplateRoute />} />

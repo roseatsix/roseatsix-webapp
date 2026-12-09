@@ -25,6 +25,17 @@ export function GardenSheet({ top, icon, children }: { top: number; icon: number
   );
 }
 
+/** The keyring for checking the passphrase: the device copy, else fetched once (needs the network). */
+export async function loadKeyring(db: ReturnType<typeof useVault>['db'], remote: ReturnType<typeof useVault>['remote'], offline: string) {
+  const k = await cachedKeyring(db);
+  if (k) return k;
+  if (!navigator.onLine) throw new Error(offline);
+  const r = await remote.getKeyring();
+  if (!r) throw new Error('keyring-missing');
+  await cacheKeyring(db, r);
+  return r;
+}
+
 /** Lock: Face ID / fingerprint, passphrase, or recovery key. */
 export function LockScreen({ prefs, onUnlock }: { prefs: LockPrefs; onUnlock: () => void }) {
   const { t } = useTranslation();
@@ -35,15 +46,7 @@ export function LockScreen({ prefs, onUnlock }: { prefs: LockPrefs; onUnlock: ()
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  const keyring = async () => {
-    const k = await cachedKeyring(db);
-    if (k) return k;
-    if (!navigator.onLine) throw new Error(t('lock.needsNetwork'));
-    const r = await remote.getKeyring();
-    if (!r) throw new Error('keyring-missing');
-    await cacheKeyring(db, r);
-    return r;
-  };
+  const keyring = () => loadKeyring(db, remote, t('lock.needsNetwork'));
   const run = async (fn: () => Promise<boolean>, wrong: string) => {
     setBusy(true);
     setErr(null);

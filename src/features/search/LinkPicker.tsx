@@ -10,15 +10,16 @@ import type { ModuleId } from '../../db/types';
 import { moduleOn, useSettings } from '../../app/settings';
 import { useAllTransactions, useSplits, useSubscriptions } from '../money/data';
 import { useInventory } from '../home/data';
+import { useNotes, useVaultDocs } from '../vault/data';
 import { useLinkInfo, type LinkInfo } from './links';
 import { fmtDay, fmtTime } from '../../i18n/format';
 import { entryTitle } from '../journal/entryModel';
 import { CheckCircle } from '../tasks/taskParts';
 
-type Mod = 'all' | 'journal' | 'tasks' | 'money' | 'home';
-const CHIP_MODULE: Record<string, ModuleId> = { journal: 'journal', tasks: 'journal', money: 'money', home: 'home' };
+type Mod = 'all' | 'journal' | 'tasks' | 'money' | 'home' | 'vault' | 'notes';
+const CHIP_MODULE: Record<string, ModuleId> = { journal: 'journal', tasks: 'journal', money: 'money', home: 'home', vault: 'vault', notes: 'vault' };
 
-/** LK01: pick records to link (journal entries, tasks, money and home; vault and notes greyed until built). */
+/** LK01: pick records to link (journal entries, tasks, money, home, vault documents and notes). */
 export function LinkPicker({ value, exclude, onDone, onClose, start = 'all' }: { value: Link[]; exclude?: Link; onDone: (links: Link[]) => void; onClose: () => void; start?: Mod }) {
   const { t } = useTranslation();
   const now = useNow();
@@ -29,6 +30,8 @@ export function LinkPicker({ value, exclude, onDone, onClose, start = 'all' }: {
   const splits = useSplits();
   const subs = useSubscriptions();
   const inv = useInventory();
+  const docs = useVaultDocs();
+  const notes = useNotes();
   const info = useLinkInfo();
   const { settings } = useSettings();
   const [q, setQ] = useState('');
@@ -78,9 +81,13 @@ export function LinkPicker({ value, exclude, onDone, onClose, start = 'all' }: {
       });
     if ((mod === 'all' || mod === 'home') && moduleOn(settings, 'home'))
       out.push({ title: t('nav.home'), rows: rowsOf(inv.items.map((x) => ({ collection: 'items', id: x.id }))) });
+    if ((mod === 'all' || mod === 'vault') && moduleOn(settings, 'vault'))
+      out.push({ title: t('tools.vault'), rows: rowsOf(docs.list.map((x) => ({ collection: 'vaultDocs', id: x.id }))) });
+    if ((mod === 'all' || mod === 'notes') && moduleOn(settings, 'vault'))
+      out.push({ title: t('tools.notes'), rows: rowsOf(notes.list.map((x) => ({ collection: 'notes', id: x.id }))) });
     return out.map((g) => ({ ...g, rows: g.rows.filter((r) => !exclude || key(r.link) !== key(exclude)) })).filter((g) => g.rows.length);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mod, q, tasks, entries, cats, now, t, sel, txs, splits, subs, inv, info, settings]);
+  }, [mod, q, tasks, entries, cats, now, t, sel, txs, splits, subs, inv, docs, notes, info, settings]);
 
   return (
     <Sheet onClose={onClose} label={t('link.title')}>
@@ -94,7 +101,7 @@ export function LinkPicker({ value, exclude, onDone, onClose, start = 'all' }: {
         {(['all', 'journal', 'tasks', 'money', 'home', 'vault', 'notes'] as const)
           .filter((m) => !CHIP_MODULE[m] || moduleOn(settings, CHIP_MODULE[m]))
           .map((m) => (
-            <Chip key={m} small on={mod === m} disabled={m === 'vault' || m === 'notes'} onClick={() => setMod(m as Mod)}>{t(`search.m_${m}`)}</Chip>
+            <Chip key={m} small on={mod === m} onClick={() => setMod(m)}>{t(`search.m_${m}`)}</Chip>
           ))}
       </ChipRow>
       <div className="-mx-1 max-h-[46vh] overflow-y-auto px-1 [--in:var(--bg)]">

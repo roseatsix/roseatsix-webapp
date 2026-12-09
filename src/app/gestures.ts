@@ -43,7 +43,7 @@ export function swipeTarget(pathname: string, search: string, dir: 1 | -1, tabs:
 /** What a touch starting here belongs to: a field, a horizontally scrolling row, or nothing (the page). */
 function owner(el: EventTarget | null): 'field' | 'row' | null {
   for (let n = el as HTMLElement | null; n && n !== document.body; n = n.parentElement) {
-    if (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA' || n.tagName === 'SELECT' || n.isContentEditable || n.getAttribute('role') === 'slider') return 'field';
+    if (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA' || n.tagName === 'SELECT' || n.isContentEditable || n.getAttribute('role') === 'slider' || n.hasAttribute('data-nogesture')) return 'field';
     if (n.scrollWidth > n.clientWidth + 1) {
       const o = getComputedStyle(n).overflowX;
       if (o === 'auto' || o === 'scroll') return 'row';

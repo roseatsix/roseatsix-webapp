@@ -23,13 +23,15 @@ import { useCapture } from '../features/capture/CaptureProvider';
 import { DaySummary } from '../features/journal/Timeline';
 import { useCompleteTask } from '../features/tasks/taskParts';
 import { useIsDesktop } from './useIsDesktop';
+import { TYPE_ICON, useVaultDocs } from '../features/vault/data';
+import { dueDocs } from '../domain/vault';
 
 interface NextItem {
   key: string;
   at: number;
   allDay: boolean;
   title: string;
-  kind: 'task' | 'event' | 'gcal' | 'sub' | 'item';
+  kind: 'task' | 'event' | 'gcal' | 'sub' | 'item' | 'vault';
   id: string;
   overdue: boolean;
   /** Shown instead of the time (a charge amount). */
@@ -38,7 +40,8 @@ interface NextItem {
 
 /**
  * Overdue / today's open tasks, today's own and Google events, subscriptions charging within 7 days
- * and inventory expiring or due for replacement within 14 days; overdue first, then soonest.
+ * inventory expiring or due for replacement within 14 days and vault documents expiring within 60 days;
+ * overdue first, then soonest.
  */
 function useNextUp(now: number): NextItem[] {
   const tasks = useTasks();
@@ -46,6 +49,9 @@ function useNextUp(now: number): NextItem[] {
   const gcal = useGoogleEvents();
   const subs = useSubscriptions();
   const inv = useInventory();
+  const docs = useVaultDocs();
+  const { settings } = useSettings();
+  const vault = moduleOn(settings, 'vault');
   return useMemo(() => {
     const from = startOfDay(now), to = endOfDay(now);
     const out: NextItem[] = todayTasks(tasks.map((x) => ({ id: x.id, task: x.data })), now).map((r) => ({
@@ -62,14 +68,17 @@ function useNextUp(now: number): NextItem[] {
       const it = inv.itemById.get(a.itemId);
       if (it && a.kind !== 'unused') out.push({ key: `i${a.itemId}`, at: a.at, allDay: true, title: it.data.name, kind: 'item', id: a.itemId, overdue: daysUntil(a.at, now) < 0 });
     }
+    if (vault)
+      for (const d of dueDocs(docs.list, now))
+        out.push({ key: `v${d.id}`, at: d.data.expiresAt!, allDay: true, title: d.data.title, kind: 'vault', id: d.id, overdue: daysUntil(d.data.expiresAt!, now) < 0 });
     return out.sort((a, b) => Number(b.overdue) - Number(a.overdue) || startOfDay(a.at) - startOfDay(b.at) || Number(a.allDay) - Number(b.allDay) || a.at - b.at);
-  }, [tasks, events, gcal, subs, inv, now]);
+  }, [tasks, events, gcal, subs, inv, docs, vault, now]);
 }
 
 /** "1 d" overdue, a time, or nothing for all-day. */
 function dueText(t: TFunction, it: NextItem, now: number) {
   if (it.value) return it.value;
-  if (it.kind === 'item' || (it.kind === 'sub' && !it.overdue)) {
+  if (it.kind === 'item' || it.kind === 'vault' || (it.kind === 'sub' && !it.overdue)) {
     const d = daysUntil(it.at, now);
     return d === 0 ? t('common.today') : t('dur.d', { d: fmtNumber(Math.abs(d)) });
   }
@@ -86,6 +95,7 @@ function NextUp({ now }: { now: number }) {
   const navigate = useNavigate();
   const items = useNextUp(now);
   const inv = useInventory();
+  const docs = useVaultDocs();
   const complete = useCompleteTask();
   const rowBase = 'flex min-h-[60px] items-center gap-3.5 border-0 border-b border-solid border-ln text-ink no-underline last:border-b-0';
   return (
@@ -107,11 +117,12 @@ function NextUp({ now }: { now: number }) {
               <Link to={`/tasks/${it.id}`} className="flex min-h-[60px] min-w-0 flex-1 items-center gap-3.5 text-ink no-underline">{titleEl}{val}</Link>
             </div>
           );
-        if (it.kind === 'sub' || it.kind === 'item') {
+        if (it.kind === 'sub' || it.kind === 'item' || it.kind === 'vault') {
           const rec = it.kind === 'item' ? inv.itemById.get(it.id) : undefined;
-          const SI = rec ? itemIcon(rec.data, rec.data.categoryId ? inv.catById.get(rec.data.categoryId) : undefined) : Repeat1;
+          const doc = it.kind === 'vault' ? docs.list.find((d) => d.id === it.id) : undefined;
+          const SI = rec ? itemIcon(rec.data, rec.data.categoryId ? inv.catById.get(rec.data.categoryId) : undefined) : doc ? TYPE_ICON[doc.data.type] : Repeat1;
           return (
-            <Link key={it.key} to={it.kind === 'sub' ? `/money/subs/${it.id}` : `/home/items/${it.id}`} className={rowCls}>
+            <Link key={it.key} to={it.kind === 'sub' ? `/money/subs/${it.id}` : it.kind === 'vault' ? `/tools/vault/${it.id}` : `/home/items/${it.id}`} className={rowCls}>
               <span className="flex w-[26px] shrink-0 justify-center text-acc"><SI size={22} /></span>
               {titleEl}
               {val}

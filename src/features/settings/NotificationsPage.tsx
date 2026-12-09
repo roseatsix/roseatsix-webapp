@@ -99,7 +99,7 @@ export function NotificationsPage() {
           right={<Switch on={n.taskBefore !== null} label={t('nav.tasks')} onChange={(on) => setN({ taskBefore: on ? 30 : null })} />} />
         <Row icon={Repeat1} title={t('notify.subscriptions')} right={<Switch on={n.subs !== false} label={t('notify.subscriptions')} onChange={(on) => setN({ subs: on })} />} />
         <Row icon={PackageOpen} title={t('notify.inventory')} sub={t('home.remindDays')} right={<Switch on={n.inventory !== false} label={t('notify.inventory')} onChange={(on) => setN({ inventory: on })} />} />
-        <Row icon={FileLock} title={t('notify.vault')} className="later" right={<Switch on={false} disabled label={t('notify.vault')} onChange={() => {}} />} />
+        <Row icon={FileLock} title={t('notify.vault')} sub={t('vault.remindPerDoc')} right={<Switch on={n.vault !== false} label={t('notify.vault')} onChange={(on) => setN({ vault: on })} />} />
       </Group>
 
       <SectionTitle title={t('notify.delivery')} />

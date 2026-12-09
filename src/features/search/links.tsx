@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link as RouterLink } from 'react-router';
-import { Banknote, BookOpen, ChevronRight, CircleCheck, Link2, Package, Repeat, Users } from 'lucide-react';
+import { Link as RouterLink, useLocation } from 'react-router';
+import { Banknote, BookOpen, ChevronRight, CircleCheck, Link2, NotebookPen, Package, Repeat, Users } from 'lucide-react';
 import { useAllEntries, useCategories, useNow, useTasks } from '../../app/data';
 import { SectionTitle, Group, type Icon } from '../../components/ui';
 import type { Link } from '../../domain/types';
@@ -10,6 +10,9 @@ import { entryTitle } from '../journal/entryModel';
 import { useAllTransactions, useFinanceCategories, useSplits, useSubscriptions } from '../money/data';
 import { useInventory } from '../home/data';
 import { LinkPicker } from './LinkPicker';
+import { moduleOn, useSettings } from '../../app/settings';
+import { TYPE_ICON, useNotes, useVaultDocs } from '../vault/data';
+import { noteSnippet, noteTitle } from '../../domain/vault';
 
 export interface LinkInfo {
   link: Link;
@@ -31,6 +34,8 @@ export function useLinkInfo() {
   const splits = useSplits();
   const subs = useSubscriptions();
   const inv = useInventory();
+  const docs = useVaultDocs();
+  const notes = useNotes();
   return useMemo(() => {
     const short = (at: number) => fmtDate(at, { day: 'numeric', month: 'short' });
     return (l: Link): LinkInfo | null => {
@@ -58,9 +63,17 @@ export function useLinkInfo() {
         const x = inv.itemById.get(l.id)?.data;
         return x ? { link: l, icon: Package, title: x.name, sub: x.placeId ? inv.placeMap.get(x.placeId)?.name ?? '' : '', to: `/home/items/${l.id}` } : null;
       }
+      if (l.collection === 'vaultDocs') {
+        const x = docs.list.find((y) => y.id === l.id)?.data;
+        return x ? { link: l, icon: TYPE_ICON[x.type], title: x.title, sub: t('tools.vault'), to: `/tools/vault/${l.id}` } : null;
+      }
+      if (l.collection === 'notes') {
+        const x = notes.list.find((y) => y.id === l.id)?.data;
+        return x ? { link: l, icon: NotebookPen, title: noteTitle(x) || t('notes.untitled'), sub: noteSnippet(x) || t('notes.note'), to: `/tools/notes/${l.id}` } : null;
+      }
       return null;
     };
-  }, [t, now, entries, tasks, cats, txs, fcats, splits, subs, inv]);
+  }, [t, now, entries, tasks, cats, txs, fcats, splits, subs, inv, docs, notes]);
 }
 
 export function LinkRow({ info }: { info: LinkInfo }) {
@@ -79,19 +92,23 @@ export function LinkRow({ info }: { info: LinkInfo }) {
 
 const keyOf = (l: Link) => `${l.collection}/${l.id}`;
 
-/** Records (journal entries, expenses, items) whose own links point at this one. */
+/** Records (journal entries, expenses, items, vault documents, notes) whose own links point at this one. */
 export function useIncoming(collection: string, id: string): Link[] {
   const entries = useAllEntries();
   const txs = useAllTransactions();
   const inv = useInventory();
+  const docs = useVaultDocs();
+  const notes = useNotes();
   return useMemo(() => {
     const hit = (links: Link[] | undefined) => !!links?.some((l) => l.collection === collection && l.id === id);
     return [
       ...entries.filter((e) => hit(e.data.links)).sort((a, b) => b.data.timestamp - a.data.timestamp).map((e) => ({ collection: 'journalEntries', id: e.id })),
       ...txs.filter((x) => hit(x.data.links)).map((x) => ({ collection: 'transactions', id: x.id })),
-      ...inv.items.filter((x) => hit(x.data.links)).map((x) => ({ collection: 'items', id: x.id }))
+      ...inv.items.filter((x) => hit(x.data.links)).map((x) => ({ collection: 'items', id: x.id })),
+      ...docs.list.filter((x) => hit(x.data.links)).map((x) => ({ collection: 'vaultDocs', id: x.id })),
+      ...notes.list.filter((x) => hit(x.data.links)).map((x) => ({ collection: 'notes', id: x.id }))
     ];
-  }, [entries, txs, inv, collection, id]);
+  }, [entries, txs, inv, docs, notes, collection, id]);
 }
 
 /**
@@ -103,6 +120,10 @@ export function LinkedSection({ collection, id, own = [], onChange, skip = [] }:
   const info = useLinkInfo();
   const incoming = useIncoming(collection, id);
   const [picking, setPicking] = useState(false);
+  const { pathname, search } = useLocation();
+  const { settings } = useSettings();
+  // Any record can have notes: a new note starts linked to it, and Done comes back here.
+  const notes = onChange && collection !== 'notes' && moduleOn(settings, 'vault');
   const seen = new Set<string>();
   const rows = [...own, ...incoming]
     .filter((l) => !skip.includes(l.collection) && !seen.has(keyOf(l)) && !!seen.add(keyOf(l)))
@@ -114,6 +135,14 @@ export function LinkedSection({ collection, id, own = [], onChange, skip = [] }:
       <SectionTitle title={t('journal.linked')} />
       <Group>
         {rows.map((r) => <LinkRow key={r.to} info={r} />)}
+        {notes && (
+          <RouterLink to={`/tools/notes/new?link=${collection}/${id}&back=${encodeURIComponent(pathname + search)}`}
+            className="flex min-h-[60px] w-full items-center gap-3.5 border-0 border-b border-solid border-ln text-ink no-underline">
+            <span className="flex w-[26px] shrink-0 justify-center text-acc"><NotebookPen size={22} /></span>
+            <span className="flex-1 text-[16px] font-semibold">{t('notes.new')}</span>
+            <ChevronRight size={20} className="shrink-0 text-mut" />
+          </RouterLink>
+        )}
         {onChange && (
           <button type="button" onClick={() => setPicking(true)} className="flex min-h-[60px] w-full items-center gap-3.5 border-0 border-b border-solid border-ln bg-transparent p-0 text-left text-ink last:border-b-0">
             <span className="flex w-[26px] shrink-0 justify-center text-acc"><Link2 size={22} /></span>

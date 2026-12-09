@@ -11,7 +11,7 @@ service cloud.firestore {
 
     // Collections the app syncs. Add new ones here as build phases add them.
     function synced(c) {
-      return c in ['settings', 'testNotes', 'journalCategories', 'journalEntries', 'tasks', 'events', 'habits', 'reviews', 'deviceInfo', 'transactions', 'financeCategories', 'subscriptions', 'splits', 'people', 'items', 'batches', 'usageLogs', 'locations', 'inventoryCategories', 'shoppingList', 'workbenchItems', 'workbenchRuns'];
+      return c in ['settings', 'testNotes', 'journalCategories', 'journalEntries', 'tasks', 'events', 'habits', 'reviews', 'deviceInfo', 'transactions', 'financeCategories', 'subscriptions', 'splits', 'people', 'items', 'batches', 'usageLogs', 'locations', 'inventoryCategories', 'shoppingList', 'workbenchItems', 'workbenchRuns', 'vaultDocs', 'notes'];
     }
 
     function validPayload(p) {

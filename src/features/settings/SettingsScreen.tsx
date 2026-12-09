@@ -177,7 +177,7 @@ const MODULES: { id: ModuleId; icon: typeof BookOpen; key: string }[] = [
   { id: 'vault', icon: FileLock, key: 'settings.mod_vault' }
 ];
 
-/** ST03: modules on or off; an off module leaves the tabs, Today, quick capture and search. Vault is greyed until it's built. */
+/** ST03: modules on or off; an off module leaves the tabs, Today, quick capture and search. */
 export function ModulesPage() {
   const { t } = useTranslation();
   const { settings, update } = useSettings();

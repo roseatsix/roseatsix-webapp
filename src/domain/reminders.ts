@@ -68,6 +68,8 @@ export interface DesiredInput {
   subs?: { id: string; sub: Subscription }[];
   /** Inventory: batch expiry (30, 7 and 0 days before) and item replacement (7 and 0 days before). */
   inventory?: InventoryReminderInput;
+  /** Vault documents: a reminder `remind` days before each expiry. */
+  vault?: { id: string; title: string; expiresAt: number | null; remind: number[] }[];
   journal: JournalReminder | undefined;
   quiet?: QuietHours;
   digest?: { on: boolean; at: string };
@@ -82,6 +84,7 @@ export interface DesiredInput {
     digestBody: (c: DigestCounts) => string;
     subBody?: (sub: Subscription, kind: 'charge' | 'trial', at: number) => string;
     invBody?: (kind: 'expiry' | 'replace', days: number) => string;
+    vaultBody?: (days: number, expiresAt: number) => string;
   };
 }
 
@@ -95,6 +98,8 @@ export const INV_REMIND_AT = '09:00';
 const EXPIRY_BEFORE = [30, 7, 0];
 const REPLACE_BEFORE = [7, 0];
 export const invReminderId = (kind: 'expiry' | 'replace', id: string, days: number) => `i${kind === 'expiry' ? 'e' : 'r'}${days}-${id}`;
+export const vaultReminderId = (docId: string, days: number) => `v${days}-${docId}`;
+export const VAULT_REMIND_AT = '09:00';
 export const subReminderId = (subId: string, kind: 'charge' | 'trial') => `s${kind === 'trial' ? 't' : 'c'}-${subId}`;
 
 const DAY_MIN = 24 * 60;
@@ -138,7 +143,7 @@ export const habitReminderId = (habitId: string) => `h-${habitId}`;
 const DIGEST_DAYS = 7;
 
 /** Every reminder that should be scheduled now. Past one-off reminders are never (re)written. */
-export function desiredReminders({ tasks, habits = [], subs = [], inventory, journal, quiet, digest, tz, now, text }: DesiredInput): ReminderSpec[] {
+export function desiredReminders({ tasks, habits = [], subs = [], inventory, vault = [], journal, quiet, digest, tz, now, text }: DesiredInput): ReminderSpec[] {
   const out: ReminderSpec[] = [];
   for (const { id, task } of tasks) {
     if (task.doneAt !== null) continue;
@@ -189,6 +194,15 @@ export function desiredReminders({ tasks, habits = [], subs = [], inventory, jou
       if (item && b.qty > 0 && b.expiresAt !== null) plan('expiry', b.id, item, b.expiresAt, EXPIRY_BEFORE);
     }
     for (const item of items.values()) if (item.replaceDueAt !== null) plan('replace', item.id, item, item.replaceDueAt, REPLACE_BEFORE);
+  }
+  for (const d of vault) {
+    if (d.expiresAt === null) continue;
+    const w = wall(d.expiresAt, tz);
+    for (const days of new Set(d.remind)) {
+      const at = shiftOutOfQuiet(wallToUtc(w.year, w.month, w.day - days, toMin(VAULT_REMIND_AT), tz), quiet, tz);
+      if (at <= now) continue;
+      out.push({ id: vaultReminderId(d.id, days), fireAt: at, repeat: null, title: d.title, body: text.vaultBody?.(days, d.expiresAt) ?? '', url: `/tools/vault/${d.id}` });
+    }
   }
   if (digest?.on && !Number.isNaN(toMin(digest.at))) {
     const w = wall(now, tz);

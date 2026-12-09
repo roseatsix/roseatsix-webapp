@@ -6,8 +6,10 @@ import type { Icon } from '../../components/ui';
 import { holidaysIn } from '../../domain/calendar';
 import { dayKey } from '../../domain/dates';
 import { entryTitle } from './entryModel';
+import { moduleOn, useSettings } from '../../app/settings';
+import { TYPE_ICON, useVaultDocs } from '../vault/data';
 
-export type CalLayer = 'journal' | 'tasks' | 'own' | 'google' | 'holidays';
+export type CalLayer = 'journal' | 'tasks' | 'own' | 'google' | 'holidays' | 'vault';
 
 export const GCAL_COLOUR = '#9AA0A6';
 
@@ -35,6 +37,9 @@ export function useCalendarItems(from: number, to: number, opts: { journal?: boo
   const tasks = useTasks();
   const events = useEvents();
   const gcal = useGoogleEvents();
+  const docs = useVaultDocs();
+  const { settings } = useSettings();
+  const vault = moduleOn(settings, 'vault');
   return useMemo(() => {
     const lang = i18n.language === 'id' ? 'id' : 'en';
     const colourOf = (id: string | null, fb: string) => (id && cats.byId.get(id)?.data.colour) || fb;
@@ -57,6 +62,10 @@ export function useCalendarItems(from: number, to: number, opts: { journal?: boo
     for (const g of gcal)
       if (inRange(g.startAt))
         out.push({ key: `g${g.id}`, layer: 'google', day: dayKey(g.startAt), at: g.startAt, allDay: g.allDay, title: g.title, sub: t('cal.google'), colour: GCAL_COLOUR, icon: CalendarCheck, eventId: g.id });
+    if (vault)
+      for (const d of docs.list)
+        if (d.data.expiresAt !== null && inRange(d.data.expiresAt))
+          out.push({ key: `v${d.id}`, layer: 'vault', day: dayKey(d.data.expiresAt), at: d.data.expiresAt, allDay: true, title: d.data.title, sub: t('cal.vaultExpires'), colour: 'var(--acc)', icon: TYPE_ICON[d.data.type], to: `/tools/vault/${d.id}` });
     for (let y = new Date(from).getFullYear(); y <= new Date(to).getFullYear(); y++)
       for (const [k, list] of holidaysIn(y)) {
         const at = new Date(`${k}T00:00`).getTime();
@@ -65,5 +74,5 @@ export function useCalendarItems(from: number, to: number, opts: { journal?: boo
     const byDay = new Map<string, CalItem[]>();
     for (const it of out.sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.at - b.at)) byDay.set(it.day, [...(byDay.get(it.day) ?? []), it]);
     return byDay;
-  }, [from, to, opts.journal, entries, tasks, events, gcal, cats, t, i18n.language]);
+  }, [from, to, opts.journal, entries, tasks, events, gcal, docs, vault, cats, t, i18n.language]);
 }

@@ -45,7 +45,7 @@ export default defineConfig({
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
-      injectManifest: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], globIgnores: ['ocr/**'] },
+      injectManifest: { globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2}'], globIgnores: ['ocr/**'], maximumFileSizeToCacheInBytes: 4 * 1024 * 1024 },
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Poppy the Cat',

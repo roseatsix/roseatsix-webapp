@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { Banknote, BookOpen, CalendarDays, CalendarRange, CircleCheck, Package, Repeat, RotateCcw, Search, SearchX, Tag, Users, Wallet, X } from 'lucide-react';
+import { Banknote, BookOpen, CalendarDays, CalendarRange, CircleCheck, FileLock, NotebookPen, Package, Repeat, RotateCcw, Search, SearchX, Tag, Users, Wallet, X } from 'lucide-react';
 import { useAllEntries, useCategories, useEntry, useEvents, useNow, useTasks } from '../../app/data';
 import { SubPage } from '../../app/layout';
 import { useReady } from '../../app/session';
@@ -16,6 +16,8 @@ import { allTags } from '../../domain/tags';
 import { fmtDate, fmtDay, fmtMoney, fmtTime } from '../../i18n/format';
 import { useAllTransactions, useFinanceCategories, useSplits, useSubscriptions } from '../money/data';
 import { useInventory } from '../home/data';
+import { useNotes, useVaultDocs } from '../vault/data';
+import { noteSnippet, noteTitle } from '../../domain/vault';
 import { useIsDesktop } from '../../screens/useIsDesktop';
 import { useCapture } from '../capture/CaptureProvider';
 import { OptionRow } from '../capture/TaskSheet';
@@ -23,10 +25,10 @@ import { EntryBody } from '../journal/EntryPages';
 import { entryTitle } from '../journal/entryModel';
 import { TaskBody } from '../tasks/TaskDetail';
 
-type Mod = 'all' | 'journal' | 'tasks' | 'money' | 'home';
-const CHIPS: (Mod | 'vault' | 'notes')[] = ['all', 'journal', 'tasks', 'money', 'home', 'vault', 'notes'];
-const MODS: Mod[] = ['journal', 'tasks', 'money', 'home'];
-/** Settings module behind each chip (vault and notes aren't built yet). */
+type Mod = 'all' | 'journal' | 'tasks' | 'money' | 'home' | 'vault' | 'notes';
+const CHIPS: Mod[] = ['all', 'journal', 'tasks', 'money', 'home', 'vault', 'notes'];
+const MODS: Mod[] = ['journal', 'tasks', 'money', 'home', 'vault', 'notes'];
+/** Settings module behind each chip. */
 const CHIP_MODULE: Record<string, ModuleId> = { journal: 'journal', tasks: 'journal', money: 'money', home: 'home', vault: 'vault', notes: 'vault' };
 type Range = 'any' | 'today' | 'week' | 'month' | 'year';
 const RECENT = 'recentSearches';
@@ -52,8 +54,11 @@ function useIndex() {
   const splits = useSplits();
   const subs = useSubscriptions();
   const inv = useInventory();
+  const vaultDocs = useVaultDocs();
+  const notes = useNotes();
   const { settings } = useSettings();
   return useMemo(() => {
+    const vault = moduleOn(settings, 'vault');
     const money = moduleOn(settings, 'money');
     const home = moduleOn(settings, 'home');
     const journal = moduleOn(settings, 'journal');
@@ -76,12 +81,14 @@ function useIndex() {
       ...(home ? inv.items : []).map((x) => ({
         key: `items/${x.id}`, module: 'home' as const, title: x.data.name,
         text: [x.data.note, x.data.placeId ? inv.placeMap.get(x.data.placeId)?.name : '', x.data.categoryId ? inv.catById.get(x.data.categoryId)?.name : ''].filter(Boolean).join(' '), tags: x.data.tags, date: null
-      }))
+      })),
+      ...(vault ? vaultDocs.list : []).map((x) => ({ key: `vaultDocs/${x.id}`, module: 'vault' as const, title: x.data.title, text: [x.data.number, ...x.data.files.map((f) => f.name)].join(' '), tags: x.data.tags, date: x.data.expiresAt })),
+      ...(vault ? notes.list : []).map((x) => ({ key: `notes/${x.id}`, module: 'notes' as const, title: noteTitle(x.data), text: x.data.body, tags: x.data.tags, date: x.editedAt }))
     ];
     const idx = new SearchIndex();
     idx.replaceAll(docs);
     return { idx, tags: allTags(docs.map((d) => ({ tags: d.tags }))) };
-  }, [entries, tasks, events, cats, txs, fcats, splits, subs, inv, settings]);
+  }, [entries, tasks, events, cats, txs, fcats, splits, subs, inv, vaultDocs, notes, settings]);
 }
 
 const MOD_OF: Record<SearchModule, { icon: Icon; title: string }> = {
@@ -90,7 +97,9 @@ const MOD_OF: Record<SearchModule, { icon: Icon; title: string }> = {
   events: { icon: CalendarDays, title: 'cal.event' },
   categories: { icon: Tag, title: 'journal.categories' },
   money: { icon: Wallet, title: 'nav.money' },
-  home: { icon: Package, title: 'nav.home' }
+  home: { icon: Package, title: 'nav.home' },
+  vault: { icon: FileLock, title: 'tools.vault' },
+  notes: { icon: NotebookPen, title: 'tools.notes' }
 };
 const COL_ICON: Record<string, Icon> = { transactions: Banknote, splits: Users, subscriptions: Repeat };
 
@@ -111,6 +120,8 @@ export function SearchPage() {
   const subs = useSubscriptions();
   const splits = useSplits();
   const inv = useInventory();
+  const vaultDocs = useVaultDocs();
+  const notes = useNotes();
   const q = params.get('q') ?? '';
   const mod = ((MODS as string[]).includes(params.get('in') ?? '') ? params.get('in') : 'all') as Mod;
   const tag = params.get('tag') ?? '';
@@ -169,6 +180,14 @@ export function SearchPage() {
       const x = inv.itemById.get(id)?.data;
       return x?.placeId ? inv.placeMap.get(x.placeId)?.name ?? '' : '';
     }
+    if (col === 'vaultDocs') {
+      const x = vaultDocs.list.find((y) => y.id === id)?.data;
+      return x ? [t(`vault.t_${x.type}`), x.expiresAt !== null && t('vault.expiresOn', { date: fmtDate(x.expiresAt, { day: 'numeric', month: 'short', year: 'numeric' }) })].filter(Boolean).join(' · ') : '';
+    }
+    if (col === 'notes') {
+      const x = notes.list.find((y) => y.id === id)?.data;
+      return x ? noteSnippet(x) : '';
+    }
     return d.date !== null ? fmtDate(d.date, { day: 'numeric', month: 'short' }) : '';
   };
   const colourOf = (d: SearchDoc) => {
@@ -190,6 +209,8 @@ export function SearchPage() {
     else if (col === 'splits') navigate(`/money/splits/${id}`);
     else if (col === 'subscriptions') navigate(`/money/subs/${id}`);
     else if (col === 'items') navigate(`/home/items/${id}`);
+    else if (col === 'vaultDocs') navigate(`/tools/vault/${id}`);
+    else if (col === 'notes') navigate(`/tools/notes/${id}`);
     else capture.open({ kind: 'event', editId: id });
   };
 
@@ -203,8 +224,8 @@ export function SearchPage() {
   );
   const chips = (
     <ChipRow>
-      {CHIPS.filter((c) => c === 'all' || c === 'vault' || c === 'notes' || moduleOn(settings, CHIP_MODULE[c])).map((c) => (
-        <Chip key={c} small on={mod === c} disabled={c === 'vault' || c === 'notes'} onClick={() => setP('in', c === 'all' ? null : c)}>{t(`search.m_${c}`)}</Chip>
+      {CHIPS.filter((c) => c === 'all' || moduleOn(settings, CHIP_MODULE[c])).map((c) => (
+        <Chip key={c} small on={mod === c} onClick={() => setP('in', c === 'all' ? null : c)}>{t(`search.m_${c}`)}</Chip>
       ))}
     </ChipRow>
   );
