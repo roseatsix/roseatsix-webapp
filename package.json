@@ -13,6 +13,7 @@
     "test:emu": "firebase emulators:exec --only auth,firestore --project demo-roseatsix \"vitest run --config vitest.emu.config.ts\"",
     "typecheck": "tsc -b --noEmit",
     "build:apk": "node scripts/build-apk.mjs",
+    "release:apk": "node scripts/release-apk.mjs",
     "android:res": "node --experimental-strip-types scripts/build-android-res.ts"
   },
   "dependencies": {

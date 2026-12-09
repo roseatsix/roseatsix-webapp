@@ -6,7 +6,7 @@ import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { CapacitorShareTarget, type SharedFile } from '@capgo/capacitor-share-target';
 import { handFiles, toToolFile } from '../features/toolkit/files';
-import { newerVersion, UPDATE_INFO_URL, type ApkInfo } from './update';
+import { apkFromRelease, newerVersion, RELEASES_API, type ApkInfo } from './update';
 
 /** poppy://open/<path> (launcher shortcuts) to an app route. */
 export function routeOf(url: string): string | null {
@@ -77,15 +77,18 @@ export function NativeBridge() {
   return <ApkUpdateBanner />;
 }
 
-/** Checks the site for a newer APK on open and every 6 hours; the banner downloads it. */
+/** Checks GitHub for a newer APK release on open and every 6 hours; the banner downloads it. */
 function ApkUpdateBanner() {
   const { t } = useTranslation();
   const [info, setInfo] = useState<ApkInfo | null>(null);
   useEffect(() => {
     const check = () =>
-      void fetch(UPDATE_INFO_URL, { cache: 'no-store' })
-        .then((r) => (r.ok ? (r.json() as Promise<ApkInfo>) : null))
-        .then((i) => setInfo(i && newerVersion(i.version, __APP_VERSION__) ? i : null))
+      void fetch(RELEASES_API, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((r) => {
+          const i = r ? apkFromRelease(r) : null;
+          setInfo(i && newerVersion(i.version, __APP_VERSION__) ? i : null);
+        })
         .catch(() => undefined);
     check();
     const id = setInterval(check, 6 * 3_600_000);
@@ -95,7 +98,7 @@ function ApkUpdateBanner() {
   return (
     <div role="status" className="anim-fade fixed inset-x-3 top-[calc(env(safe-area-inset-top)+10px)] z-50 mx-auto flex max-w-[440px] items-center gap-3 rounded-[20px] bg-ink py-2 pr-2 pl-5 text-[15px] font-bold text-bg">
       <span className="flex-1">{t('update.available')}</span>
-      <a href={new URL(info.apk, UPDATE_INFO_URL).href} target="_blank" rel="noreferrer"
+      <a href={info.apk} target="_blank" rel="noreferrer"
         className="flex h-11 items-center rounded-[14px] px-4 font-extrabold text-bg underline">{t('update.download')}</a>
     </div>
   );

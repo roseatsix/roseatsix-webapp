@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-import { cpSync, existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import type { Plugin } from 'vite';
 import pkg from './package.json' with { type: 'json' };
 
@@ -33,27 +33,12 @@ export function ocrFiles(): Plugin {
   };
 }
 
-/**
- * The newest APK (releases/android, from npm run build:apk) goes out with every web deploy, so the
- * APK's update check keeps finding it. Not copied while building the APK itself (POPPY_APK=1).
- */
-function apkRelease(): Plugin {
-  return {
-    name: 'apk-release',
-    apply: 'build',
-    closeBundle() {
-      if (process.env.POPPY_APK !== '1' && existsSync('releases/android')) cpSync('releases/android', 'dist/android', { recursive: true });
-    }
-  };
-}
-
 export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   plugins: [
     react(),
     tailwindcss(),
     ocrFiles(),
-    apkRelease(),
     VitePWA({
       registerType: 'prompt',
       // Own service worker (src/sw.ts): Workbox precache plus reminder push notifications.
