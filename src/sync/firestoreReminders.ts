@@ -1,4 +1,4 @@
-import { collection, deleteDoc, doc, getCountFromServer, getDocs, serverTimestamp, setDoc, type Firestore } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getCountFromServer, getDoc, getDocs, serverTimestamp, setDoc, type Firestore } from 'firebase/firestore';
 import type { RemoteReminder, ReminderStore } from '../features/reminders/reconcile';
 
 /** users/{uid}/reminders on Firestore. Only fireAt, repeat, payload and the server time are written. */
@@ -41,6 +41,12 @@ export async function pushCounts(fs: Firestore, uid: string) {
 /** Register (or refresh) this device's FCM token; delete it to stop pushes here. */
 export async function saveDeviceToken(fs: Firestore, uid: string, deviceId: string, token: string) {
   await setDoc(doc(fs, 'users', uid, 'devices', deviceId), { token, updatedAt: serverTimestamp() });
+}
+
+/** The token stored for this device, or null when there is none (the reminder worker deletes dead ones). */
+export async function readDeviceToken(fs: Firestore, uid: string, deviceId: string): Promise<string | null> {
+  const snap = await getDoc(doc(fs, 'users', uid, 'devices', deviceId));
+  return snap.exists() ? ((snap.data().token as string | undefined) ?? null) : null;
 }
 
 export async function deleteDeviceToken(fs: Firestore, uid: string, deviceId: string) {

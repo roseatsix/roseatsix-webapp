@@ -90,14 +90,24 @@ export function ReminderSync() {
       clearTimeout(timer);
       timer = setTimeout(() => void run(), 1500);
     };
+    // Push token check: after the first sync, and when the app comes back (at most hourly).
+    let pushAt = 0;
+    const checkPush = () => {
+      if (!navigator.onLine || Date.now() - pushAt < 3_600_000) return;
+      pushAt = Date.now();
+      void refreshPush(db, firestore, uid).catch(() => { pushAt = 0; });
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') checkPush(); };
     let synced = engine.getStatus().lastSyncAt !== null;
+    if (synced) checkPush();
     const offSync = engine.subscribe((s) => {
       if (!synced && s.lastSyncAt !== null) {
         synced = true;
         soon();
-        void refreshPush(db, firestore, uid).catch(() => undefined);
+        checkPush();
       }
     });
+    document.addEventListener('visibilitychange', onVisible);
     const offChange = repo.onChange(soon);
     window.addEventListener('online', soon);
     window.addEventListener(REMINDERS_CHANGED, soon);
@@ -106,6 +116,7 @@ export function ReminderSync() {
       clearTimeout(timer);
       offSync();
       offChange();
+      document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('online', soon);
       window.removeEventListener(REMINDERS_CHANGED, soon);
     };

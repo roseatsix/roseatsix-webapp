@@ -1,6 +1,6 @@
 import type { Firestore } from 'firebase/firestore';
 import type { RoseDB } from '../db/dexie';
-import { deleteDeviceToken, saveDeviceToken } from '../sync/firestoreReminders';
+import { deleteDeviceToken, readDeviceToken, saveDeviceToken } from '../sync/firestoreReminders';
 import { isNative } from '../native/platform';
 
 export type PushState = 'on' | 'off' | 'denied' | 'unsupported' | 'needsInstall' | 'notConfigured';
@@ -73,12 +73,23 @@ export async function disablePush(db: RoseDB, fs: Firestore, uid: string): Promi
   return 'off';
 }
 
-/** On app open: tokens rotate, so re-register if it changed (no write when unchanged). */
+/**
+ * On app open and resume: make sure the server has a live token for this device. Tokens rotate,
+ * and the reminder worker deletes a device's token once FCM reports it dead (after a service
+ * worker update, or when iOS drops the push subscription). Firebase can keep handing back that
+ * dead token, so when the server copy is gone, get a fresh one before saving.
+ */
 export async function refreshPush(db: RoseDB, fs: Firestore, uid: string) {
   if (isNative) return;
   if ((await pushState(db)) !== 'on') return;
-  const token = await currentToken();
-  if ((await db.device.get('pushToken'))?.v === token) return;
-  await saveDeviceToken(fs, uid, await deviceId(db), token);
+  const id = await deviceId(db);
+  const onServer = await readDeviceToken(fs, uid, id);
+  let token = await currentToken();
+  if (!onServer && token === (await db.device.get('pushToken'))?.v) {
+    const [{ getMessaging, deleteToken }, { app }] = await Promise.all([import('firebase/messaging'), import('../firebase/init')]);
+    await deleteToken(getMessaging(app)).catch(() => undefined);
+    token = await currentToken();
+  }
+  if (onServer !== token) await saveDeviceToken(fs, uid, id, token);
   await db.device.put({ k: 'pushToken', v: token });
 }

@@ -20,6 +20,45 @@
         document.documentElement.dataset.theme = th;
       } catch (e) {}
     </script>
+    <script>
+      // Start-up watchdog: if nothing is on screen after 12 s (a script that failed to load, or local
+      // storage that never answers), reload once; if it's still blank, show a Reload button that
+      // drops the service worker and cached files (src/app/recover.ts freshReload) and reloads.
+      setTimeout(function () {
+        var root = document.getElementById('root');
+        if (!root || root.querySelector('svg, button, input, img') || root.innerText.trim()) return;
+        var key = 'poppy.reloadedAt';
+        try {
+          if (Date.now() - Number(sessionStorage.getItem(key) || 0) > 60000) {
+            sessionStorage.setItem(key, String(Date.now()));
+            location.reload();
+            return;
+          }
+        } catch (e) {}
+        var ui = {};
+        try { ui = JSON.parse(localStorage.getItem('roseatsix.ui') || '{}'); } catch (e) {}
+        var lang = ui.locale && ui.locale !== 'auto' ? ui.locale : navigator.language;
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = /^id/i.test(lang) ? 'Muat ulang' : 'Reload';
+        b.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);height:56px;padding:0 28px;border:0;border-radius:999px;font:700 17px system-ui,sans-serif;background:var(--acc,#C9566B);color:var(--onacc,#fff)';
+        b.onclick = function () {
+          var done = function () { location.reload(); };
+          if (!navigator.onLine) return done();
+          var regs = navigator.serviceWorker ? navigator.serviceWorker.getRegistrations() : Promise.resolve([]);
+          regs
+            .then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); })
+            .then(function () { return window.caches ? caches.keys() : []; })
+            .then(function (ks) { return Promise.all(ks.filter(function (k) { return k.indexOf('workbox-precache') === 0; }).map(function (k) { return caches.delete(k); })); })
+            .then(done, done);
+        };
+        document.body.appendChild(b);
+        // The app turned up after all: take the button away.
+        new MutationObserver(function (_, mo) {
+          if (root.querySelector('svg, button, input, img') || root.innerText.trim()) { b.remove(); mo.disconnect(); }
+        }).observe(root, { childList: true, subtree: true });
+      }, 12000);
+    </script>
   </head>
   <body>
     <div id="root"></div>
