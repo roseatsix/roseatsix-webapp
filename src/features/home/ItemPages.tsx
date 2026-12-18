@@ -482,7 +482,7 @@ export function ItemForm() {
 
   const box = 'flex min-h-16 items-center gap-3 rounded-[22px] bg-(--in) px-[18px] py-2.5';
   return (
-    <SubPage title={t(id ? 'home.editItem' : 'home.newItem')} back={id ? `/home/items/${id}` : '/home'}
+    <SubPage narrow title={t(id ? 'home.editItem' : 'home.newItem')} back={id ? `/home/items/${id}` : '/home'}
       footer={<Button size="lg" full icon={Check} disabled={!ok || busy} onClick={() => void save()}>{t('common.save')}</Button>}>
       <div className="max-w-[640px]">
         <div className="flex items-center gap-2.5">

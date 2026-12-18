@@ -22,7 +22,8 @@ import { Bar, BigNumber } from '../features/money/parts';
 import { useCapture } from '../features/capture/CaptureProvider';
 import { DaySummary } from '../features/journal/Timeline';
 import { useCompleteTask } from '../features/tasks/taskParts';
-import { useIsDesktop } from './useIsDesktop';
+import { useIsDesktop, useMedia } from './useIsDesktop';
+import { Masonry } from '../components/Masonry';
 import { TYPE_ICON, useVaultDocs } from '../features/vault/data';
 import { dueDocs } from '../domain/vault';
 import { catPose } from '../domain/cat';
@@ -266,7 +267,7 @@ function useTaskCounts(now: number) {
 }
 
 /** Glance strip under the title: tasks open today, habits done, time logged. Each tile opens its page. */
-function Glance({ now }: { now: number }) {
+function Glance({ now, gap }: { now: number; gap?: number }) {
   const { t } = useTranslation();
   const { settings } = useSettings();
   const tasks = useTaskCounts(now);
@@ -279,7 +280,7 @@ function Glance({ now }: { now: number }) {
   if (habits.length) tiles.push({ key: 'habits', label: t('habits.title'), value: `${fmtNumber(habitsDone)}/${fmtNumber(habits.length)}`, to: '/habits' });
   if (moduleOn(settings, 'journal')) tiles.push({ key: 'logged', label: t('today.glanceLogged'), value: fmtDur(t, log.loggedMinutes), to: '/journal' });
   return (
-    <div className={`grid gap-2.5 ${tiles.length === 3 ? 'grid-cols-3' : tiles.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+    <div className={`grid gap-2.5 ${tiles.length === 3 ? 'grid-cols-3' : tiles.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`} style={gap ? { gap } : undefined}>
       {tiles.map((x, i) => (
         <Link key={x.key} to={x.to} className={`${tone(i)} flex min-h-[96px] min-w-0 flex-col justify-between rounded-[26px] bg-(--in) p-4 text-ink no-underline`}>
           <span className="truncate text-[13px] font-bold text-mut">{x.label}</span>
@@ -295,6 +296,7 @@ export function Today() {
   const { t } = useTranslation();
   const now = useNow();
   const wide = useIsDesktop();
+  const three = useMedia('(min-width: 1440px)');
   const { settings } = useSettings();
   const counts = useTaskCounts(now);
   const cards = todayCardsOf(settings).filter((c) => c.on && (!CARD_MODULE[c.id] || moduleOn(settings, CARD_MODULE[c.id]!)));
@@ -304,17 +306,14 @@ export function Today() {
   const cat = catPose(now, counts.open, counts.doneToday);
 
   if (wide) {
-    const [first, ...rest] = cards;
+    // Three equal columns on wide screens (the glance tiles line up with them), two below 1440 px;
+    // each card goes to the shortest column so the cards spread evenly.
+    const cols = Math.min(three ? 3 : 2, Math.max(cards.length, 1));
     return (
       <TabPage title={t('nav.today')} subtitle={subtitle} cat={cat}>
         <div className="flex flex-col gap-6 px-3">
-          <Glance now={now} />
-          <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start gap-6">
-            {first && <Card>{render(first.id)}</Card>}
-            <div className="flex flex-col gap-6">
-              {rest.map((c) => <Card key={c.id}>{render(c.id)}</Card>)}
-            </div>
-          </div>
+          <Glance now={now} gap={24} />
+          <Masonry cols={cols} gap={24} items={cards.map((c) => ({ key: c.id, node: <Card>{render(c.id)}</Card> }))} />
         </div>
       </TabPage>
     );

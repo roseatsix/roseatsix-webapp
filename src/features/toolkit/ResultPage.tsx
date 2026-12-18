@@ -20,7 +20,7 @@ export function ToolResult() {
   const vault = moduleOn(settings, 'vault');
   if (!r)
     return (
-      <SubPage title={t('tk.done')} back="/tools">
+      <SubPage narrow title={t('tk.done')} back="/tools">
         <Link to="/tools" className="flex min-h-16 items-center gap-2 text-[16px] font-bold text-acc no-underline">{t('nav.tools')}<ChevronRight size={20} /></Link>
       </SubPage>
     );
@@ -32,7 +32,7 @@ export function ToolResult() {
     navigate(`/tools/t/${tool}`);
   };
   return (
-    <SubPage title={t('tk.done')} back="/tools" footer={<Button size="lg" full icon={Check} onClick={done}>{t('tk.done')}</Button>}>
+    <SubPage narrow title={t('tk.done')} back="/tools" footer={<Button size="lg" full icon={Check} onClick={done}>{t('tk.done')}</Button>}>
       <div className="flex flex-col items-center pt-5 pb-1.5 text-center">
         <span className="flex size-[76px] items-center justify-center rounded-full bg-ok text-white"><Check size={38} /></span>
         <div className="mt-4 text-[24px] font-extrabold break-all">{f.name}</div>

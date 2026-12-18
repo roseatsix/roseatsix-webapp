@@ -157,7 +157,7 @@ export function TabPage({ title, subtitle, children, actions, noDefaults, later,
           <div className="h-[542px]" />
           <div className="wide-sheet relative min-h-[calc(100dvh-76px)] rounded-t-[calc(44px*(1-var(--p)))] bg-bg pt-9 pr-9 pb-16 pl-6">
             <SyncBanner />
-            <div className={later ? 'later' : ''}>{children}</div>
+            <div className={`mx-auto max-w-[1240px] ${later ? 'later' : ''}`}>{children}</div>
           </div>
         </div>
         <div className="pointer-events-none fixed top-[calc(20px-var(--p)*20px)] right-[calc(24px-var(--p)*24px)] left-[calc(272px-var(--p)*24px)] z-30 flex h-[calc(112px-var(--p)*36px)] items-center gap-4 rounded-t-[calc(44px-var(--p)*44px)] pr-9 pl-3 [&_a]:pointer-events-auto [&_button]:pointer-events-auto">
@@ -223,6 +223,8 @@ interface SubPageProps {
   footer?: ReactNode;
   /** Desktop: content under the bar (e.g. a segmented switch). */
   barExtra?: ReactNode;
+  /** Desktop: a single column of rows or a form, kept to 760 px instead of the whole sheet. */
+  narrow?: boolean;
 }
 
 export function useBack(back?: string) {
@@ -235,7 +237,7 @@ export function useBack(back?: string) {
 }
 
 /** Phone: gradient sky, 64 px bar with back + 22 px title, sheet from the top. Desktop: split-view frame. */
-export function SubPage({ title, back, onBack, actions, children, footer, barExtra }: SubPageProps) {
+export function SubPage({ title, back, onBack, actions, children, footer, barExtra, narrow }: SubPageProps) {
   const { t } = useTranslation();
   const wide = useIsDesktop();
   const historyBack = useBack(back);
@@ -256,7 +258,7 @@ export function SubPage({ title, back, onBack, actions, children, footer, barExt
         </div>
         <div className="relative z-[1] pt-16 pl-[248px]">
           <div className="wide-sheet min-h-[calc(100dvh-64px)] bg-bg pt-[34px] pr-9 pb-10 pl-[60px]">
-            {children}
+            <div className={narrow ? 'max-w-[760px]' : 'max-w-[1240px]'}>{children}</div>
             {footer && <div className="mt-6 flex max-w-[520px] gap-2.5">{footer}</div>}
           </div>
         </div>

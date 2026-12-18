@@ -48,7 +48,7 @@ export function CategoriesScreen() {
     </div>
   );
   return (
-    <SubPage title={t('journal.categories')} back="/settings"
+    <SubPage narrow title={t('journal.categories')} back="/settings"
       footer={<Button variant="soft" size="lg" full icon={Plus} to="/journal/categories/new">{t('category.new')}</Button>}>
       <Group className="[&>div>div:last-child>div]:border-b-0">
         <ReorderList items={cats.active} keyOf={(c) => c.id} onChange={reorder}>{(c, grip) => row(c, grip)}</ReorderList>
@@ -88,7 +88,7 @@ export function CategoryEdit() {
     }
   }, [c, cats, id, isNew]);
 
-  if (!c) return <SubPage title={t('journal.categories')} back="/journal/categories">{null}</SubPage>;
+  if (!c) return <SubPage narrow title={t('journal.categories')} back="/journal/categories">{null}</SubPage>;
   const set = (p: Partial<Draft>) => setC({ ...c, ...p });
 
   const save = async () => {
@@ -103,7 +103,7 @@ export function CategoryEdit() {
   };
 
   return (
-    <SubPage title={isNew ? t('category.new') : c.name || t('journal.categories')} back="/journal/categories"
+    <SubPage narrow title={isNew ? t('category.new') : c.name || t('journal.categories')} back="/journal/categories"
       actions={!isNew && <IconButton icon={c.archived ? ArchiveRestore : Archive} label={t(c.archived ? 'category.restore' : 'category.archive')} onClick={() => setConfirm(true)} />}
       footer={<Button size="lg" full icon={Check} disabled={!c.name.trim()} onClick={() => void save()}>{t('common.save')}</Button>}>
       <FieldCard label={t('category.name')}>

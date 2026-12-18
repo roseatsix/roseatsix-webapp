@@ -46,13 +46,15 @@ function HabitRow({ r, now, active }: { r: Rec; now: number; active?: boolean })
 }
 
 /** HB03 (and HBD1 on desktop with the selected habit beside the list). */
-export function HabitsScreen({ selectedId }: { selectedId?: string } = {}) {
+export function HabitsScreen({ selectedId: picked }: { selectedId?: string } = {}) {
   const { t } = useTranslation();
   const now = useNow();
   const wide = useIsDesktop();
   const all = useAllHabits();
   const active = all.filter((h) => !h.data.archived);
   const archived = all.filter((h) => h.data.archived);
+  // Desktop: with nothing picked, the detail pane shows the first habit.
+  const selectedId = picked ?? (wide ? active[0]?.id : undefined);
   const list = (
     <>
       <SectionTitle first title={t('common.today')} />
@@ -83,13 +85,11 @@ export function HabitsScreen({ selectedId }: { selectedId?: string } = {}) {
             {list}
             <div className="mt-6 max-w-[320px]">{newBtn}</div>
           </div>
-          <div className="sticky top-24">
-            {selectedId ? (
+          {selectedId && (
+            <div className="sticky top-24">
               <div className="rounded-[30px] bg-card p-7 [--in:var(--bg)] [--sf:var(--card)]"><HabitBody id={selectedId} card /></div>
-            ) : (
-              <div className="min-h-[200px] rounded-[30px] bg-card" aria-hidden="true" />
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </SubPage>
     );
@@ -225,7 +225,7 @@ export function HabitEdit() {
       if (r) setH({ ...r.data, repeat: r.data.repeat ?? 'daily' });
     }
   }, [h, id, all]);
-  if (!h) return <SubPage title={t('habits.title')} back="/habits">{null}</SubPage>;
+  if (!h) return <SubPage narrow title={t('habits.title')} back="/habits">{null}</SubPage>;
   const set = (p: Partial<Habit>) => setH({ ...h, ...p });
   const days = habitDays(h);
   const ws = settings.weekStart ?? 1;
@@ -243,7 +243,7 @@ export function HabitEdit() {
   };
 
   return (
-    <SubPage title={id ? h.name || t('habits.title') : t('habits.new')} back={id ? `/habits/${id}` : '/habits'}
+    <SubPage narrow title={id ? h.name || t('habits.title') : t('habits.new')} back={id ? `/habits/${id}` : '/habits'}
       actions={id && <IconButton icon={h.archived ? ArchiveRestore : Archive} label={t(h.archived ? 'category.restore' : 'category.archive')} onClick={() => setConfirm(true)} />}
       footer={<Button size="lg" full icon={Check} disabled={!h.name.trim()} onClick={() => void save()}>{t('common.save')}</Button>}>
       <FieldCard label={t('habits.name')}>

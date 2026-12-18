@@ -107,7 +107,7 @@ export function AttentionPage() {
   const inv = useInventory();
   const list = needsAttention(inv.ix, now);
   return (
-    <SubPage title={t('home.needsAttention')} back="/home">
+    <SubPage narrow title={t('home.needsAttention')} back="/home">
       <div className="flex max-w-[640px] flex-col gap-3">
         {inv.loaded && list.length === 0 && <Empty icon={Check} title={t('home.nothingNeedsAttention')} />}
         {list.map((a) => <AttentionCard key={a.itemId} a={a} inv={inv} now={now} />)}
@@ -253,7 +253,7 @@ export function ShoppingPage() {
     return place ? inv.placeMap.get(place)?.name : undefined;
   };
   return (
-    <SubPage title={t('home.shopping')} back="/home" footer={<Button size="lg" full icon={Receipt} to="/money/scan">{t('home.scanReceipt')}</Button>}>
+    <SubPage narrow title={t('home.shopping')} back="/home" footer={<Button size="lg" full icon={Receipt} to="/money/scan">{t('home.scanReceipt')}</Button>}>
       <div className="max-w-[640px]">
         <form onSubmit={(e) => { e.preventDefault(); void add(); }} className="flex min-h-16 items-center gap-3 rounded-[22px] bg-(--in) px-[18px] py-2.5">
           <Plus size={22} className="shrink-0 text-mut" />

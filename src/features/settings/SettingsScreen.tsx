@@ -127,7 +127,7 @@ export function TodayCardsPage() {
   const cards = todayCardsOf(settings);
   const save = (next: { id: TodayCardId; on: boolean }[]) => void update({ todayCards: next });
   return (
-    <SubPage title={t('settings.todayCards')} back="/settings">
+    <SubPage narrow title={t('settings.todayCards')} back="/settings">
       <Group>
         <ReorderList items={cards} keyOf={(c) => c.id} onChange={save}>
           {(c, grip) => {
@@ -157,7 +157,7 @@ export function GeneralPage() {
   const langLabel = (l: string) => (l === 'en' ? 'English' : l === 'id' ? 'Bahasa Indonesia' : t('settings.languageAuto', { lang: t(`languages.${deviceLang()}`) }));
   const close = () => setSheet(null);
   return (
-    <SubPage title={t('settings.general')} back="/settings">
+    <SubPage narrow title={t('settings.general')} back="/settings">
       <Group>
         <Row icon={Wallet} title={t('settings.currency')} value={settings.currency} chevron onClick={() => setSheet('currency')} />
         <Row icon={CalendarSync} title={t('settings.dateFormat')} value={dateLabel(settings.dateFormat ?? 'medium')} chevron onClick={() => setSheet('date')} />
@@ -185,7 +185,7 @@ export function ModulesPage() {
   const { t } = useTranslation();
   const { settings, update } = useSettings();
   return (
-    <SubPage title={t('settings.modules')} back="/settings">
+    <SubPage narrow title={t('settings.modules')} back="/settings">
       <Group>
         {MODULES.map((m) => {
           const later = LATER_MODULES.includes(m.id);

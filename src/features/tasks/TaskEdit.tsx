@@ -77,7 +77,7 @@ export function TaskEdit() {
   const names = weekdayNames('short');
 
   return (
-    <SubPage title={t(id ? 'capture.editTask' : 'capture.newTask')} back={id ? `/tasks/${id}` : '/tasks'}
+    <SubPage narrow title={t(id ? 'capture.editTask' : 'capture.newTask')} back={id ? `/tasks/${id}` : '/tasks'}
       footer={<Button size="lg" full icon={Check} disabled={!x.title.trim()} onClick={() => void save()}>{t('common.save')}</Button>}>
       <FieldCard label={t('capture.titleLabel')}>
         <input value={x.title} onChange={(e) => set({ title: e.target.value })} autoFocus={!id} placeholder={t('capture.titleLabel')} className={fieldInput} />

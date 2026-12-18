@@ -71,7 +71,7 @@ export function EntryForm() {
   };
 
   return (
-    <SubPage title={t(id ? 'capture.editEntry' : 'capture.newEntry')} back={id ? `/journal/entry/${id}` : '/journal'}
+    <SubPage narrow title={t(id ? 'capture.editEntry' : 'capture.newEntry')} back={id ? `/journal/entry/${id}` : '/journal'}
       footer={<Button size="lg" full icon={Check} disabled={!hasContent(d) || busy} onClick={() => void save()}>{t('common.save')}</Button>}>
       <CategoryChips cats={cats.active} value={d.catId} onChange={(catId) => set({ catId })} />
       <div className="mt-5 flex flex-col gap-2.5">

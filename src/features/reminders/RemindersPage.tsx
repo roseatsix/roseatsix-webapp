@@ -47,7 +47,7 @@ export function RemindersPage() {
   );
 
   return (
-    <SubPage title={t('reminders.title')} back="/settings">
+    <SubPage narrow title={t('reminders.title')} back="/settings">
       <Group>
         <Row icon={Bell} title={t('reminders.journal')} right={<Switch on={on} label={t('reminders.journal')} onChange={(v) => set({ off: !v, every: r.every || 120 })} />} />
       </Group>

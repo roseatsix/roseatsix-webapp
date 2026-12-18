@@ -40,13 +40,36 @@ function SharedFiles() {
 
 function ToolsPane() {
   const { t } = useTranslation();
+  const wide = useIsDesktop();
   const { settings } = useSettings();
   const vault = moduleOn(settings, 'vault');
-  const head = (title: string, to: string) => (
-    <Link to={to} className="mt-[30px] mb-0.5 flex items-center gap-1.5 text-ink no-underline">
+  const head = (title: string, to: string, first?: boolean) => (
+    <Link to={to} className={`${first ? 'mt-0' : 'mt-[30px]'} mb-0.5 flex items-center gap-1.5 text-ink no-underline`}>
       <h2 className="m-0 flex-1 text-[21px] font-extrabold tracking-[-0.02em]">{title}</h2>
       <ChevronRight size={22} strokeWidth={2.4} />
     </Link>
+  );
+  const vaultPart = vault && (
+    <div>
+      {head(t('tools.vault'), '/tools/vault', wide)}
+      <VaultRows />
+      <Button variant="soft" full icon={ScanEye} to="/tools/vault/quick" className="mt-4 bg-card">{t('vault.quickView')}</Button>
+    </div>
+  );
+  const rest = (
+    <div>
+      {vault && (
+        <>
+          {head(t('tools.notes'), '/tools/notes', wide)}
+          <Group className="grp">
+            <Row icon={NotebookPen} title={t('tools.allNotes')} sub={t('tools.markdown')} to="/tools/notes" />
+          </Group>
+        </>
+      )}
+      <Group className={`grp ${vault || !wide ? 'mt-[30px]' : ''}`}>
+        <Row icon={Download} title={t('tools.export')} sub={t('tools.exportFormats')} chevron to="/tools/export" />
+      </Group>
+    </div>
   );
   return (
     <div>
@@ -59,20 +82,17 @@ function ToolsPane() {
           </Link>
         ))}
       </div>
-      {vault && (
+      {wide ? (
+        <div className="mt-[30px] grid grid-cols-2 items-start gap-12">
+          {vaultPart || rest}
+          {vaultPart ? rest : null}
+        </div>
+      ) : (
         <>
-          {head(t('tools.vault'), '/tools/vault')}
-          <VaultRows />
-          <Button variant="soft" full icon={ScanEye} to="/tools/vault/quick" className="mt-4 bg-card">{t('vault.quickView')}</Button>
-          {head(t('tools.notes'), '/tools/notes')}
-          <Group className="grp">
-            <Row icon={NotebookPen} title={t('tools.allNotes')} sub={t('tools.markdown')} to="/tools/notes" />
-          </Group>
+          {vaultPart}
+          {rest}
         </>
       )}
-      <Group className="grp mt-[30px]">
-        <Row icon={Download} title={t('tools.export')} sub={t('tools.exportFormats')} chevron to="/tools/export" />
-      </Group>
     </div>
   );
 }
@@ -152,7 +172,7 @@ export function ToolsScreen() {
 export function NewRecipe() {
   const { t } = useTranslation();
   return (
-    <SubPage title={t('bench.newRecipe')} back="/tools?view=bench">
+    <SubPage narrow title={t('bench.newRecipe')} back="/tools?view=bench">
       <Group>
         <Row to="/tools/bench/new/convert" lead={<IconTile icon={Table2} />} title={t('bench.convertRecipe')} sub={t('bench.textToExcelOrCsv')} chevron />
         <Row to="/tools/bench/new/template" lead={<IconTile icon={FileText} />} title={t('bench.fillInTemplate')} sub={t('bench.textWithFields')} chevron />
@@ -171,7 +191,7 @@ export function BenchResult() {
   const done = () => navigate('/tools?view=bench', { replace: true });
   const canShare = canShareFiles();
   return (
-    <SubPage title={t('bench.done')} back="/tools?view=bench" footer={<Button size="lg" full icon={Check} onClick={done}>{t('bench.done')}</Button>}>
+    <SubPage narrow title={t('bench.done')} back="/tools?view=bench" footer={<Button size="lg" full icon={Check} onClick={done}>{t('bench.done')}</Button>}>
       {out ? (
         <>
           <div className="flex flex-col items-center gap-2 py-6 text-center">

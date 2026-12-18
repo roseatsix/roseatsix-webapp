@@ -30,7 +30,7 @@ export function SyncPage() {
 
   if (s.state === 'error' && online)
     return (
-      <SubPage title={t('sync.title')} back="/settings">
+      <SubPage narrow title={t('sync.title')} back="/settings">
         <div className="flex flex-col items-center pt-24 pb-5">
           <span className="flex size-[104px] items-center justify-center rounded-full bg-(--in) text-acc"><CloudOff size={48} /></span>
           <div className="mt-[22px] text-[22px] font-extrabold">{t('sync.failed')}</div>
@@ -49,7 +49,7 @@ export function SyncPage() {
 
   const ok = online && s.state !== 'offline';
   return (
-    <SubPage title={t('sync.title')} back="/settings"
+    <SubPage narrow title={t('sync.title')} back="/settings"
       footer={<Button size="lg" full icon={RefreshCw} disabled={busy || !online} onClick={syncNow}>{busy ? t('sync.syncing') : t('sync.syncNow')}</Button>}>
       <div className="flex items-center gap-3.5 rounded-[26px] bg-(--in) p-[18px]">
         <span className={`flex size-[52px] items-center justify-center rounded-full text-white ${ok ? 'bg-ok' : 'bg-warn'}`}>{ok ? <Check size={28} /> : <WifiLow size={28} />}</span>

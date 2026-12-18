@@ -513,7 +513,7 @@ export function SplitEditor() {
 
   const tag = 'inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--ink)_7%,var(--card))] px-3 text-[14px] font-bold whitespace-nowrap text-ink';
   return (
-    <SubPage title={cur?.name || t('splits.shop')} back={id ? `/money/splits/${id}` : '/money?seg=split'}
+    <SubPage narrow title={cur?.name || t('splits.shop')} back={id ? `/money/splits/${id}` : '/money?seg=split'}
       actions={id && shopParam !== 'new' && s.shops.length > 1 && <IconButton icon={Trash2} label={t('common.delete')} onClick={() => setDel(true)} />}
       footer={<Button size="lg" full icon={Check} disabled={!ok} onClick={() => void calculate()}>{t('common.save')}</Button>}>
       <div className="max-w-[640px]">

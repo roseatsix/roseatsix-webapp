@@ -78,7 +78,7 @@ export function BackupPage() {
 
 
   return (
-    <SubPage title={t('backup.title')}
+    <SubPage narrow title={t('backup.title')}
       footer={<Button size="lg" full icon={CloudUpload} disabled={busy || !online} onClick={backUp}>{busy ? t('backup.running') : t('backup.now')}</Button>}>
       <Group>
         <Row icon={Repeat} title={t('backup.weekly')} sub={t('backup.googleDrive')}
@@ -147,7 +147,7 @@ export function RestorePage() {
   };
 
   return (
-    <SubPage title={t('backup.restoreFrom')}>
+    <SubPage narrow title={t('backup.restoreFrom')}>
       {list === null ? (
         <Group>
           <Row icon={HardDrive} title={t('backup.googleDrive')} value={t('backup.connect')} valueTone="acc" chevron disabled={busy || !online} onClick={() => void load(true)} />
@@ -204,7 +204,7 @@ export function ExportPage() {
 
   const last = settings.backup?.lastAt;
   return (
-    <SubPage title={t('tools.export')}
+    <SubPage narrow title={t('tools.export')}
       footer={<Button size="lg" full icon={Download} disabled={busy || !chosen.length} onClick={() => void go()}>{t('tools.export')}</Button>}>
       <SectionTitle title={t('tools.export')} first />
       <Group>

@@ -166,7 +166,7 @@ export function BudgetsPage() {
   };
 
   return (
-    <SubPage title={t('money.budgets')} back="/money/month" footer={<Button size="lg" full icon={Check} onClick={() => void save()}>{t('common.save')}</Button>}>
+    <SubPage narrow title={t('money.budgets')} back="/money/month" footer={<Button size="lg" full icon={Check} onClick={() => void save()}>{t('common.save')}</Button>}>
       <div className="max-w-[640px]">
         <label className="flex min-h-16 items-center gap-3 rounded-[22px] bg-(--in) px-[18px] py-2.5">
           <Wallet size={22} className="shrink-0 text-mut" />

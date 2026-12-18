@@ -58,7 +58,7 @@ export function TagsScreen() {
   const [q, setQ] = useState('');
   const shown = tags.filter((x) => !q || x.tag.includes(normalizeTag(q)));
   return (
-    <SubPage title={t('tags.title')} back="/settings" footer={<Button size="lg" full icon={Plus} to="/tags/new">{t('tags.new')}</Button>}>
+    <SubPage narrow title={t('tags.title')} back="/settings" footer={<Button size="lg" full icon={Plus} to="/tags/new">{t('tags.new')}</Button>}>
       <InputBox icon={Search} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('tags.search')} aria-label={t('tags.search')} />
       <div className="h-1.5" />
       {shown.length > 0 && (
@@ -116,7 +116,7 @@ export function TagDetail() {
   };
 
   return (
-    <SubPage title={isNew ? t('tags.new') : tag} back="/tags"
+    <SubPage narrow title={isNew ? t('tags.new') : tag} back="/tags"
       actions={!isNew && <IconButton icon={Trash2} label={t('common.delete')} onClick={() => setSheet('delete')} />}
       footer={<Button size="lg" full icon={Check} disabled={!normalizeTag(name)} onClick={() => void save()}>{t('common.save')}</Button>}>
       <FieldCard label={t('category.name')}>

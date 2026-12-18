@@ -140,7 +140,7 @@ export function TxForm() {
   };
 
   return (
-    <SubPage title={t(id ? (d.type === 'income' ? 'money.editIncome' : 'money.editExpense') : d.type === 'income' ? 'money.newIncome' : 'money.newExpense')}
+    <SubPage narrow title={t(id ? (d.type === 'income' ? 'money.editIncome' : 'money.editExpense') : d.type === 'income' ? 'money.newIncome' : 'money.newExpense')}
       back={id ? `/money/tx/${id}` : '/money'}
       footer={<Button size="lg" full icon={Check} disabled={!ok} onClick={() => void save()}>{t('common.save')}</Button>}>
       <div className="max-w-[560px]">

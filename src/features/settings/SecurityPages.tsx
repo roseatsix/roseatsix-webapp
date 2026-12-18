@@ -47,7 +47,7 @@ export function SecurityPage() {
   };
 
   return (
-    <SubPage title={t('settings.security')} back="/settings">
+    <SubPage narrow title={t('settings.security')} back="/settings">
       <Group>
         <Row icon={Fullscreen} title={t('lock.unlockTitle')} value={bio ? bioName(t) : t('lock.passphrase')} chevron onClick={() => setSheet('unlock')} />
         <Row icon={KeyRound} title={t('lock.passphrase')} value={t('security.change')} chevron to="/settings/security/passphrase" />
@@ -114,7 +114,7 @@ export function PassphrasePage() {
   };
 
   return (
-    <SubPage title={t('lock.passphrase')} back="/settings/security"
+    <SubPage narrow title={t('lock.passphrase')} back="/settings/security"
       footer={<Button size="lg" full icon={Check} disabled={!ok} onClick={() => void save()}>{busy ? t('setup.working') : t('common.save')}</Button>}>
       <PassCard label={t('security.current')} value={cur} onChange={setCur} autoFocus autoComplete="current-password" />
       <div className="h-2.5" />
@@ -175,7 +175,7 @@ export function RecoveryPage() {
   };
 
   return (
-    <SubPage title={t('recovery.title')} back="/settings/security">
+    <SubPage narrow title={t('recovery.title')} back="/settings/security">
       {words && (
         <>
           <RecoveryGrid words={words} />

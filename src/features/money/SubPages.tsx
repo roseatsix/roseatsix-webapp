@@ -162,7 +162,7 @@ export function SubDetail() {
   const [confirm, setConfirm] = useState<'cancel' | 'delete' | null>(null);
   const history = useMemo(() => txs.filter((x) => x.data.subscriptionId === id), [txs, id]);
   if (rec === undefined) return null;
-  if (rec === null) return <SubPage title={t('subs.title')} back="/money?seg=sub"><p className="text-mut">{t('common.notFound')}</p></SubPage>;
+  if (rec === null) return <SubPage narrow title={t('subs.title')} back="/money?seg=sub"><p className="text-mut">{t('common.notFound')}</p></SubPage>;
   const s = rec.data;
   const cat = s.categoryId ? cats.byId.get(s.categoryId)?.data : undefined;
   const setStatus = async (status: Subscription['status']) => {
@@ -178,7 +178,7 @@ export function SubDetail() {
   })();
 
   return (
-    <SubPage title={t('subs.title')} back="/money?seg=sub"
+    <SubPage narrow title={t('subs.title')} back="/money?seg=sub"
       actions={<>
         <IconButton icon={PenLine} label={t('common.edit')} to={`/money/subs/${rec.id}/edit`} />
         <IconButton icon={Trash2} label={t('common.delete')} onClick={() => setConfirm('delete')} />
@@ -327,7 +327,7 @@ export function SubForm() {
 
   const box = 'flex min-h-16 items-center gap-3 rounded-[22px] bg-(--in) px-[18px] py-2.5';
   return (
-    <SubPage title={t(id ? 'subs.edit' : 'subs.new')} back={id ? `/money/subs/${id}` : '/money?seg=sub'}
+    <SubPage narrow title={t(id ? 'subs.edit' : 'subs.new')} back={id ? `/money/subs/${id}` : '/money?seg=sub'}
       footer={<Button size="lg" full icon={Check} disabled={!ok} onClick={() => void save()}>{t('common.save')}</Button>}>
       <div className="max-w-[640px]">
         <label className={box}>

@@ -74,11 +74,11 @@ export function NotificationsPage() {
     }
   };
 
-  if (cur === null) return <SubPage title={t('notify.title')} back="/settings"><div /></SubPage>;
+  if (cur === null) return <SubPage narrow title={t('notify.title')} back="/settings"><div /></SubPage>;
 
   if (cur !== 'on')
     return (
-      <SubPage title={t('notify.title')} back="/settings"
+      <SubPage narrow title={t('notify.title')} back="/settings"
         footer={<Button size="lg" full icon={BellRing} disabled={busy || cur !== 'off'} onClick={() => void toggle(true)}>{t('notify.turnOn')}</Button>}>
         <div className="flex flex-col items-center pt-[60px] pb-5">
           <span className="flex size-24 items-center justify-center rounded-full bg-(--in) text-acc"><BellOff size={46} /></span>
@@ -92,7 +92,7 @@ export function NotificationsPage() {
     );
 
   return (
-    <SubPage title={t('notify.title')} back="/settings">
+    <SubPage narrow title={t('notify.title')} back="/settings">
       <Group>
         <Row icon={Smartphone} title={t('notify.thisDevice')} value={t('notify.allowed')} chevron onClick={() => setSheet('off')} />
       </Group>

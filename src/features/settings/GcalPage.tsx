@@ -38,11 +38,11 @@ export function GcalPage() {
   // Back from the iPhone redirect.
   useEffect(() => void run(pendingToken), []);
 
-  if (status === undefined) return <SubPage title={t('gcal.title')} back="/settings"><div /></SubPage>;
+  if (status === undefined) return <SubPage narrow title={t('gcal.title')} back="/settings"><div /></SubPage>;
 
   if (!status)
     return (
-      <SubPage title={t('gcal.title')} back="/settings"
+      <SubPage narrow title={t('gcal.title')} back="/settings"
         footer={<Button size="lg" full icon={LogIn} disabled={busy || !navigator.onLine} onClick={() => void run(requestCalendarToken)}>{t('gcal.connect')}</Button>}>
         <div className="flex flex-col items-center pt-[60px] pb-5">
           <span className="flex size-24 items-center justify-center rounded-full bg-(--in) text-acc"><CalendarSync size={46} /></span>
@@ -51,7 +51,7 @@ export function GcalPage() {
     );
 
   return (
-    <SubPage title={t('gcal.title')} back="/settings"
+    <SubPage narrow title={t('gcal.title')} back="/settings"
       footer={
         <>
           <Button size="lg" variant="soft" icon={LogOut} disabled={busy} onClick={() => void removeGoogleCalendar(db)}>{t('gcal.disconnect')}</Button>

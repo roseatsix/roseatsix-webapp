@@ -33,7 +33,7 @@ export function NotesList() {
   const notes = useNotes();
   const edited = useEditedText();
   return (
-    <SubPage title={t('tools.notes')} back="/tools" actions={<IconButton icon={Search} label={t('search.title')} to="/search?in=notes" />}
+    <SubPage narrow title={t('tools.notes')} back="/tools" actions={<IconButton icon={Search} label={t('search.title')} to="/search?in=notes" />}
       footer={<Button size="lg" full icon={Plus} to={`${BASE}/new`}>{t('notes.new')}</Button>}>
       {notes.loaded && notes.list.length === 0 && <p className="m-0 py-4 text-[15px] font-bold text-mut">{t('notes.none')}</p>}
       {notes.list.length > 0 && (

@@ -47,13 +47,15 @@ function useSections(view: TaskView, now: number, cats: Map<string, Category>): 
 }
 
 /** J07 / JD2: task views. On desktop the selected task (`selected`) shows beside the list. */
-export function TasksScreen({ selectedId }: { selectedId?: string } = {}) {
+export function TasksScreen({ selectedId: picked }: { selectedId?: string } = {}) {
   const { t } = useTranslation();
   const now = useNow();
   const wide = useIsDesktop();
   const cats = useCategories();
   const [view, setView] = useView();
   const sections = useSections(view, now, cats.byId);
+  // Desktop: with nothing picked, the detail pane shows the first task in the list.
+  const selectedId = picked ?? (wide ? sections.find((x) => x.rows.length)?.rows[0]?.id : undefined);
 
   const chips = (
     <ChipRow>
@@ -85,7 +87,7 @@ export function TasksScreen({ selectedId }: { selectedId?: string } = {}) {
             {list}
             <div className="mt-6 max-w-[320px]">{newBtn}</div>
           </div>
-          <div className="sticky top-24">{selectedId ? <TaskBody id={selectedId} /> : <TaskBodyEmpty />}</div>
+          {selectedId && <div className="sticky top-24"><TaskBody id={selectedId} /></div>}
         </div>
       </SubPage>
     );
@@ -98,7 +100,4 @@ export function TasksScreen({ selectedId }: { selectedId?: string } = {}) {
   );
 }
 
-function TaskBodyEmpty() {
-  return <div className="min-h-[200px] rounded-[30px] bg-card" aria-hidden="true" />;
-}
 
