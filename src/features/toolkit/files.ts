@@ -77,7 +77,9 @@ export function takeFiles(): ToolFile[] {
   return f;
 }
 /** Files waiting for a tool (shared from another app), without taking them; and change events. */
-export const peekFiles = (): ToolFile[] => handoff ?? [];
+// One empty array, so useSyncExternalStore sees the same snapshot each time (a new [] re-renders forever).
+const NONE: ToolFile[] = [];
+export const peekFiles = (): ToolFile[] => handoff ?? NONE;
 export function onHandoff(f: () => void): () => void {
   handoffSubs.add(f);
   return () => void handoffSubs.delete(f);

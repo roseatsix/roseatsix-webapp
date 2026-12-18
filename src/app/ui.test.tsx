@@ -134,6 +134,12 @@ describe('shell and settings', () => {
     expect(byText('Export')?.closest('a')?.getAttribute('href')).toBe('/tools/export');
   });
 
+  it('shows the document tools on the Tools tab', async () => {
+    await render('/tools');
+    const text = await until('Merge PDF');
+    expect(text).toContain('Document tools');
+  });
+
   it('shows sync status, devices and the security page', async () => {
     await (await import('./deviceInfo')).heartbeat(repo());
     await render('/settings/sync');
