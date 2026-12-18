@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import small from '../theme/gardens/small';
 import { CAT_ART, catTransform, type CatPose } from './catArt';
 
@@ -58,7 +58,13 @@ export function GardenScene({ theme, wide, className, viewBox, cat }: { theme: s
   const art = useGardenArt(theme);
   const uid = useId().replace(/:/g, '');
   const top = wide ? -90 : -70;
-  const [leaving, setLeaving] = useState(() => (cat ? null : takeLeavingCat()));
+  const [leaving, setLeaving] = useState<CatPose | null>(null);
+  // Read in a layout effect: the new page renders before Today unmounts, but its layout effects run
+  // after Today's layout cleanups (which hand over the pose), and before paint.
+  useLayoutEffect(() => {
+    const pose = cat ? null : takeLeavingCat();
+    if (pose) setLeaving(pose); // StrictMode runs this twice; the second run finds nothing
+  }, []);
   return (
     <svg className={className} xmlns="http://www.w3.org/2000/svg" aria-hidden="true" preserveAspectRatio="xMidYMid meet" overflow="visible"
       viewBox={viewBox ?? (wide ? '-320 -90 1920 790' : '180 -70 920 790')}>
@@ -97,6 +103,7 @@ const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(pr
 let lastCat: { pose: CatPose; at: number } | null = null;
 function takeLeavingCat(): CatPose | null {
   const c = lastCat;
+  lastCat = null;
   if (!c || Date.now() - c.at > 1000 || reducedMotion()) return null;
   return c.pose;
 }
@@ -117,7 +124,7 @@ function Poppy({ pose, theme, wide, gone }: { pose: CatPose; theme: string; wide
     else if (reducedMotion()) setShown(pose);
     else setLeaving(true);
   }, [pose, shown, gone]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     lastCat = null;
     return () => {
       if (!gone) lastCat = { pose: shownRef.current, at: Date.now() };

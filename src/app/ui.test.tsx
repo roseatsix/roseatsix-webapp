@@ -237,7 +237,9 @@ describe('journal, tasks, habits, search', () => {
     expect(tiles.some((x) => /^Tasks\d/.test(x ?? ''))).toBe(true);
     expect(tiles.some((x) => x?.startsWith('Logged'))).toBe(true);
     expect(el.querySelectorAll('svg g.cat')).toHaveLength(1);
-    await render('/journal');
+    // Leave Today with the tab bar (same app, so the new page renders before Today unmounts).
+    await click([...el.querySelectorAll('nav a[href="/journal"]')][0] as HTMLElement);
+    await wait();
     // Leaving Today: the next garden plays the exit, then drops the cat.
     const out = el.querySelector('svg g.cat > g.cat-out');
     expect(out).not.toBeNull();
