@@ -24,7 +24,7 @@ const round = svg(`<clipPath id="rc"><circle cx="50" cy="50" r="50"/></clipPath>
 const wideArt = inner
   .replace('<rect width="100" height="100" fill="url(#ais)"/>', '<rect x="-30" y="-30" width="160" height="160" fill="url(#ais)"/>')
   .replace('M0 64 C22 52 42 64 60 57 S88 54 100 60 V100 H0Z', 'M-30 64 L0 64 C22 52 42 64 60 57 S88 54 100 60 L130 60 V130 H-30Z')
-  .replace('M0 88 C26 82 50 90 76 85 S94 86 100 85 V100 H0Z', 'M-30 88 L0 88 C26 82 50 90 76 85 S94 86 100 85 L130 85 V130 H-30Z');
+  .replace('M0 86 C26 80 50 88 76 83 S94 84 100 83 V100 H0Z', 'M-30 86 L0 86 C26 80 50 88 76 83 S94 84 100 83 L130 83 V130 H-30Z');
 const adaptive = Buffer.from(
   svg(`<g transform="translate(16.667 16.667) scale(.66667)">${wideArt}</g>`)
     .toString()
